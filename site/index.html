@@ -860,6 +860,13 @@ UserPromptSubmit · SessionEnd
     if (a && window.va) window.va('event', { name: a.dataset.track, data: { place: a.dataset.place || '' } });
   });
 
+  // anonymous source count: a link like vassy.app/?utm_source=x records one "Source: x" event.
+  // The value comes from the address bar, so only a short plain label is accepted.
+  {
+    const src = new URLSearchParams(location.search).get('utm_source');
+    if (src && /^[a-z0-9_-]{1,30}$/i.test(src) && window.va) window.va('event', { name: 'Source', data: { from: src.toLowerCase() } });
+  }
+
   // reveal on scroll
   const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
   document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
