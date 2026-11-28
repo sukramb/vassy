@@ -2,6 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "site",
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/download/Vassy.zip", "destination": "https://github.com/sukramb/vassy/releases/latest/download/Vassy.zip", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",
