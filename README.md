@@ -91,7 +91,7 @@ login you already use. All state lives in `~/.vassy`.
 
 The app's only requests of its own are for updates: every few hours it reads
 `https://www.vassy.app/appcast.xml`, without cookies or any identifier. When a newer version
-exists it downloads it from vassy.app, checks its signature and installs it while the panel
+exists it downloads it from this repository's GitHub releases, checks its signature and installs it while the panel
 is closed, using [Sparkle](https://sparkle-project.org). Switch it off under gear menu › Update automatically.
 
 ## Configuration
@@ -132,7 +132,7 @@ summarizer assign sessions that run elsewhere.
 ```sh
 ./build.sh                 # build and install for this Mac (ad-hoc signed)
 swift build && "$(swift build --show-bin-path)/Vassy" --selftest   # safety guards and the support nudge
-scripts/release.sh         # signed, notarized universal build in dist/
+scripts/release.sh         # signed, notarized build, GitHub release and update-feed pull request
 ```
 
 The website is the static page in `site/`.

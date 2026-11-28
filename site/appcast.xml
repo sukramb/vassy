@@ -9,7 +9,7 @@
       <sparkle:version>1.1.2</sparkle:version>
       <sparkle:shortVersionString>1.1.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://www.vassy.app/download/Vassy.zip" type="application/octet-stream" sparkle:edSignature="qNvf3C/6XsTt5m/LlbNLa7c6eTXvxwi21mCZ16TbLEn2UI9U97ooBLmqdacM3wyqWMkJ2T2FkDcFi5QAq1c3AA==" length="2582494" />
+      <enclosure url="https://github.com/sukramb/vassy/releases/download/v1.1.2/Vassy.zip" type="application/octet-stream" sparkle:edSignature="qNvf3C/6XsTt5m/LlbNLa7c6eTXvxwi21mCZ16TbLEn2UI9U97ooBLmqdacM3wyqWMkJ2T2FkDcFi5QAq1c3AA==" length="2582494" />
     </item>
   </channel>
 </rss>
