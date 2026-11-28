@@ -1,0 +1,31 @@
+name: CI
+
+# Builds the app and runs its self-tests on every pull request and on main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: swift build
+      - name: Self-tests
+        run: |
+          out="$("$(swift build --show-bin-path)/Vassy" --selftest)"
+          echo "$out"
+          # every line must start with "ok", and there must be some
+          [ -n "$out" ] && ! echo "$out" | grep -qv '^ok'
