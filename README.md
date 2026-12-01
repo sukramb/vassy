@@ -1,14 +1,28 @@
-# Vassy
+<p align="center">
+  <img src="brand/logo/icon.svg" width="96" height="96" alt="Vassy logo">
+</p>
 
-A queue for your coding-agent sessions, in the macOS menu bar.
+<h1 align="center">Vassy</h1>
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/sukrambm)
+<p align="center">A queue for your coding-agent sessions, in the macOS menu bar.</p>
+
+<p align="center">
+  <a href="https://vassy.app">Website</a> ·
+  <a href="https://github.com/sukramb/vassy/releases/latest">Download</a> ·
+  <a href="https://buymeacoffee.com/sukrambm"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" align="center"></a>
+</p>
+
+<p align="center">
+  <img src="brand/export/panel-preview.webp" width="460" alt="The Vassy panel: one waiting session with its question, a recommendation and ready-made answers, and three more sessions queued behind it">
+</p>
 
 When you run several Claude Code or Codex sessions in parallel, each one eventually
 stops and waits for you. Vassy notices, boils the session down to one question and a
 recommendation, and types your answer into the right Terminal tab.
 
-Website: <https://vassy.app>
+## Watch it in 30 seconds
+
+https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 
 ## What it does
 
