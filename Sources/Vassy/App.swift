@@ -52,6 +52,23 @@ enum Main {
                 ("nudge shown at 50", Support.shouldNudge(answered: 50, nudgeClosed: false)),
                 ("nudge shown above 50", Support.shouldNudge(answered: 75, nudgeClosed: false)),
                 ("closed nudge stays hidden", !Support.shouldNudge(answered: 50, nudgeClosed: true) && !Support.shouldNudge(answered: 75, nudgeClosed: true)),
+                ("context is the size of the last request", ContextMeter.tokens(in: [
+                    ["type": "assistant", "message": ["usage": ["input_tokens": 9, "cache_read_input_tokens": 1]]],
+                    ["type": "assistant", "message": ["usage": ["input_tokens": 2, "cache_creation_input_tokens": 100_000, "cache_read_input_tokens": 50_000, "output_tokens": 700]]],
+                    ["type": "user", "message": ["content": "ok"]],
+                ]) == 150_002),
+                ("subagent replies do not count as context", ContextMeter.tokens(in: [
+                    ["type": "assistant", "message": ["usage": ["input_tokens": 40_000]]],
+                    ["type": "assistant", "isSidechain": true, "message": ["usage": ["input_tokens": 900_000]]],
+                ]) == 40_000),
+                ("context after a compaction is what it left", ContextMeter.tokens(in: [
+                    ["type": "assistant", "message": ["usage": ["input_tokens": 400_000]]],
+                    ["type": "system", "subtype": "compact_boundary", "compactMetadata": ["postTokens": 39_000]],
+                ]) == 39_000),
+                ("no context without a reply", ContextMeter.tokens(in: [["type": "user", "message": ["content": "hi"]]]) == nil),
+                ("context labels", ContextMeter.label(164_300) == "164k" && ContextMeter.label(1_240_000) == "1.2M"),
+                ("context hint only from the threshold", !ContextMeter.shouldHint(nil) && !ContextMeter.shouldHint(ContextMeter.hintAt - 1)
+                    && (ContextMeter.hintAt == 0 || ContextMeter.shouldHint(ContextMeter.hintAt))),
                 ("bad tty is refused", !Terminal.agentInForeground(tty: "/dev/ttys001\n", agent: .claude)),
                 ("no agent on an unused tty", !Terminal.agentInForeground(tty: "/dev/ttys9999", agent: .codex)),
                 ("claude found in every tab that runs it", {

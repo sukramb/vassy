@@ -27,6 +27,7 @@ struct Config: Codable {
     var summarizer: String?    // "claude" | "codex"; default: whichever CLI is installed
     var language: String?      // language of the summaries, e.g. "German"; default: the system language
     var codexModel: String?    // model for Codex summaries; default: the user's Codex default
+    var contextHint: Int?      // tokens from which a card offers to compact; default 120000, 0 = never
 
     static let current: Config = {
         guard let d = try? Data(contentsOf: Paths.base.appendingPathComponent("config.json")),
@@ -180,6 +181,7 @@ struct SessionItem: Identifiable {
     var summaryFailed: Bool
     var sortKey: Double
     var showAgent = false     // set when sessions of more than one agent are listed
+    var contextTokens: Int?   // size of the session's context, Claude Code only
 
     var project: Project { Projects.resolve(summary: summary?.project, cwd: event.cwd) }
     var title: String {

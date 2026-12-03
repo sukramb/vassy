@@ -257,6 +257,7 @@ struct CurrentCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 replyField
+                if let tokens = item.contextTokens, ContextMeter.shouldHint(tokens) { contextHint(tokens) }
             }
             bottomRow
         }
@@ -366,6 +367,20 @@ struct CurrentCard: View {
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(fieldFocused ? Color.accentColor : Color.primary.opacity(0.14),
                                                                      lineWidth: fieldFocused ? 2 : 1))
         }
+    }
+
+    /// Shown once the session carries a lot of conversation. The button types /compact.
+    private func contextHint(_ tokens: Int) -> some View {
+        HStack(spacing: 8) {
+            Label("Long context: \(ContextMeter.label(tokens)) tokens", systemImage: "gauge.with.needle")
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+            Spacer()
+            Button { store.compact(item) } label: {
+                Text("Compact").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 26)
+            }
+            .buttonStyle(ActionStyle(kind: .secondary))
+        }
+        .help("Long sessions get slower, cost more and lose early details. Compact types /compact into this session; your question stays open.")
     }
 
     private var bottomRow: some View {
