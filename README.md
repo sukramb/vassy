@@ -31,6 +31,7 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Offers up to three ready-made answers on `⌘1` `⌘2` `⌘3`, or you dictate or type your own.
 - Marks answers that would ship something to production.
 - Sends the answer to the session's Terminal tab, or brings that tab to the front.
+- Tells you when a Claude Code session has grown long and compacts it with one click.
 - Opens from anywhere with `⌥⌘C`.
 
 ## Requirements
@@ -133,6 +134,7 @@ summarizer assign sessions that run elsewhere.
 | `summarizer` | `"claude"` or `"codex"`; default is whichever CLI is installed      |
 | `language`   | Language of the summaries, e.g. `"German"`; default is the system language |
 | `codexModel` | Model for Codex summaries; default is your Codex default            |
+| `contextHint` | Tokens from which a card offers to compact a Claude Code session; default `120000`, `0` turns it off |
 
 ## Limits
 

@@ -31,6 +31,7 @@ final class Store: ObservableObject {
     private var failedFor: [String: Double] = [:]
     private var notified: [String: Double] = [:]
     private var ttyCache: [Int32: String] = [:]
+    private var contextCache: [String: (size: UInt64, tokens: Int?)] = [:]
     private var firstRun = true
     private var handledDay = Calendar.current.startOfDay(for: Date())
     private var timer: Timer?
@@ -108,7 +109,8 @@ final class Store: ObservableObject {
             next.append(SessionItem(id: sid, event: ev, registry: reg, summary: summary, tty: tty, phase: phase,
                                     summarizing: inFlight.contains(sid) || (phase == .waiting && stale && failedFor[sid] != ev.at),
                                     summaryFailed: stale && failedFor[sid] == ev.at && !inFlight.contains(sid),
-                                    sortKey: sortKey))
+                                    sortKey: sortKey,
+                                    contextTokens: phase == .waiting ? contextTokens(ev) : nil))
         }
 
         if Set(next.map { $0.event.agentKind }).count > 1 {
@@ -157,7 +159,18 @@ final class Store: ObservableObject {
         return nil
     }
 
+    /// Read again only when the transcript has grown or shrunk, not on every poll.
+    private func contextTokens(_ ev: HookEvent) -> Int? {
+        guard ev.agentKind == .claude, ContextMeter.hintAt > 0, let path = ev.transcriptPath,
+              let size = (try? fm.attributesOfItem(atPath: path))?[.size] as? UInt64 else { return nil }
+        if let c = contextCache[ev.sessionId], c.size == size { return c.tokens }
+        let tokens = ContextMeter.tokens(path: path)
+        contextCache[ev.sessionId] = (size, tokens)
+        return tokens
+    }
+
     private func cleanup(_ sid: String) {
+        contextCache[sid] = nil
         try? fm.removeItem(at: eventsDir.appendingPathComponent(sid + ".json"))
         try? fm.removeItem(at: summariesDir.appendingPathComponent(sid + ".json"))
         summaries[sid] = nil
@@ -216,6 +229,18 @@ final class Store: ObservableObject {
             log("send failed for \(item.id.prefix(8)) on \(item.tty ?? "no tty"): \(err.message)")
         }
         refresh()
+    }
+
+    /// Types /compact into the session. The question on the card stays open, so the session
+    /// is not marked as answered: it comes back to the queue once the compaction is through.
+    func compact(_ item: SessionItem) {
+        guard !item.event.needsPermission else { show("Answer the permission request in the terminal."); return }
+        switch Terminal.send("/compact", tty: item.tty, agent: item.event.agentKind, pid: item.registry?.pid ?? item.event.pid) {
+        case .success: show("Compacting \(item.title)")
+        case .failure(let err):
+            show(err.message)
+            log("compact failed for \(item.id.prefix(8)) on \(item.tty ?? "no tty"): \(err.message)")
+        }
     }
 
     /// A short local log of failures (never message contents), to make rare problems traceable.
