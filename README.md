@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Offers up to three ready-made answers on `⌘1` `⌘2` `⌘3`, or you dictate or type your own.
 - Marks answers that would ship something to production.
 - Sends the answer to the session's Terminal tab, or brings that tab to the front.
-- Tells you when a Claude Code session has grown long and compacts it with one click.
+- Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
 - Opens from anywhere with `⌥⌘C`.
 
 ## Requirements

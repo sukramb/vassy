@@ -98,6 +98,35 @@ enum Terminal {
         return .success(())
     }
 
+    /// A folder as one shell word. Nil unless it is an absolute path to an existing folder
+    /// without control characters: the path comes from a hook file, and what is typed into
+    /// the new window must be exactly `cd` into that folder and nothing else.
+    static func shellFolder(_ path: String?) -> String? {
+        guard let path, path.hasPrefix("/"), !path.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) else { return nil }
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { return nil }
+        return "'" + path.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
+    }
+
+    /// Opens a new Terminal window in that folder and starts the agent there, with nothing
+    /// carried over from the old session.
+    static func startAgent(_ agent: Agent, in folder: String?) -> Result<Void, TerminalError> {
+        guard let dir = shellFolder(folder) else { return .failure(TerminalError(message: "The folder of this session is not known.")) }
+        let src = """
+        tell application "Terminal"
+          activate
+          do script \(appleScriptString("cd -- \(dir) && \(agent.rawValue)"))
+        end tell
+        """
+        var err: NSDictionary?
+        _ = NSAppleScript(source: src)?.executeAndReturnError(&err)
+        guard let err else { return .success(()) }
+        let n = err[NSAppleScript.errorNumber] as? Int ?? 0
+        return .failure(TerminalError(message: n == -1743
+            ? "Vassy may not control Terminal. Allow it in System Settings › Privacy & Security › Automation."
+            : "Terminal did not respond (\(n))."))
+    }
+
     static func focus(tty: String?) -> Result<Void, TerminalError> {
         guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known Terminal tab.")) }
         return run(tty: tty, body: """
