@@ -66,6 +66,13 @@ enum Main {
                     ["type": "system", "subtype": "compact_boundary", "compactMetadata": ["postTokens": 39_000]],
                 ]) == 39_000),
                 ("no context without a reply", ContextMeter.tokens(in: [["type": "user", "message": ["content": "hi"]]]) == nil),
+                ("a folder becomes one shell word", Terminal.shellFolder("/tmp") == "'/tmp'"
+                    && { let d = NSTemporaryDirectory() + "vassy it's"
+                         try? FileManager.default.createDirectory(atPath: d, withIntermediateDirectories: true)
+                         defer { try? FileManager.default.removeItem(atPath: d) }
+                         return Terminal.shellFolder(d) == "'" + d.replacingOccurrences(of: "'", with: "'\\''") + "'" }()
+                    && Terminal.shellFolder("/tmp\n; rm -rf ~") == nil && Terminal.shellFolder("tmp") == nil
+                    && Terminal.shellFolder("/etc/hosts") == nil && Terminal.shellFolder(nil) == nil),
                 ("context labels", ContextMeter.label(164_300) == "164k" && ContextMeter.label(1_240_000) == "1.2M"),
                 ("context hint only from the threshold", !ContextMeter.shouldHint(nil) && !ContextMeter.shouldHint(ContextMeter.hintAt - 1)
                     && (ContextMeter.hintAt == 0 || ContextMeter.shouldHint(ContextMeter.hintAt))),

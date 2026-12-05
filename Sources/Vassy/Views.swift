@@ -369,18 +369,23 @@ struct CurrentCard: View {
         }
     }
 
-    /// Shown once the session carries a lot of conversation. The button types /compact.
+    /// Shown once the session carries a lot of conversation. Compact types /compact;
+    /// Fresh session opens a new window in the same folder.
     private func contextHint(_ tokens: Int) -> some View {
         HStack(spacing: 8) {
             Label("Long context: \(ContextMeter.label(tokens)) tokens", systemImage: "gauge.with.needle")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
             Spacer()
+            Button { store.freshSession(item) } label: {
+                Text("Fresh session").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 26)
+            }
+            .buttonStyle(ActionStyle(kind: .secondary))
             Button { store.compact(item) } label: {
                 Text("Compact").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 26)
             }
             .buttonStyle(ActionStyle(kind: .secondary))
         }
-        .help("Long sessions get slower, cost more and lose early details. Compact types /compact into this session; your question stays open.")
+        .help("Long sessions get slower, cost more and lose early details. Compact types /compact into this session; your question stays open. Fresh session starts a new one in the same folder, in a new Terminal window.")
     }
 
     private var bottomRow: some View {

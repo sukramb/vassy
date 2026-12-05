@@ -243,6 +243,17 @@ final class Store: ObservableObject {
         }
     }
 
+    /// Starts the same agent in a new Terminal window in the session's folder. The old
+    /// session is left as it is: its question stays on the card until it is answered or dismissed.
+    func freshSession(_ item: SessionItem) {
+        switch Terminal.startAgent(item.event.agentKind, in: item.registry?.cwd ?? item.event.cwd) {
+        case .success: show("New \(item.event.agentKind.name) session opened")
+        case .failure(let err):
+            show(err.message)
+            log("fresh session failed for \(item.id.prefix(8)): \(err.message)")
+        }
+    }
+
     /// A short local log of failures (never message contents), to make rare problems traceable.
     private func log(_ line: String) {
         let file = base.appendingPathComponent("vassy.log")
