@@ -315,6 +315,9 @@ html[data-dark] .tag.agent { background: rgba(255,255,255,.1); }
 .toast span { overflow: hidden; text-overflow: ellipsis; }
 
 /* ── the problem: a row of waiting tabs ─────────────────── */
+.demo { padding: 0 0 80px; position: relative; z-index: 1; }
+.clip { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: #12110D; aspect-ratio: 16 / 9; box-shadow: 0 40px 70px -40px rgba(23,21,15,.55); }
+.clip video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tabs { padding: 30px 0 110px; }
 .tabs h2 { max-width: 15em; }
 .tabs p.big { font-size: clamp(18px, 1.5vw, 21px); color: var(--ink-2); max-width: 34em; margin: 26px 0 0; }
@@ -416,6 +419,8 @@ html[data-dark] .works { background: rgba(255,255,255,.07); }
 .dl .btn { margin-top: 16px; }
 .after a { color: var(--wait); font-weight: 600; }
 .after { margin-top: 18px; font-size: 14.5px; color: var(--ink-2); }
+.oneline { margin-top: 28px; }
+.oneline pre { font-size: 12.5px; line-height: 1.7; padding: 18px 20px 20px; }
 @media (max-width: 900px) { .privacy .wrap, .install .wrap { grid-template-columns: 1fr; gap: 44px; } }
 
 /* ── footer ─────────────────────────────────────────────── */
@@ -541,6 +546,17 @@ footer p { margin: 0; max-width: 44em; }
         <svg viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40C22 36 31 24 30 5"/><path d="M21 14l9-10 7 12"/></svg>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="demo" aria-label="Demo video">
+  <div class="wrap">
+    <figure class="clip">
+      <video id="demoClip" controls muted loop playsinline preload="none" poster="demo-poster.webp" width="1280" height="720"
+             aria-label="27-second demo: four agent sessions wait on you, and Vassy turns each into one question with a recommendation">
+        <source src="demo.mp4" type="video/mp4">
+      </video>
+    </figure>
   </div>
 </section>
 
@@ -690,7 +706,7 @@ UserPromptSubmit · SessionEnd
     </div>
     <div class="reveal" style="--d:1">
       <ol class="dl">
-        <li><span class="no">1</span><div><h3>Download Vassy</h3><p>A small zip, under 1 MB, for Apple silicon and Intel Macs.</p>
+        <li><span class="no">1</span><div><h3>Download Vassy</h3><p>A zip of about 2.6 MB, for Apple silicon and Intel Macs.</p>
           <a class="btn primary" href="download/Vassy.zip" download data-track="Download" data-place="install">
             Download for macOS
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
@@ -698,6 +714,11 @@ UserPromptSubmit · SessionEnd
         <li><span class="no">2</span><div><h3>Move it to Applications</h3><p>Unzip, then drag Vassy into your Applications folder.</p></div></li>
         <li><span class="no">3</span><div><h3>Open it and pick your agents</h3><p>Vassy adds its hook to the agents you choose, after saving a backup of each config file. Then press <kbd>⌥⌘C</kbd> from anywhere.</p></div></li>
       </ol>
+      <div class="shell oneline">
+        <div class="bar"><span>Or install from Terminal</span><button type="button" data-copy="oneLine">Copy</button></div>
+        <pre id="oneLine">cd "$(mktemp -d)" &amp;&amp; curl -fsSLO https://github.com/sukramb/vassy/releases/latest/download/Vassy.zip &amp;&amp; curl -fsSL https://api.github.com/repos/sukramb/vassy/releases/latest | grep -Eo 'sha256:[0-9a-f]{64}' | head -1 | sed 's/^sha256://; s/$/  Vassy.zip/' | shasum -a 256 -c &amp;&amp; ditto -x -k Vassy.zip . &amp;&amp; spctl --assess --type execute Vassy.app &amp;&amp; if [ -e /Applications/Vassy.app ]; then echo "Vassy is already installed; it updates itself."; else mv Vassy.app /Applications/ &amp;&amp; open /Applications/Vassy.app; fi</pre>
+      </div>
+      <p class="after">Downloads the latest release, checks it against the SHA-256 that GitHub lists for it, checks Apple&rsquo;s signature and notarization, and only then moves Vassy to Applications. Nothing is piped into a shell.</p>
       <p class="after">Like it? <a href="https://buymeacoffee.com/sukrambm" target="_blank" rel="noopener">Buy me a coffee.</a></p>
     </div>
   </div>
@@ -870,6 +891,23 @@ UserPromptSubmit · SessionEnd
   // reveal on scroll
   const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
   document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
+
+  // demo clip: nothing is loaded until it comes near the screen; then it plays muted in a loop
+  // and pauses when scrolled away. With reduced motion it keeps its controls and waits for a click.
+  {
+    const clip = $('demoClip');
+    if (clip && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      clip.controls = false;
+      new IntersectionObserver(([e]) => { if (e.isIntersecting) clip.play().catch(() => { clip.controls = true; }); else clip.pause(); },
+        { rootMargin: '200px 0px' }).observe(clip);
+    }
+  }
+
+  // install command: copy button
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+    const text = document.getElementById(b.dataset.copy).innerText.trim();
+    navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); });
+  }));
 
   // menu bar clock
   const clock = $('clock');
