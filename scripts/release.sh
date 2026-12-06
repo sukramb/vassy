@@ -14,7 +14,8 @@
 #      .build/artifacts/sparkle/Sparkle/bin/generate_keys --account vassy
 #      Its public half is in build.sh (SUPublicEDKey). Keep a backup of the private key
 #      (generate_keys --account vassy -x <file>): without it no installed app accepts an update.
-#   4. The GitHub CLI, signed in with access to the repository: gh auth login
+#   4. The GitHub CLI, signed in with access to this repository and sukramb/homebrew-tap:
+#      gh auth login
 #
 #   scripts/release.sh            sign with the only Developer ID identity found
 #   VASSY_SIGN_IDENTITY="Developer ID Application: …" scripts/release.sh
@@ -102,4 +103,15 @@ git push -q -u origin "$BRANCH"
 gh pr create --repo "$REPO" --title "Publish Vassy $VERSION in the update feed" \
   --body "Points appcast.xml and version.json at [Vassy $VERSION](https://github.com/$REPO/releases/tag/$TAG). Installed apps update once this is merged."
 git checkout -q main
+
+# Homebrew: point the cask in sukramb/homebrew-tap at this release (brew install --cask sukramb/tap/vassy).
+TAP="$(mktemp -d)"
+gh repo clone sukramb/homebrew-tap "$TAP" -- -q
+sed -i '' -e "s/^  version \".*\"$/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"$/  sha256 \"$WANT\"/" "$TAP/Casks/vassy.rb"
+grep -q "version \"$VERSION\"" "$TAP/Casks/vassy.rb" && grep -q "sha256 \"$WANT\"" "$TAP/Casks/vassy.rb" \
+  || { echo "Could not update the Homebrew cask; edit sukramb/homebrew-tap by hand." >&2; exit 1; }
+git -C "$TAP" commit -q -am "Update Vassy to $VERSION"
+git -C "$TAP" push -q
+rm -rf "$TAP"
+
 echo "Released $TAG. Merge the pull request above to deliver it to installed apps."
