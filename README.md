@@ -16,7 +16,7 @@
   <img src="brand/export/panel-preview.webp" width="460" alt="The Vassy panel: one waiting session with its question, a recommendation and ready-made answers, and three more sessions queued behind it">
 </p>
 
-When you run several Claude Code or Codex sessions in parallel, each one eventually
+When you run several Claude Code or Codex (beta) sessions in parallel, each one eventually
 stops and waits for you. Vassy notices, boils the session down to one question and a
 recommendation, and types your answer into the right Terminal tab.
 
@@ -37,7 +37,7 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 ## Requirements
 
 - macOS 15 or later, with Terminal.app
-- Claude Code and/or Codex CLI, signed in
+- Claude Code and/or Codex CLI, signed in (Codex support is in beta)
 
 ## Install
 
@@ -45,6 +45,21 @@ Download the latest `Vassy.zip` from the
 [releases page](https://github.com/sukramb/vassy/releases/latest), move `Vassy.app` into
 your Applications folder and open it. The app is signed and notarized. On first launch
 it asks which agents it should watch.
+
+Or with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask sukramb/tap/vassy
+```
+
+Without Homebrew, in one line from Terminal. It downloads the latest release, checks it
+against the SHA-256 that GitHub lists for it, checks Apple's signature and notarization,
+and only then moves Vassy to `/Applications` (it stops if Vassy is already there; that copy
+updates itself):
+
+```sh
+cd "$(mktemp -d)" && curl -fsSLO https://github.com/sukramb/vassy/releases/latest/download/Vassy.zip && curl -fsSL https://api.github.com/repos/sukramb/vassy/releases/latest | grep -Eo 'sha256:[0-9a-f]{64}' | head -1 | sed 's/^sha256://; s/$/  Vassy.zip/' | shasum -a 256 -c && ditto -x -k Vassy.zip . && spctl --assess --type execute Vassy.app && if [ -e /Applications/Vassy.app ]; then echo "Vassy is already installed; it updates itself."; else mv Vassy.app /Applications/ && open /Applications/Vassy.app; fi
+```
 
 Or build it from source (needs the Xcode Command Line Tools, Swift 6):
 
@@ -55,17 +70,18 @@ cd vassy && ./install.sh
 
 Either way, Vassy registers a small hook with each agent you picked:
 
-| Agent       | Config file changed       |
-| ----------- | ------------------------- |
-| Claude Code | `~/.claude/settings.json` |
-| Codex       | `~/.codex/hooks.json`     |
+| Agent        | Config file changed       |
+| ------------ | ------------------------- |
+| Claude Code  | `~/.claude/settings.json` |
+| Codex (beta) | `~/.codex/hooks.json`     |
 
 Each file is backed up to `~/.vassy/backups` first. Codex only runs hooks you have
 approved: start `codex`, type `/hooks` and trust the Vassy entries.
 
 You can change the selection later under gear menu › Agents…. From source, without
 questions: `./install.sh --agents claude,codex`. To remove every hook entry:
-`./install.sh --uninstall`, or `~/.vassy/hook --uninstall` for a downloaded app.
+`./install.sh --uninstall`, or `~/.vassy/hook --uninstall` for a downloaded or Homebrew app
+(run it before `brew uninstall --cask vassy`).
 
 ## How it works
 
