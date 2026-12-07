@@ -48,9 +48,22 @@ struct RootView: View {
                 .pickerStyle(.segmented).labelsHidden().frame(width: 150)
             }
             if tab == .queue { ProgressBar(done: store.handledToday, open: store.queue.count) }
+            if tab == .queue, !store.closable.isEmpty { tidyHint }
             if support.nudgeVisible { SupportNudge(support: support) }
         }
         .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 12)
+    }
+
+    /// Finished sessions keep their Terminal tabs open; this points to where they can be closed.
+    private var tidyHint: some View {
+        let n = store.closable.count
+        return HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle").foregroundStyle(Color.good)
+            Text("\(n) finished session\(n == 1 ? " is" : "s are") still open in Terminal")
+            Spacer()
+            Button("Tidy up") { tab = .all }.buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Color.accentColor)
+        }
+        .font(.system(size: 12)).foregroundStyle(.secondary)
     }
 
     private var footer: some View {
@@ -557,7 +570,17 @@ struct OverviewView: View {
                     ForEach(r) { OverviewRow(store: store, item: $0, style: .running) }
                 }
                 if !d.isEmpty {
-                    SectionTitle(text: "Done · \(d.count)")
+                    HStack {
+                        SectionTitle(text: "Done · \(d.count)")
+                        Spacer()
+                        let n = store.closable.count
+                        if n > 0, filter == nil {
+                            Button(store.closing.isEmpty ? "Close all \(n)" : "Closing …") { store.closeAll() }
+                                .buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.accentColor)
+                                .disabled(!store.closing.isEmpty)
+                                .help("Ends each finished Claude Code session with /exit and closes its Terminal window. The conversations stay on disk; claude --resume brings one back.")
+                        }
+                    }
                     ForEach(d) { OverviewRow(store: store, item: $0, style: .done) }
                 }
                 if q.isEmpty && r.isEmpty && d.isEmpty {
@@ -615,6 +638,16 @@ struct OverviewRow: View {
                 Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 4)
+            if style == .done, store.isClosable(item) {
+                if store.closing.contains(item.id) {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Button { store.close(item) } label: { Image(systemName: "xmark.square") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).disabled(!store.closing.isEmpty)
+                        .help("Ends this session with /exit and closes its Terminal window. The conversation stays on disk: claude --resume \(item.id)")
+                        .accessibilityLabel("Close this session")
+                }
+            }
             Button { store.open(item) } label: { Image(systemName: "arrow.up.forward.square") }
                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Open the Terminal tab")
                 .accessibilityLabel("Open the Terminal tab")

@@ -17,6 +17,11 @@ final class Store: ObservableObject {
         Array(items.filter { $0.phase == .done }.sorted { $0.event.at > $1.event.at }.prefix(15))
     }
 
+    /// Finished Claude Code sessions whose Terminal tab is still open and can be closed from here.
+    var closable: [SessionItem] { items.filter(isClosable).sorted { $0.event.at > $1.event.at } }
+    func isClosable(_ item: SessionItem) -> Bool { item.phase == .done && item.event.agentKind == .claude && item.tty != nil }
+    @Published private(set) var closing: Set<String> = []
+
     private let fm = FileManager.default
     private let home = FileManager.default.homeDirectoryForCurrentUser
     private var base: URL { Paths.base }
@@ -252,6 +257,60 @@ final class Store: ObservableObject {
             show(err.message)
             log("fresh session failed for \(item.id.prefix(8)): \(err.message)")
         }
+    }
+
+    /// Ends one finished session with /exit and closes its Terminal tab.
+    func close(_ item: SessionItem) {
+        guard closing.isEmpty else { return }
+        Task {
+            closing = [item.id]
+            let problem = await closeSession(item)
+            closing = []
+            show(problem.map { "\(item.title): \($0)" } ?? "Closed \(item.title)")
+            refresh()
+        }
+    }
+
+    /// Closes every finished Claude Code session, one after the other.
+    func closeAll() {
+        let list = closable
+        guard closing.isEmpty, !list.isEmpty else { return }
+        Task {
+            closing = Set(list.map(\.id))
+            var closed = 0
+            for item in list {
+                if await closeSession(item) == nil { closed += 1 }
+                closing.remove(item.id)
+                refresh()
+            }
+            closing = []
+            show(closed == list.count ? "Closed \(closed) finished session\(closed == 1 ? "" : "s")"
+                                      : "Closed \(closed) of \(list.count). The rest stay open; see ~/.vassy/vassy.log")
+            refresh()
+        }
+    }
+
+    /// Nil when the session ended and its tab was closed, otherwise why not. Nothing is closed
+    /// unless Claude really exited and only a shell is left in the tab. The conversation stays
+    /// on disk; `claude --resume` brings it back.
+    private func closeSession(_ item: SessionItem) async -> String? {
+        guard isClosable(item) else { return "only finished Claude Code sessions can be closed" }
+        let pid = item.registry?.pid ?? item.event.pid
+        if case .failure(let err) = Terminal.send("/exit", tty: item.tty, agent: .claude, pid: pid) { return note(item, err.message) }
+        for _ in 0..<24 {
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Terminal.agentInForeground(tty: item.tty, agent: .claude, pid: pid) { break }
+        }
+        let front = Terminal.foreground(tty: item.tty, agent: .claude, pid: pid)
+        if front.isAgent { return note(item, "Claude did not exit, so the tab stays open") }
+        guard Terminal.shellOnly(tty: item.tty) else { return note(item, "the tab now runs \(front.others), so it stays open") }
+        if case .failure(let err) = Terminal.closeTab(tty: item.tty) { return note(item, err.message) }
+        return nil
+    }
+
+    private func note(_ item: SessionItem, _ problem: String) -> String {
+        log("close failed for \(item.id.prefix(8)) on \(item.tty ?? "no tty"): \(problem)")
+        return problem
     }
 
     /// A short local log of failures (never message contents), to make rare problems traceable.
