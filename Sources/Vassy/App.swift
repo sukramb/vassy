@@ -136,15 +136,20 @@ enum Main {
                 let store = Store()
                 RunLoop.main.run(until: Date().addingTimeInterval(2))
                 let setup = args.contains("setup")
+                let layout = PanelLayout()
+                layout.maxHeight = 1000
+                var win: NSWindow?
+                layout.onHeight = { h in win?.setContentSize(NSSize(width: PanelLayout.width, height: h)) }
                 let host = setup ? NSHostingView(rootView: AnyView(SetupView {}))
-                                 : NSHostingView(rootView: AnyView(RootView(store: store, initialTab: args.contains("all") ? .all : .queue)))
+                                 : NSHostingView(rootView: AnyView(RootView(store: store, layout: layout, initialTab: args.contains("all") ? .all : .queue)))
                 host.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua)
-                let win = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: setup ? 460 : 468, height: setup ? 420 : 780),
-                                   styleMask: [.borderless], backing: .buffered, defer: false)
-                win.backgroundColor = args.contains("dark") ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.93, alpha: 1)
-                win.appearance = host.appearance
-                win.contentView = host
-                win.orderFrontRegardless()
+                let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: setup ? 460 : PanelLayout.width, height: setup ? 420 : 780),
+                                 styleMask: [.borderless], backing: .buffered, defer: false)
+                win = w
+                w.backgroundColor = args.contains("dark") ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.93, alpha: 1)
+                w.appearance = host.appearance
+                w.contentView = host
+                w.orderFrontRegardless()
                 RunLoop.main.run(until: Date().addingTimeInterval(1.5))
                 if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                     host.cacheDisplay(in: host.bounds, to: rep)
@@ -205,6 +210,7 @@ final class KeyPanel: NSPanel {
 final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUserNotificationCenterDelegate {
     private var statusItem: NSStatusItem!
     private var panel: KeyPanel!
+    private let layout = PanelLayout()
     private var store: Store!
     private var bag = Set<AnyCancellable>()
     private var hotKey: HotKey?
@@ -263,7 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
     // MARK: Panel
 
     @MainActor private func setUpPanel() {
-        panel = KeyPanel(contentRect: NSRect(x: 0, y: 0, width: 468, height: 780),
+        panel = KeyPanel(contentRect: NSRect(x: 0, y: 0, width: PanelLayout.width, height: 780),
                          styleMask: [.borderless, .fullSizeContentView], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -272,7 +278,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
-        let host = NSHostingView(rootView: RootView(store: store))
+        // The panel follows the height its content asks for, keeping its top edge under the menu bar.
+        layout.onHeight = { [weak self] height in
+            guard let panel = self?.panel, abs(panel.frame.height - height) > 0.5 else { return }
+            let top = panel.frame.maxY
+            panel.setFrame(NSRect(x: panel.frame.minX, y: top - height, width: PanelLayout.width, height: height), display: true)
+        }
+        let host = NSHostingView(rootView: RootView(store: store, layout: layout))
+        host.sizingOptions = []
         host.wantsLayer = true
         host.layer?.cornerRadius = 22
         host.layer?.masksToBounds = true
@@ -300,11 +313,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         let b = win.convertToScreen(button.convert(button.bounds, to: nil))
         let screen = win.screen ?? NSScreen.main
         let vf = screen?.visibleFrame ?? .zero
-        let size = panel.frame.size
+        let top = b.minY - 6
+        layout.maxHeight = max(top - (vf.minY + 8), 300)
+        let size = NSSize(width: PanelLayout.width, height: min(panel.frame.height, layout.maxHeight))
         var x = b.midX - size.width / 2
         x = min(max(x, vf.minX + 8), vf.maxX - size.width - 8)
-        let y = b.minY - size.height - 6
-        panel.setFrameOrigin(NSPoint(x: x, y: max(y, vf.minY + 8)))
+        panel.setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: false)
         store.refresh()
         Support.shared.refresh()
         NSApp.activate()

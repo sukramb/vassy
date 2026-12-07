@@ -3,20 +3,55 @@ import ServiceManagement
 
 enum Tab { case queue, all }
 
+/// How tall the panel may get, and who to tell when its content wants another height.
+/// The panel grows with its content so everything is visible at a glance, and only
+/// scrolls once it would reach the bottom of the screen.
+@MainActor
+final class PanelLayout: ObservableObject {
+    static let width: CGFloat = 468
+    @Published var maxHeight: CGFloat = 780
+    var onHeight: (CGFloat) -> Void = { _ in }
+}
+
+/// The natural height of a scroll view's content.
+struct ContentHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+extension View {
+    func reportsContentHeight() -> some View {
+        background(GeometryReader { Color.clear.preference(key: ContentHeightKey.self, value: $0.size.height) })
+    }
+}
+
 struct RootView: View {
     @ObservedObject var store: Store
+    @ObservedObject var layout: PanelLayout
     @ObservedObject private var updates = Updates.shared
     @ObservedObject private var support = Support.shared
     @State private var tab: Tab
+    @State private var contentHeight: CGFloat = 400
+    @State private var headerHeight: CGFloat = 80
+    @State private var footerHeight: CGFloat = 40
 
-    init(store: Store, initialTab: Tab = .queue) {
+    init(store: Store, layout: PanelLayout, initialTab: Tab = .queue) {
         self.store = store
+        self.layout = layout
         _tab = State(initialValue: initialTab)
     }
+
+    /// Height of the scrolling part: all of its content, unless that would not fit on screen.
+    private var bodyHeight: CGFloat {
+        let room = layout.maxHeight - headerHeight - footerHeight - 2
+        return max(min(contentHeight, room), 160)
+    }
+    private var totalHeight: CGFloat { (headerHeight + bodyHeight + footerHeight + 2).rounded(.up) }
 
     var body: some View {
         VStack(spacing: 0) {
             header
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             Divider().opacity(0.5)
             Group {
                 switch tab {
@@ -24,11 +59,14 @@ struct RootView: View {
                 case .all: OverviewView(store: store)
                 }
             }
-            .frame(maxHeight: .infinity, alignment: .top)
+            .onPreferenceChange(ContentHeightKey.self) { contentHeight = $0 }
+            .frame(height: bodyHeight, alignment: .top)
             Divider().opacity(0.5)
             footer
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
-        .frame(width: 468, height: 780)
+        .frame(width: PanelLayout.width, height: totalHeight, alignment: .top)
+        .onChange(of: totalHeight, initial: true) { layout.onHeight(totalHeight) }
         .overlay(alignment: .bottom) { toast }
         .modifier(GlassBackground())
         .animation(.snappy(duration: 0.25), value: store.queue.first?.id)
@@ -174,6 +212,7 @@ struct QueueView: View {
                 }
             }
             .padding(16).padding(.bottom, 30)
+            .reportsContentHeight()
         }
     }
 }
@@ -588,6 +627,7 @@ struct OverviewView: View {
                 }
             }
             .padding(16).padding(.bottom, 30)
+            .reportsContentHeight()
         }
     }
 
