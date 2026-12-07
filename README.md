@@ -32,6 +32,8 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Marks answers that would ship something to production.
 - Sends the answer to the session's Terminal tab, or brings that tab to the front.
 - Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
+- Keeps Terminal tidy: finished Claude Code sessions can be closed one by one or all at once
+  (`/exit`, then the window closes; `claude --resume` brings a conversation back).
 - Opens from anywhere with `⌥⌘C`.
 
 ## Requirements

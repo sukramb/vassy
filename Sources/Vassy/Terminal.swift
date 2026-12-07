@@ -53,26 +53,56 @@ enum Terminal {
     /// name because Claude Code can run as `claude`, as `node …/claude-code/cli.js`, or from a
     /// versioned path such as `…/claude/versions/2.1.0`.
     static func foreground(tty: String?, agent: Agent, pid: Int32? = nil) -> (isAgent: Bool, others: String) {
-        guard let tty = validTTY(tty) else { return (false, "no terminal") }
+        guard validTTY(tty) != nil else { return (false, "no terminal") }
+        guard let procs = foregroundProcesses(tty: tty) else { return (false, "unknown") }
+        let found = procs.contains { $0.pid == pid || $0.command.range(of: agent.rawValue, options: .caseInsensitive) != nil }
+        let names = procs.map(\.name)
+        return (found, names.isEmpty ? "nothing" : names.prefix(3).joined(separator: ", "))
+    }
+
+    /// The processes in the foreground group of a tty, or nil if ps could not be run.
+    private static func foregroundProcesses(tty: String?) -> [(pid: Int32?, command: String, name: String)]? {
+        guard let tty = validTTY(tty) else { return nil }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/ps")
         p.arguments = ["-o", "stat=,pid=,command=", "-t", String(tty.dropFirst(5))]
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return (false, "unknown") }
+        guard (try? p.run()) != nil else { return nil }
         let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
-        var found = false, names: [String] = []
+        var procs: [(pid: Int32?, command: String, name: String)] = []
         for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
             let parts = line.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)
             guard parts.count == 3, parts[0].contains("+") else { continue }   // "+" marks the foreground group
             let command = String(parts[2])
-            if Int32(parts[1]) == pid || command.range(of: agent.rawValue, options: .caseInsensitive) != nil { found = true }
             let program = command.split(separator: " ").first.map(String.init) ?? command
-            names.append((program as NSString).lastPathComponent.trimmingCharacters(in: CharacterSet(charactersIn: "-")))
+            procs.append((Int32(parts[1]), command, (program as NSString).lastPathComponent.trimmingCharacters(in: CharacterSet(charactersIn: "-"))))
         }
-        return (found, names.isEmpty ? "nothing" : names.prefix(3).joined(separator: ", "))
+        return procs
+    }
+
+    private static let shells: Set<String> = ["zsh", "bash", "sh", "fish", "tcsh", "csh", "ksh", "dash", "login"]
+
+    /// True when nothing but a shell is left in the foreground: closing the tab stops nothing that runs.
+    static func isShellOnly(_ names: [String]) -> Bool { !names.isEmpty && names.allSatisfy { shells.contains($0) } }
+
+    static func shellOnly(tty: String?) -> Bool { foregroundProcesses(tty: tty).map { isShellOnly($0.map(\.name)) } ?? false }
+
+    /// Closes the tab of a tty whose agent has exited. Terminal can only close whole windows
+    /// by script, so a window with just this tab is closed; in a window with more tabs the
+    /// shell is ended with `exit`, and Terminal's profile decides whether the tab goes away.
+    /// Only call this after shellOnly(tty:) said nothing else runs there.
+    static func closeTab(tty: String?) -> Result<Void, TerminalError> {
+        guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known Terminal tab.")) }
+        return run(tty: tty, body: """
+        if (count of tabs of w) is 1 then
+                  close w
+                else
+                  do script "exit" in tab i of w
+                end if
+        """)
     }
 
     static func agentInForeground(tty: String?, agent: Agent, pid: Int32? = nil) -> Bool {

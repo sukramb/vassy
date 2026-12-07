@@ -73,6 +73,8 @@ enum Main {
                          return Terminal.shellFolder(d) == "'" + d.replacingOccurrences(of: "'", with: "'\\''") + "'" }()
                     && Terminal.shellFolder("/tmp\n; rm -rf ~") == nil && Terminal.shellFolder("tmp") == nil
                     && Terminal.shellFolder("/etc/hosts") == nil && Terminal.shellFolder(nil) == nil),
+                ("only a shell left counts as safe to close", Terminal.isShellOnly(["zsh"]) && Terminal.isShellOnly(["login", "zsh"])
+                    && !Terminal.isShellOnly([]) && !Terminal.isShellOnly(["zsh", "vim"]) && !Terminal.isShellOnly(["claude"])),
                 ("context labels", ContextMeter.label(164_300) == "164k" && ContextMeter.label(1_240_000) == "1.2M"),
                 ("context hint only from the threshold", !ContextMeter.shouldHint(nil) && !ContextMeter.shouldHint(ContextMeter.hintAt - 1)
                     && (ContextMeter.hintAt == 0 || ContextMeter.shouldHint(ContextMeter.hintAt))),
@@ -109,6 +111,21 @@ enum Main {
             MainActor.assumeIsolated {
                 print(Terminal.send(args[3], tty: args[2], agent: Agent(rawValue: args.count > 4 ? args[4] : "") ?? .claude))
                 RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+            }
+            exit(0)
+        }
+        // Debug: Vassy --close <session-id> runs the panel's Close on one finished session.
+        if args.count >= 3, args[1] == "--close" {
+            MainActor.assumeIsolated {
+                _ = NSApplication.shared
+                let store = Store()
+                RunLoop.main.run(until: Date().addingTimeInterval(2))
+                guard let item = store.items.first(where: { $0.id == args[2] }) else { print("not found"); exit(1) }
+                print("phase: \(item.phase), closable: \(store.isClosable(item))")
+                store.close(item)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+                for _ in 0..<100 where !store.closing.isEmpty { RunLoop.main.run(until: Date().addingTimeInterval(0.2)) }
+                print(store.toast ?? "no message")
             }
             exit(0)
         }
