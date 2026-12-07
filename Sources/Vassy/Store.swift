@@ -296,13 +296,17 @@ final class Store: ObservableObject {
     private func closeSession(_ item: SessionItem) async -> String? {
         guard isClosable(item) else { return "only finished Claude Code sessions can be closed" }
         let pid = item.registry?.pid ?? item.event.pid
-        if case .failure(let err) = Terminal.send("/exit", tty: item.tty, agent: .claude, pid: pid) { return note(item, err.message) }
-        for _ in 0..<24 {
-            try? await Task.sleep(for: .milliseconds(500))
-            if !Terminal.agentInForeground(tty: item.tty, agent: .claude, pid: pid) { break }
+        // Claude may still be on its way out from an earlier attempt; then only the window is left to close.
+        if Terminal.agentInForeground(tty: item.tty, agent: .claude, pid: pid) {
+            if case .failure(let err) = Terminal.send("/exit", tty: item.tty, agent: .claude, pid: pid) { return note(item, err.message) }
+            // Long sessions can take a while to shut down.
+            for _ in 0..<60 {
+                try? await Task.sleep(for: .milliseconds(500))
+                if !Terminal.agentInForeground(tty: item.tty, agent: .claude, pid: pid) { break }
+            }
         }
         let front = Terminal.foreground(tty: item.tty, agent: .claude, pid: pid)
-        if front.isAgent { return note(item, "Claude did not exit, so the tab stays open") }
+        if front.isAgent { return note(item, "Claude is still shutting down; try again in a moment") }
         guard Terminal.shellOnly(tty: item.tty) else { return note(item, "the tab now runs \(front.others), so it stays open") }
         if case .failure(let err) = Terminal.closeTab(tty: item.tty) { return note(item, err.message) }
         return nil
