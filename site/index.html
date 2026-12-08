@@ -366,6 +366,8 @@ html[data-dark] .tag.agent { background: rgba(255,255,255,.1); }
 .f h3 { font-family: var(--serif); font-size: 31px; line-height: 1.05; letter-spacing: -.01em; margin-bottom: 10px; }
 .f p { margin: 0; color: var(--ink-2); font-size: 16px; max-width: 34em; }
 .works { align-self: flex-start; margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px 7px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.55); font: 600 13.5px var(--sans); color: var(--ink); text-decoration: none; transition: border-color .2s, background .2s, transform .2s; }
+.works-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.works-row .works { margin-top: 0; }
 .works:hover { border-color: var(--wait); transform: translateY(-1px); }
 .works svg { width: 15px; height: 15px; color: var(--wait); }
 .works span { color: var(--ink-3); }
@@ -657,11 +659,18 @@ UserPromptSubmit · SessionEnd
         <div class="art"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
         <h3>Say it or type it</h3>
         <p>The reply field has focus the moment the panel opens, so any dictation tool works. Talk, hit <kbd>⌘↵</kbd>, done.</p>
-        <a class="works" href="https://wisprflow.ai" target="_blank" rel="noopener" data-track="Wispr Flow" data-place="features">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>
-          Works great with Wispr Flow
-          <span aria-hidden="true">↗</span>
-        </a>
+        <div class="works-row">
+          <a class="works" href="https://handy.computer" target="_blank" rel="noopener" data-track="Handy" data-place="features">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>
+            Works with Handy
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a class="works" href="https://wisprflow.ai" target="_blank" rel="noopener" data-track="Wispr Flow" data-place="features">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg>
+            Works with Wispr Flow
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </article>
 
       <article class="f reveal" style="--d:2">
@@ -740,7 +749,7 @@ UserPromptSubmit · SessionEnd
   <div class="wrap">
     <span class="word">Vassy</span>
     <p>A product of Heartly Apps UG (haftungsbeschr&auml;nkt) &middot; <a href="imprint">Imprint</a> &middot; <a href="privacy">Privacy</a> &middot; <a href="https://github.com/sukramb/vassy" target="_blank" rel="noopener">Open source on GitHub (MIT)</a> &middot; <a href="https://buymeacoffee.com/sukrambm" target="_blank" rel="noopener">Buy me a coffee</a><br>
-    Independent, not affiliated with or endorsed by Anthropic, OpenAI or Wispr. Claude, Claude Code, Codex and Wispr Flow are trademarks of their owners.</p>
+    Independent, not affiliated with or endorsed by Anthropic, OpenAI, Wispr or the Handy project. Claude, Claude Code, Codex, Wispr Flow and Handy are trademarks of their owners.</p>
   </div>
 </footer>
 
@@ -838,7 +847,7 @@ UserPromptSubmit · SessionEnd
       acts.append(b);
     });
     preview(s.acts[0]);
-    const own = el('div', 'own'); own.append(el('span', null, 'Dictate or type your own answer …'));
+    const own = el('div', 'own'); own.append(el('span', null, 'Type or dictate your own answer …'));
     const send = el('b', null, 'Send'); send.append(el('small', null, '⌘↵')); own.append(send);
     const minor = el('div', 'minor');
     [['Later', '⌘→', later], ['Open tab', '⌘O', openTab], ['Hide', '⌘D', hide]].forEach(([label, key, fn]) => {

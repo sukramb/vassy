@@ -28,7 +28,8 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 
 - Lists every session that is waiting on you, oldest first.
 - Shows what the session is about, the one thing it needs, and a recommendation.
-- Offers up to three ready-made answers on `⌘1` `⌘2` `⌘3`, or you dictate or type your own.
+- Offers up to three ready-made answers on `⌘1` `⌘2` `⌘3`, or you type your own or dictate it with
+  any dictation app, such as [Handy](https://handy.computer) or [Wispr Flow](https://wisprflow.ai).
 - Marks answers that would ship something to production.
 - Sends the answer to the session's Terminal tab, or brings that tab to the front.
 - Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
