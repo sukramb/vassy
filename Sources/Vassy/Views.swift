@@ -388,7 +388,7 @@ struct CurrentCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 ZStack(alignment: .topLeading) {
                     if draft.isEmpty {
-                        Text("Dictate or type …").foregroundStyle(.secondary)
+                        Text("Type or dictate …").foregroundStyle(.secondary)
                             .padding(.leading, 5).padding(.top, 1).allowsHitTesting(false)
                     }
                     TextEditor(text: $draft)
@@ -398,7 +398,7 @@ struct CurrentCard: View {
                 }
                 .font(.system(size: 13.5))
                 HStack {
-                    Label("Field is active, just start talking", systemImage: "mic")
+                    Label("Ready for typing or your dictation app", systemImage: "mic")
                         .font(.system(size: 11.5)).foregroundStyle(.secondary)
                     Spacer()
                     Button {
