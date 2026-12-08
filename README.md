@@ -18,7 +18,7 @@
 
 When you run several Claude Code or Codex (beta) sessions in parallel, each one eventually
 stops and waits for you. Vassy notices, boils the session down to one question and a
-recommendation, and types your answer into the right Terminal tab.
+recommendation, and types your answer into the right terminal tab.
 
 ## Watch it in 30 seconds
 
@@ -31,15 +31,15 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Offers up to three ready-made answers on `⌘1` `⌘2` `⌘3`, or you type your own or dictate it with
   any dictation app, such as [Handy](https://handy.computer) or [Wispr Flow](https://wisprflow.ai).
 - Marks answers that would ship something to production.
-- Sends the answer to the session's Terminal tab, or brings that tab to the front.
+- Sends the answer to the session's tab in Terminal, iTerm2 or Ghostty, or brings that tab to the front.
 - Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
-- Keeps Terminal tidy: finished Claude Code sessions can be closed one by one or all at once
+- Keeps your terminal tidy: finished Claude Code sessions can be closed one by one or all at once
   (`/exit`, then the window closes; `claude --resume` brings a conversation back).
 - Opens from anywhere with `⌥⌘C`.
 
 ## Requirements
 
-- macOS 15 or later, with Terminal.app
+- macOS 15 or later, with Terminal, iTerm2 or Ghostty (1.3 or later)
 - Claude Code and/or Codex CLI, signed in (Codex support is in beta)
 
 ## Install
@@ -97,8 +97,8 @@ questions: `./install.sh --agents claude,codex`. To remove every hook entry:
    `codex exec` if only Codex is installed. Claude runs with tools and MCP servers
    switched off; Codex runs without your config in a read-only sandbox. The transcript
    is passed as data, not as instructions.
-3. **Answer.** Your reply is typed into the session's Terminal tab through AppleScript.
-   macOS asks once for permission to control Terminal.
+3. **Answer.** Your reply is typed into the session's tab through AppleScript, in Terminal,
+   iTerm2 or Ghostty, whichever runs it. macOS asks once per app for permission to control it.
 
 ## Safety
 
@@ -157,8 +157,9 @@ summarizer assign sessions that run elsewhere.
 
 ## Limits
 
-- Terminal.app only. Sessions in other terminals or in desktop apps are not listed
-  for Codex, and cannot be answered for Claude Code.
+- Terminal, iTerm2 and Ghostty only. Sessions in other terminals (Warp, tmux inside a
+  terminal, IDE terminals) or in desktop apps are not listed for Codex, and cannot be
+  answered for Claude Code.
 - Claude Code's list of live sessions is read from an undocumented folder
   (`~/.claude/sessions`); if that format changes, liveness falls back to a time limit.
 
