@@ -97,7 +97,7 @@ struct RootView: View {
         let n = store.closable.count
         return HStack(spacing: 8) {
             Image(systemName: "checkmark.circle").foregroundStyle(Color.good)
-            Text("\(n) finished session\(n == 1 ? " is" : "s are") still open in Terminal")
+            Text("\(n) finished session\(n == 1 ? " is" : "s are") still open in your terminal")
             Spacer()
             Button("Tidy up") { tab = .all }.buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Color.accentColor)
         }
@@ -437,7 +437,7 @@ struct CurrentCard: View {
             }
             .buttonStyle(ActionStyle(kind: .secondary))
         }
-        .help("Long sessions get slower, cost more and lose early details. Compact types /compact into this session; your question stays open. Fresh session starts a new one in the same folder, in a new Terminal window.")
+        .help("Long sessions get slower, cost more and lose early details. Compact types /compact into this session; your question stays open. Fresh session starts a new one in the same folder, in a new window.")
     }
 
     private var bottomRow: some View {
@@ -617,7 +617,7 @@ struct OverviewView: View {
                             Button(store.closing.isEmpty ? "Close all \(n)" : "Closing …") { store.closeAll() }
                                 .buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.accentColor)
                                 .disabled(!store.closing.isEmpty)
-                                .help("Ends each finished Claude Code session with /exit and closes its Terminal window. The conversations stay on disk; claude --resume brings one back.")
+                                .help("Ends each finished Claude Code session with /exit and closes its terminal tab. The conversations stay on disk; claude --resume brings one back.")
                         }
                     }
                     ForEach(d) { OverviewRow(store: store, item: $0, style: .done) }
@@ -684,13 +684,13 @@ struct OverviewRow: View {
                 } else {
                     Button { store.close(item) } label: { Image(systemName: "xmark.square") }
                         .buttonStyle(.plain).foregroundStyle(.secondary).disabled(!store.closing.isEmpty)
-                        .help("Ends this session with /exit and closes its Terminal window. The conversation stays on disk: claude --resume \(item.id)")
+                        .help("Ends this session with /exit and closes its terminal tab. The conversation stays on disk: claude --resume \(item.id)")
                         .accessibilityLabel("Close this session")
                 }
             }
             Button { store.open(item) } label: { Image(systemName: "arrow.up.forward.square") }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("Open the Terminal tab")
-                .accessibilityLabel("Open the Terminal tab")
+                .buttonStyle(.plain).foregroundStyle(.secondary).help("Open the terminal tab")
+                .accessibilityLabel("Open the terminal tab")
         }
         .padding(10)
         .background(style == .waiting ? Color.waiting.opacity(0.08) : Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))

@@ -106,6 +106,15 @@ enum Main {
             print(String(format: "%.1fs", Date().timeIntervalSince(start)))
             exit(0)
         }
+        // Debug: Vassy --focus <tty> | --fresh <tty> <folder>, the panel's Open tab and Fresh session.
+        if args.count >= 3, args[1] == "--focus" {
+            MainActor.assumeIsolated { print(Terminal.focus(tty: args[2]), Terminal.app(of: args[2])?.name ?? "no app") }
+            exit(0)
+        }
+        if args.count >= 4, args[1] == "--fresh" {
+            MainActor.assumeIsolated { print(Terminal.startAgent(.claude, in: args[3], nextTo: args[2])) }
+            exit(0)
+        }
         // Debug: Vassy --send <tty> <text>
         if args.count >= 4, args[1] == "--send" {
             MainActor.assumeIsolated {

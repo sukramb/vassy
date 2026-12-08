@@ -45,7 +45,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>SUAutomaticallyUpdate</key><true/>
   <key>SUScheduledCheckInterval</key><integer>21600</integer>
 $LOCAL_FEED
-  <key>NSAppleEventsUsageDescription</key><string>Vassy types your answers into the right Terminal tab and brings it to the front.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Vassy types your answers into the right tab of Terminal, iTerm2 or Ghostty and brings it to the front.</string>
 </dict></plist>
 PLIST
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"

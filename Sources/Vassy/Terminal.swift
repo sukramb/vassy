@@ -1,8 +1,133 @@
 import AppKit
+import Synchronization
 
-/// Talks to Terminal.app: find the tab of a session by its tty, bring it forward,
-/// or type a line into it (Terminal's `do script … in tab` types text plus Return).
+/// A terminal app Vassy can drive by AppleScript. A session is found by the tty of its
+/// tab (Terminal), session (iTerm2) or terminal surface (Ghostty).
+enum TerminalApp: CaseIterable, Sendable {
+    case terminal, iterm, ghostty
+
+    var bundleId: String {
+        switch self {
+        case .terminal: "com.apple.Terminal"
+        case .iterm: "com.googlecode.iterm2"
+        case .ghostty: "com.mitchellh.ghostty"
+        }
+    }
+    var name: String {
+        switch self {
+        case .terminal: "Terminal"
+        case .iterm: "iTerm2"
+        case .ghostty: "Ghostty"
+        }
+    }
+    /// Only running apps are asked: a `tell application` would otherwise launch them.
+    var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).isEmpty }
+
+    /// Finds the session on `tty` and runs `body` there. In `body`, the session is
+    /// `tab i of w` in Terminal, `s` (in tab `t`, window `w`) in iTerm2 and `term` in Ghostty.
+    func script(tty: String, body: String) -> String {
+        switch self {
+        case .terminal: """
+            tell application id "\(bundleId)"
+              repeat with w in windows
+                repeat with i from 1 to (count of tabs of w)
+                  if tty of tab i of w is "\(tty)" then
+                    \(body)
+                    return "ok"
+                  end if
+                end repeat
+              end repeat
+            end tell
+            return "notfound"
+            """
+        case .iterm: """
+            tell application id "\(bundleId)"
+              repeat with w in windows
+                repeat with t in tabs of w
+                  repeat with s in sessions of t
+                    if tty of s is "\(tty)" then
+                      \(body)
+                      return "ok"
+                    end if
+                  end repeat
+                end repeat
+              end repeat
+            end tell
+            return "notfound"
+            """
+        case .ghostty: """
+            tell application id "\(bundleId)"
+              repeat with term in terminals
+                if (tty of term is "\(tty)") or (tty of term is "\(tty.dropFirst(5))") then
+                  \(body)
+                  return "ok"
+                end if
+              end repeat
+            end tell
+            return "notfound"
+            """
+        }
+    }
+
+    /// Types a line. Terminal's `do script` adds a Return, which Claude Code swallows as part of
+    /// the paste; iTerm2 and Ghostty are told not to add one. `submit` then presses Return.
+    func type(_ quoted: String) -> String {
+        switch self {
+        case .terminal: "do script \(quoted) in tab i of w"
+        case .iterm: "tell s to write text \(quoted) newline NO"
+        case .ghostty: "input text \(quoted) to term"
+        }
+    }
+    var submit: String {
+        switch self {
+        case .terminal: "do script \"\" in tab i of w"
+        case .iterm: "tell s to write text \"\""
+        case .ghostty: "send key \"enter\" to term"
+        }
+    }
+    var focus: String {
+        switch self {
+        case .terminal: """
+            set selected of tab i of w to true
+                    set index of w to 1
+                    activate
+            """
+        case .iterm: """
+            tell w to select
+                      tell t to select
+                      tell s to select
+                      activate
+            """
+        case .ghostty: """
+            focus term
+                  activate
+            """
+        }
+    }
+    /// Closes a session whose agent has exited. Terminal can only close whole windows by
+    /// script, so a window with just this tab is closed; in a window with more tabs the shell
+    /// is ended with `exit`, and Terminal's profile decides whether the tab goes away.
+    var close: String {
+        switch self {
+        case .terminal: """
+            if (count of tabs of w) is 1 then
+                      close w
+                    else
+                      do script "exit" in tab i of w
+                    end if
+            """
+        case .iterm: "tell s to close"
+        case .ghostty: "close term"
+        }
+    }
+}
+
+/// Talks to the terminal app a session runs in: find it by its tty, bring it forward,
+/// type a line into it, start a new session next to it or close it.
 enum Terminal {
+    /// Which app hosts which tty, so the right app is asked first next time.
+    private static let hosts = Mutex<[String: TerminalApp]>([:])
+
     /// Text that goes into a terminal: no control characters (no Escape sequences,
     /// no early Return), one line, trimmed.
     static func clean(_ s: String) -> String {
@@ -19,29 +144,40 @@ enum Terminal {
         "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
 
-    private static func run(tty: String, body: String) -> Result<Void, TerminalError> {
-        let src = """
-        tell application "Terminal"
-          repeat with w in windows
-            repeat with i from 1 to (count of tabs of w)
-              if tty of tab i of w is "\(tty)" then
-                \(body)
-                return "ok"
-              end if
-            end repeat
-          end repeat
-        end tell
-        return "notfound"
-        """
+    private static func execute(_ src: String, app: TerminalApp) -> Result<String, TerminalError> {
         var err: NSDictionary?
         let out = NSAppleScript(source: src)?.executeAndReturnError(&err)
-        if let err {
-            let n = err[NSAppleScript.errorNumber] as? Int ?? 0
-            return .failure(TerminalError(message: n == -1743
-                ? "Vassy may not control Terminal. Allow it in System Settings › Privacy & Security › Automation."
-                : "Terminal did not respond (\(n))."))
+        guard let err else { return .success(out?.stringValue ?? "") }
+        let n = err[NSAppleScript.errorNumber] as? Int ?? 0
+        return .failure(TerminalError(message: n == -1743
+            ? "Vassy may not control \(app.name). Allow it in System Settings › Privacy & Security › Automation."
+            : "\(app.name) did not respond (\(n))."))
+    }
+
+    /// Runs `body(app)` in the app whose session is on `tty`: the app that had it last time
+    /// first, then every other running terminal app.
+    @discardableResult
+    private static func run(tty: String, _ body: (TerminalApp) -> String) -> Result<TerminalApp, TerminalError> {
+        let known = hosts.withLock { $0[tty] }
+        let order = (known.map { [$0] } ?? []) + TerminalApp.allCases.filter { $0 != known }
+        var refused: TerminalError?
+        for app in order where app.isRunning {
+            switch execute(app.script(tty: tty, body: body(app)), app: app) {
+            case .success("ok"):
+                hosts.withLock { $0[tty] = app }
+                return .success(app)
+            case .success: continue
+            case .failure(let err): refused = refused ?? err
+            }
         }
-        return out?.stringValue == "ok" ? .success(()) : .failure(TerminalError(message: "Terminal tab not found. Was it closed?"))
+        return .failure(refused ?? TerminalError(message: "The session's terminal tab was not found. Was it closed?"))
+    }
+
+    /// The app that shows the session on `tty`, if any.
+    static func app(of tty: String?) -> TerminalApp? {
+        guard let tty = validTTY(tty) else { return nil }
+        if case .success(let app) = run(tty: tty, { _ in "" }) { return app }
+        return nil
     }
 
     /// What is in the foreground of a tab: the agent, or something else (named for the error
@@ -90,19 +226,11 @@ enum Terminal {
 
     static func shellOnly(tty: String?) -> Bool { foregroundProcesses(tty: tty).map { isShellOnly($0.map(\.name)) } ?? false }
 
-    /// Closes the tab of a tty whose agent has exited. Terminal can only close whole windows
-    /// by script, so a window with just this tab is closed; in a window with more tabs the
-    /// shell is ended with `exit`, and Terminal's profile decides whether the tab goes away.
+    /// Closes the tab of a tty whose agent has exited (see TerminalApp.close).
     /// Only call this after shellOnly(tty:) said nothing else runs there.
     static func closeTab(tty: String?) -> Result<Void, TerminalError> {
-        guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known Terminal tab.")) }
-        return run(tty: tty, body: """
-        if (count of tabs of w) is 1 then
-                  close w
-                else
-                  do script "exit" in tab i of w
-                end if
-        """)
+        guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known terminal tab.")) }
+        return run(tty: tty) { $0.close }.map { _ in () }
     }
 
     static func agentInForeground(tty: String?, agent: Agent, pid: Int32? = nil) -> Bool {
@@ -110,20 +238,21 @@ enum Terminal {
     }
 
     static func send(_ text: String, tty: String?, agent: Agent, pid: Int32? = nil) -> Result<Void, TerminalError> {
-        guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known Terminal tab.")) }
+        guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known terminal tab.")) }
         let line = clean(text)
         guard !line.isEmpty else { return .failure(TerminalError(message: "The message is empty.")) }
         let front = foreground(tty: tty, agent: agent, pid: pid)
         guard front.isAgent else {
             return .failure(TerminalError(message: "Nothing sent: that tab is running \(front.others), not \(agent.name)."))
         }
-        let typed = run(tty: tty, body: "do script \(appleScriptString(line)) in tab i of w")
-        guard case .success = typed else { return typed }
-        // Claude Code treats a fast burst of characters as a paste and swallows the
-        // trailing Return, so submit with a separate, empty `do script` (= Return).
+        let quoted = appleScriptString(line)
+        let typed = run(tty: tty) { $0.type(quoted) }
+        guard case .success = typed else { return typed.map { _ in () } }
+        // Claude Code treats a fast burst of characters as a paste and swallows a Return
+        // that comes with it, so Return is pressed separately a moment later.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
             guard agentInForeground(tty: tty, agent: agent, pid: pid) else { return }
-            _ = run(tty: tty, body: "do script \"\" in tab i of w")
+            run(tty: tty) { $0.submit }
         }
         return .success(())
     }
@@ -138,32 +267,44 @@ enum Terminal {
         return "'" + path.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
     }
 
-    /// Opens a new Terminal window in that folder and starts the agent there, with nothing
-    /// carried over from the old session.
-    static func startAgent(_ agent: Agent, in folder: String?) -> Result<Void, TerminalError> {
-        guard let dir = shellFolder(folder) else { return .failure(TerminalError(message: "The folder of this session is not known.")) }
-        let src = """
-        tell application "Terminal"
-          activate
-          do script \(appleScriptString("cd -- \(dir) && \(agent.rawValue)"))
-        end tell
-        """
-        var err: NSDictionary?
-        _ = NSAppleScript(source: src)?.executeAndReturnError(&err)
-        guard let err else { return .success(()) }
-        let n = err[NSAppleScript.errorNumber] as? Int ?? 0
-        return .failure(TerminalError(message: n == -1743
-            ? "Vassy may not control Terminal. Allow it in System Settings › Privacy & Security › Automation."
-            : "Terminal did not respond (\(n))."))
+    /// Opens a new window in that folder, in the same terminal app as the session on `tty`
+    /// (Terminal if that is unknown), and starts the agent there, with nothing carried over
+    /// from the old session.
+    static func startAgent(_ agent: Agent, in folder: String?, nextTo tty: String?) -> Result<Void, TerminalError> {
+        guard let dir = shellFolder(folder), let path = folder else { return .failure(TerminalError(message: "The folder of this session is not known.")) }
+        let app = app(of: tty) ?? .terminal
+        let line = appleScriptString("cd -- \(dir) && \(agent.rawValue)")
+        let src: String
+        switch app {
+        case .terminal: src = """
+            tell application id "\(app.bundleId)"
+              activate
+              do script \(line)
+            end tell
+            """
+        case .iterm: src = """
+            tell application id "\(app.bundleId)"
+              activate
+              set w to (create window with default profile)
+              tell current session of w to write text \(line)
+            end tell
+            """
+        case .ghostty: src = """
+            tell application id "\(app.bundleId)"
+              activate
+              set cfg to new surface configuration
+              set initial working directory of cfg to \(appleScriptString(path))
+              set initial input of cfg to \(appleScriptString(agent.rawValue)) & linefeed
+              new window with configuration cfg
+            end tell
+            """
+        }
+        return execute(src, app: app).map { _ in () }
     }
 
     static func focus(tty: String?) -> Result<Void, TerminalError> {
-        guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known Terminal tab.")) }
-        return run(tty: tty, body: """
-        set selected of tab i of w to true
-                set index of w to 1
-                activate
-        """)
+        guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known terminal tab.")) }
+        return run(tty: tty) { $0.focus }.map { _ in () }
     }
 
     static func ttyOf(pid: Int32) -> String? {
