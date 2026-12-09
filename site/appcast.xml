@@ -4,12 +4,12 @@
     <title>Vassy</title>
     <link>https://vassy.app</link>
     <item>
-      <title>Vassy 1.5.0</title>
-      <pubDate>Tue, 08 Dec 2026 23:22:48 +0000</pubDate>
-      <sparkle:version>1.5.0</sparkle:version>
-      <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
+      <title>Vassy 1.6.0</title>
+      <pubDate>Wed, 09 Dec 2026 07:23:18 +0000</pubDate>
+      <sparkle:version>1.6.0</sparkle:version>
+      <sparkle:shortVersionString>1.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/sukramb/vassy/releases/download/v1.5.0/Vassy.zip" type="application/octet-stream" sparkle:edSignature="bJuBSK9DFp/KC8bNjk+dZUhBtkUlnP406pMSAmzDKh2RXRK4tu8Yay9v7EkOjqDn2I0QdjctrK3maJoD49FQCA==" length="2682101" />
+      <enclosure url="https://github.com/sukramb/vassy/releases/download/v1.6.0/Vassy.zip" type="application/octet-stream" sparkle:edSignature="dPgWk6PVLoT3HYXSODmmFeDSX5Re7dISe6EXUXWoJFlNul/AnL0GOT/A/6kop9GHklQhdickVeDc8+Lb15X9Bw==" length="2844291" />
     </item>
   </channel>
 </rss>
