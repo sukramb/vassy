@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vassy explainer clip</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{--quart:cubic-bezier(.165,.84,.44,1);--expo:cubic-bezier(.19,1,.22,1);--move:cubic-bezier(.645,.045,.355,1);--over:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:960px;height:540px;overflow:hidden;font-family:'Geist',system-ui,sans-serif;color:#17150F}
+.scene{position:absolute;inset:0;visibility:hidden;overflow:hidden}
+.serif{font-family:'Instrument Serif',Georgia,serif;line-height:1}
+.mono{font-family:'Geist Mono',ui-monospace,monospace}
+.a{animation-fill-mode:both !important;animation-delay:var(--d,0s) !important}
+@keyframes pop{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes rise10{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes dim{to{opacity:.5}}
+@keyframes scroll{from{transform:translateY(0)}to{transform:translateY(-3400px)}}
+@keyframes tab{0%,24.9%{background:#0E0D0A;color:#F3EFE6}25%,100%{background:transparent;color:#A8A294}}
+@keyframes wipe{from{transform:scaleY(1)}to{transform:scaleY(0)}}
+@keyframes fly{from{opacity:1;transform:none}to{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.08)}}
+@keyframes drop{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes panel{from{opacity:0;transform:scale(.95) translateY(-18px)}to{opacity:1;transform:none}}
+@keyframes mark{from{background-size:0% 100%}to{background-size:100% 100%}}
+@keyframes key{0%{transform:none;box-shadow:0 10px 0 #000}40%{transform:translateY(8px);box-shadow:0 2px 0 #000}100%{transform:none;box-shadow:0 10px 0 #000}}
+@keyframes draw{from{stroke-dashoffset:90}to{stroke-dashoffset:0}}
+@keyframes type{from{width:0}to{width:12ch}}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes slidein{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0}}
+@keyframes zoom{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(253,186,116,.35)}100%{box-shadow:0 0 0 22px rgba(253,186,116,0)}}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.03)}}
+.term{border-radius:12px;background:#0E0D0A;border:1px solid rgba(243,239,230,.14);padding:14px 16px;display:flex;flex-direction:column;gap:9px;transform-origin:center bottom;animation:pop .24s var(--quart)}
+.bar{height:7px;border-radius:4px;background:rgba(243,239,230,.16)}
+.cur{width:8px;height:15px;background:#FDBA74;animation:blink 1s steps(1) infinite}
+.seg{height:5px;border-radius:3px;background:rgba(23,21,15,.14);overflow:hidden}
+.seg i{display:block;height:100%;background:#15803D;transform-origin:left center;animation:fill .4s linear}
+#black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 -->
+<div class="scene" style="background:#17150F;padding:34px 40px;display:flex;flex-direction:column;gap:22px">
+  <div class="a" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;flex-grow:1;animation:dim .5s ease;--d:1.7s">
+    <div class="term mono a" style="--d:0s"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;letter-spacing:.08em;color:#F3EFE6">ATLAS API</div><div style="font-size:12px;color:#17150F;background:#FDBA74;border-radius:20px;padding:3px 9px">idle 27 min</div></div><div class="bar" style="width:82%"></div><div class="bar" style="width:64%"></div><div class="bar" style="width:73%"></div><div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#C9C3B6"><span>Fix the race or mark flaky?</span><div class="cur"></div></div></div>
+    <div class="term mono a" style="--d:.17s"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;letter-spacing:.08em;color:#F3EFE6">WEB APP</div><div style="font-size:12px;color:#17150F;background:#FDBA74;border-radius:20px;padding:3px 9px">idle 14 min</div></div><div class="bar" style="width:70%"></div><div class="bar" style="width:86%"></div><div class="bar" style="width:55%"></div><div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#C9C3B6"><span>Allow npm install?</span><div class="cur" style="animation-delay:-.3s"></div></div></div>
+    <div class="term mono a" style="--d:.34s"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;letter-spacing:.08em;color:#F3EFE6">DOCS</div><div style="font-size:12px;color:#17150F;background:#FDBA74;border-radius:20px;padding:3px 9px">idle 9 min</div></div><div class="bar" style="width:60%"></div><div class="bar" style="width:78%"></div><div class="bar" style="width:68%"></div><div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#C9C3B6"><span>Which heading style?</span><div class="cur" style="animation-delay:-.55s"></div></div></div>
+    <div class="term mono a" style="--d:.51s"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:12px;letter-spacing:.08em;color:#F3EFE6">MOBILE</div><div style="font-size:12px;color:#17150F;background:#FDBA74;border-radius:20px;padding:3px 9px">idle 41 min</div></div><div class="bar" style="width:88%"></div><div class="bar" style="width:58%"></div><div class="bar" style="width:76%"></div><div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#C9C3B6"><span>Done. Ship it?</span><div class="cur" style="animation-delay:-.8s"></div></div></div>
+  </div>
+  <div class="serif" style="font-size:50px;color:#F3EFE6"><span class="a" style="display:inline-block;animation:rise .7s var(--expo);--d:.5s">Four agents.</span> <span class="a" style="display:inline-block;font-style:italic;color:#FDBA74;animation:rise .7s var(--expo);--d:1.7s">All waiting on you.</span></div>
+</div>
+
+<!-- 2 -->
+<div class="scene mono" style="background:#0E0D0A">
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:10px 10px 0;background:#17150F;position:relative;z-index:2">
+    <div style="padding:10px 14px;border-radius:8px 8px 0 0;font-size:12px;animation:tab 1.4s steps(1) infinite both">atlas-api</div>
+    <div style="padding:10px 14px;border-radius:8px 8px 0 0;font-size:12px;animation:tab 1.4s steps(1) infinite both;animation-delay:-1.05s">web-app</div>
+    <div style="padding:10px 14px;border-radius:8px 8px 0 0;font-size:12px;animation:tab 1.4s steps(1) infinite both;animation-delay:-.7s">docs</div>
+    <div style="padding:10px 14px;border-radius:8px 8px 0 0;font-size:12px;animation:tab 1.4s steps(1) infinite both;animation-delay:-.35s">mobile</div>
+  </div>
+  <div id="lines" style="padding:22px 26px;display:flex;flex-direction:column;gap:11px;animation:scroll 6s linear both"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(rgba(14,13,10,0),#0E0D0A 62%)"></div>
+  <div style="position:absolute;left:40px;right:40px;bottom:34px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px">
+    <div class="serif a" style="font-size:50px;color:#F3EFE6;max-width:600px;animation:rise .7s var(--expo);--d:.5s">Which one needed <span style="font-style:italic;color:#FDBA74">what</span> again?</div>
+    <div class="a" style="font-size:13px;color:#17150F;background:#FDBA74;border-radius:20px;padding:6px 12px;white-space:nowrap;animation:fade .3s ease;--d:1.2s">still scrolling&hellip;</div>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="scene" style="background:#F3EFE6;display:flex;flex-direction:column">
+  <div style="height:34px;padding:0 18px;background:#17150F;display:flex;justify-content:flex-end;align-items:center;gap:18px;font-size:13px;color:#F3EFE6;position:relative;z-index:3">
+    <div class="a" style="display:flex;align-items:center;gap:6px;padding:3px 9px;border-radius:7px;background:rgba(243,239,230,.16);animation:pop .24s var(--quart);--d:.55s">
+      <svg width="16" height="16" viewBox="0 0 100 100"><rect x="12" y="19" width="76" height="17" rx="8.5" fill="#F3EFE6" opacity=".45"/><rect x="25" y="41.5" width="50" height="17" rx="8.5" fill="#F3EFE6" opacity=".75"/><rect x="38" y="64" width="24" height="17" rx="8.5" fill="#FDBA74"/></svg>
+      <span style="font-weight:600;color:#FDBA74">4</span>
+    </div>
+    <span>Fri 10:42</span>
+  </div>
+  <div style="flex-grow:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px">
+    <svg class="a" width="132" height="132" viewBox="0 0 100 100" style="animation:zoom .3s var(--quart);--d:.7s">
+      <rect width="100" height="100" rx="24" fill="#17150F"/>
+      <rect class="a" x="20" y="25" width="60" height="13" rx="6.5" fill="#F3EFE6" style="transform-box:fill-box;animation:drop .24s var(--quart);--d:.85s;fill-opacity:.3"/>
+      <rect class="a" x="30" y="43.5" width="40" height="13" rx="6.5" fill="#F3EFE6" style="transform-box:fill-box;animation:drop .24s var(--quart);--d:.97s;fill-opacity:.68"/>
+      <rect class="a" x="40" y="62" width="20" height="13" rx="6.5" fill="#FDBA74" style="transform-box:fill-box;animation:drop .3s var(--over);--d:1.09s"/>
+    </svg>
+    <div class="serif a" style="font-size:76px;animation:rise .7s var(--expo);--d:.9s">Meet <span style="font-style:italic;color:#B4460B">Vassy.</span></div>
+    <div class="a" style="font-size:21px;color:#4F4A42;animation:rise .7s var(--expo);--d:2.0s">One queue for every waiting session, in your menu bar.</div>
+  </div>
+  <div class="a" style="position:absolute;inset:34px 0 0 0;background:#0E0D0A;transform-origin:center bottom;animation:wipe .5s var(--move)"></div>
+  <div class="a" style="position:absolute;left:150px;top:120px;width:300px;height:150px;border-radius:12px;background:#0E0D0A;border:1px solid rgba(243,239,230,.3);--tx:480px;--ty:-180px;animation:fly .45s var(--move);--d:.05s"></div>
+  <div class="a" style="position:absolute;left:510px;top:120px;width:300px;height:150px;border-radius:12px;background:#0E0D0A;border:1px solid rgba(243,239,230,.3);--tx:120px;--ty:-180px;animation:fly .45s var(--move);--d:.13s"></div>
+  <div class="a" style="position:absolute;left:150px;top:310px;width:300px;height:150px;border-radius:12px;background:#0E0D0A;border:1px solid rgba(243,239,230,.3);--tx:480px;--ty:-370px;animation:fly .45s var(--move);--d:.21s"></div>
+  <div class="a" style="position:absolute;left:510px;top:310px;width:300px;height:150px;border-radius:12px;background:#0E0D0A;border:1px solid rgba(243,239,230,.3);--tx:120px;--ty:-370px;animation:fly .45s var(--move);--d:.29s"></div>
+</div>
+
+<!-- 4 -->
+<div class="scene" style="background:#F3EFE6">
+ <div class="a" style="width:100%;height:100%;padding:40px 44px;display:flex;align-items:center;gap:40px;animation:push 6s linear">
+  <div style="flex:1 1 0;display:flex;flex-direction:column;gap:18px">
+    <div class="serif a" style="font-size:56px;animation:rise .7s var(--expo);--d:.3s">Each session, boiled down to <span style="font-style:italic;color:#B4460B">one question.</span></div>
+    <div class="a" style="font-size:19px;line-height:1.4;color:#4F4A42;animation:rise .7s var(--expo);--d:.6s">What it did, what it needs from you, and what it would pick.</div>
+  </div>
+  <div class="a" style="width:380px;flex:none;padding:18px;border-radius:24px;background:#FBF9F4;border:1px solid #DED8CB;box-shadow:0 30px 60px -30px rgba(23,21,15,.45);display:flex;flex-direction:column;gap:12px;transform-origin:85% 0%;animation:panel .24s var(--quart)">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:22px;font-weight:700">Queue</div><div style="font-size:13px;color:#4F4A42">0 of 4 done</div></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px"><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div></div>
+    <div style="border-radius:16px;background:#FFF;border:1px solid #E6E0D3;padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div class="a" style="display:flex;justify-content:space-between;align-items:center;animation:rise10 .24s var(--quart);--d:.3s"><div style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#0F766E"><div style="width:9px;height:9px;border-radius:50%;background:#0F766E"></div>ATLAS API</div><div style="font-size:13px;color:#4F4A42">waiting 27 min</div></div>
+      <div class="a" style="font-size:20px;font-weight:700;line-height:1.2;animation:rise10 .24s var(--quart);--d:.5s">Flaky refresh-token test</div>
+      <div class="a" style="border-radius:12px;background:#F3EFE6;padding:12px;display:flex;flex-direction:column;gap:7px;animation:rise10 .24s var(--quart);--d:.8s">
+        <div style="font-size:16px;font-weight:700;line-height:1.25">Fix the race, or mark the test as flaky?</div>
+        <div class="a" style="font-size:14px;line-height:1.35;background-image:linear-gradient(rgba(21,128,61,.18),rgba(21,128,61,.18));background-repeat:no-repeat;border-radius:4px;animation:mark .48s var(--move);--d:3.7s"><span style="font-weight:700;color:#15803D">Recommendation:</span> Fix it. It is a six-line change.</div>
+      </div>
+      <div class="a" style="border-radius:11px;background:#1C1B18;color:#FFF;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;animation:rise10 .24s var(--quart);--d:1.2s"><span>Fix the race &middot; Recommended</span><span style="font-size:12px;color:#D6D0C4">&#8984;1</span></div>
+      <div class="a" style="border-radius:11px;background:#FBF9F4;border:1px solid #DED8CB;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;animation:rise10 .24s var(--quart);--d:1.35s"><span>Mark as flaky</span><span style="font-size:12px;color:#4F4A42">&#8984;2</span></div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- 5 -->
+<div class="scene" style="background:#F3EFE6;padding:36px 44px;display:flex;flex-direction:column;gap:26px">
+  <div class="serif a" style="font-size:56px;animation:rise .7s var(--expo)">Answer with <span style="font-style:italic;color:#B4460B">one key.</span></div>
+  <div style="display:flex;align-items:center;gap:22px;flex-grow:1">
+    <div style="width:150px;height:150px;flex:none;border-radius:28px;background:#17150F;color:#F3EFE6;display:flex;align-items:center;justify-content:center;font-size:60px;font-weight:600;box-shadow:0 10px 0 #000;animation:key .3s ease-out .7s both,key .22s ease-out 2.7s both,key .22s ease-out 3.2s both">&#8984;<span id="keynum">1</span></div>
+    <svg width="70" height="24" viewBox="0 0 70 24"><path class="a" d="M2 12 H62 M52 3 L64 12 L52 21" fill="none" stroke="#B4460B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="90" style="animation:draw .45s var(--move);--d:.8s"/></svg>
+    <div class="mono" style="flex:1 1 0;border-radius:14px;background:#0E0D0A;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;letter-spacing:.08em;color:#A8A294">ATLAS API &middot; terminal tab</div>
+      <div class="bar" style="width:70%"></div><div class="bar" style="width:54%"></div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:16px;color:#F3EFE6"><span style="color:#FDBA74">&gt;</span><span class="a" style="display:inline-block;overflow:hidden;white-space:nowrap;animation:type .6s steps(12);--d:1.15s">Fix the race</span><div class="cur" style="width:9px;height:18px"></div></div>
+    </div>
+    <div style="width:230px;flex:none;border-radius:18px;background:#FBF9F4;border:1px solid #DED8CB;padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:700">Queue</div><div id="done" style="font-size:13px;color:#4F4A42">0 of 4 done</div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px"><div class="seg"><i class="a" style="--d:1.8s"></i></div><div class="seg"><i class="a" style="--d:2.8s;animation-duration:.25s"></i></div><div class="seg"><i class="a" style="--d:3.3s;animation-duration:.25s"></i></div><div class="seg"></div></div>
+      <div style="position:relative;height:62px">
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;animation:out .18s var(--quart) 2s both"><div style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#0F766E">ATLAS API</div><div style="font-size:15px;font-weight:600;line-height:1.3">Fix the race, or mark flaky?</div></div>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;animation:slidein .24s var(--quart) 2.1s both,out .15s var(--quart) 2.9s forwards"><div style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#6D28D9">WEB APP</div><div style="font-size:15px;font-weight:600;line-height:1.3">Allow npm install?</div></div>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;animation:slidein .2s var(--quart) 2.95s both,out .15s var(--quart) 3.4s forwards"><div style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#B45309">DOCS</div><div style="font-size:15px;font-weight:600;line-height:1.3">Which heading style?</div></div>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;animation:slidein .2s var(--quart) 3.45s both"><div style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#BE185D">MOBILE</div><div style="font-size:15px;font-weight:600;line-height:1.3">Done. Ship it?</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="a" style="font-size:19px;color:#4F4A42;animation:rise .7s var(--expo);--d:1.9s">Vassy types the reply into the right tab. The next card is already up.</div>
+</div>
+
+<!-- 6 -->
+<div class="scene" style="background:#17150F;color:#F3EFE6;padding:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px">
+  <div style="display:grid;grid-template-columns:repeat(4,56px);gap:6px">
+    <div style="height:6px;border-radius:3px;background:#4ADE80"></div><div style="height:6px;border-radius:3px;background:#4ADE80"></div><div style="height:6px;border-radius:3px;background:#4ADE80"></div>
+    <div style="height:6px;border-radius:3px;background:rgba(243,239,230,.2);overflow:hidden"><div class="a" style="height:100%;background:#4ADE80;transform-origin:left center;animation:fill .36s linear;--d:.1s"></div></div>
+  </div>
+  <div class="serif a" style="font-size:84px;animation:zoom .8s var(--expo);--d:.25s">Queue <span style="font-style:italic;color:#FDBA74">cleared.</span></div>
+  <div class="a" style="display:flex;align-items:center;gap:14px;animation:rise10 .3s var(--quart);--d:1.45s">
+    <svg width="44" height="44" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#F3EFE6"/><rect x="20" y="25" width="60" height="13" rx="6.5" fill="#17150F" opacity=".3"/><rect x="30" y="43.5" width="40" height="13" rx="6.5" fill="#17150F" opacity=".68"/><rect x="40" y="62" width="20" height="13" rx="6.5" fill="#B4460B"/></svg>
+    <div class="serif" style="font-size:44px">Vassy</div>
+  </div>
+  <div class="a" style="animation:rise10 .3s var(--quart);--d:3.3s"><div class="mono a" style="font-size:24px;color:#17150F;background:#FDBA74;border-radius:30px;padding:10px 22px;animation:ring .9s ease-out;--d:4.3s">vassy.app</div></div>
+  <div class="a" style="font-size:18px;color:#C9C3B6;animation:fade .5s ease;--d:2.3s">Free and open source for macOS. Works with Claude Code and Codex.</div>
+</div>
+
+<div id="black"></div>
+</div>
+<script>
+// scrollback lines for scene 2
+(function(){const el=document.getElementById('lines');const ws=[78,52,91,66,40,84,71,58,95,47,80,62,88,55,73,44,90,60,82,50,69,93,57,76];for(let i=0;i<240;i++){const d=document.createElement('div');d.style.cssText='height:8px;flex:none;border-radius:4px;width:'+ws[i%ws.length]+'%;background:'+(i%7===3?'rgba(253,186,116,.4)':'rgba(243,239,230,.13)');el.appendChild(d);}})();
+const scenes=[...document.querySelectorAll('.scene')];
+let T=[0,3,6,9,14,18,22];
+const anims=scenes.map(s=>s.getAnimations({subtree:true}));
+anims.flat().forEach(a=>a.pause());
+window.setT=t=>{T=t};
+window.seek=t=>{
+  let i=0;while(i<scenes.length-1&&t>=T[i+1])i++;
+  const local=Math.max(0,t-T[i])*1000;
+  scenes.forEach((s,k)=>s.style.visibility=k===i?'visible':'hidden');
+  anims[i].forEach(a=>a.currentTime=local);
+  if(i===4){const l=local/1000;document.getElementById('done').textContent=(l<2.2?(l<1.8?0:1):l<3.05?(l<2.95?1:2):(l<3.55?2:3))+' of 4 done';document.getElementById('keynum').textContent=l<2.4?1:(l<3.0?2:1);}
+  const end=T[T.length-1];document.getElementById('black').style.opacity=Math.max(0,Math.min(1,(t-(end-.3))/.3));
+};
+window.seek(0);
+</script>
+</body>
+</html>
