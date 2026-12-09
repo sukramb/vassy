@@ -338,7 +338,9 @@ struct CurrentCard: View {
             }
 
             if item.event.needsPermission {
-                Label("\(item.event.agentKind.name) is asking for permission in its terminal. Open the tab and decide there.",
+                Label(item.event.notification == Hook.grokQuestion
+                      ? "\(item.event.agentKind.name) is asking a question in its terminal. Open the tab and answer there."
+                      : "\(item.event.agentKind.name) is asking for permission in its terminal. Open the tab and decide there.",
                       systemImage: "hand.raised")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.waiting)
                     .fixedSize(horizontal: false, vertical: true)

@@ -2,15 +2,15 @@
 # Builds Vassy from source and registers its hook with the coding agents you use.
 #
 #   ./install.sh                        ask which agents to watch (detected ones preselected)
-#   ./install.sh --agents claude,codex  no questions
+#   ./install.sh --agents claude,codex  no questions (known: claude, codex, grok)
 #   ./install.sh --uninstall            remove the app and every hook entry; data stays in ~/.vassy
 #
 # Every config file is backed up to ~/.vassy/backups before it is changed.
 set -euo pipefail
 HERE="${0:A:h}"
 APP="$HOME/Applications/Vassy.app"
-KNOWN=(claude codex)
-typeset -A LABEL=(claude "Claude Code" codex "Codex")
+KNOWN=(claude codex grok)
+typeset -A LABEL=(claude "Claude Code" codex "Codex" grok "Grok Build")
 
 MODE=install
 PICKED=""
@@ -34,7 +34,7 @@ if [[ "$MODE" == uninstall ]]; then
   exit 0
 fi
 
-installed() { command -v "$1" >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/$1" ]]; }
+installed() { command -v "$1" >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/$1" ]] || [[ "$1" == grok && -d "${GROK_HOME:-$HOME/.grok}" ]]; }
 
 AGENTS=()
 if [[ -n "$PICKED" ]]; then

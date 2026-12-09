@@ -193,7 +193,13 @@ enum Terminal {
     static func foreground(tty: String?, agent: Agent, pid: Int32? = nil) -> (isAgent: Bool, others: String) {
         guard validTTY(tty) != nil else { return (false, "no terminal") }
         guard let procs = foregroundProcesses(tty: tty) else { return (false, "unknown") }
-        let found = procs.contains { $0.pid == pid || $0.command.range(of: agent.rawValue, options: .caseInsensitive) != nil }
+        let found = procs.contains { p in
+            if p.pid == pid { return true }
+            // "grok" alone would also match ngrok, so Grok is recognised by its program name.
+            if agent == .grok { return p.command.split(separator: " ").first.map(String.init)?
+                .range(of: Hook.binaryPattern(.grok), options: .regularExpression) != nil }
+            return p.command.range(of: agent.rawValue, options: .caseInsensitive) != nil
+        }
         let names = procs.map(\.name)
         return (found, names.isEmpty ? "nothing" : names.prefix(3).joined(separator: ", "))
     }

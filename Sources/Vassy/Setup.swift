@@ -9,21 +9,43 @@ enum Setup {
     /// Stable path the agents call; a symlink to the running app's binary, refreshed at launch.
     static var hookLink: URL { Paths.base.appendingPathComponent("hook") }
 
-    static func title(_ agent: Agent) -> String { agent == .claude ? "Claude Code" : "Codex" }
+    static func title(_ agent: Agent) -> String {
+        switch agent {
+        case .claude: return "Claude Code"
+        case .codex: return "Codex"
+        case .grok: return "Grok Build"
+        }
+    }
+
+    static var userHome: URL {
+        #if DEBUG
+        // Tests run a debug build against a throwaway home, never the real config files.
+        if let dir = ProcessInfo.processInfo.environment["VASSY_TEST_BASE"], dir.hasPrefix("/") {
+            return URL(fileURLWithPath: dir).appendingPathComponent("home")
+        }
+        #endif
+        return FileManager.default.homeDirectoryForCurrentUser
+    }
 
     static func configFile(_ agent: Agent) -> URL {
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = userHome
         switch agent {
         case .claude: return home.appendingPathComponent(".claude/settings.json")
         case .codex:
             let codexHome = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) }
             return (codexHome ?? home.appendingPathComponent(".codex")).appendingPathComponent("hooks.json")
+        // A file of its own: Grok reads every *.json in its hooks folder, no trust step needed.
+        case .grok: return GrokPaths.home.appendingPathComponent("hooks/vassy.json")
         }
     }
 
     static func isInstalled(_ agent: Agent) -> Bool {
-        Summarizer.find(agent.rawValue) != nil
-            || FileManager.default.fileExists(atPath: configFile(agent).deletingLastPathComponent().path)
+        Summarizer.find(agent.rawValue) != nil || FileManager.default.fileExists(atPath: agentHome(agent).path)
+    }
+
+    /// The agent's own folder; Vassy only writes into it when it exists.
+    static func agentHome(_ agent: Agent) -> URL {
+        agent == .grok ? GrokPaths.home : configFile(agent).deletingLastPathComponent()
     }
 
     static func isRegistered(_ agent: Agent) -> Bool { configText(agent)?.contains(marker) == true }
@@ -79,7 +101,7 @@ enum Setup {
                     continue
                 }
                 root = parsed
-            } else if !wanted || !fm.fileExists(atPath: file.deletingLastPathComponent().path) {
+            } else if !wanted || !fm.fileExists(atPath: agentHome(agent).path) {
                 if wanted { report.append("\(title(agent)): not found on this Mac, skipped") }
                 continue
             }
@@ -113,6 +135,13 @@ enum Setup {
                 try? fm.copyItem(at: file, to: backups.appendingPathComponent("\(agent.rawValue)-\(file.lastPathComponent).\(stamp)"))
             }
             root["hooks"] = hooks.isEmpty ? nil : hooks
+            // Vassy's own file for Grok goes away entirely when the hook is removed.
+            if agent == .grok, root.isEmpty {
+                try? fm.removeItem(at: file)
+                report.append("\(title(agent)): hook removed (\(file.path))")
+                continue
+            }
+            try? fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             // Written to the real file behind a symlink, keeping its permissions.
             let target = file.resolvingSymlinksInPath()
             let mode = (try? fm.attributesOfItem(atPath: target.path))?[.posixPermissions]
@@ -147,7 +176,7 @@ enum SetupWindow {
 
     static func show() {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 420),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 500),
                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
             w.title = "Vassy"
             w.titlebarAppearsTransparent = true
@@ -228,6 +257,6 @@ struct SetupView: View {
             }
         }
         .padding(.horizontal, 26).padding(.top, 34).padding(.bottom, 22)
-        .frame(width: 460, height: 420)
+        .frame(width: 460, height: 500)
     }
 }
