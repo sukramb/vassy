@@ -258,6 +258,47 @@ struct AgentTag: View {
     }
 }
 
+/// A thin bar with a segment that keeps sliding across: work is going on, length unknown.
+/// With Reduce Motion it stays still and only shows that something is loading.
+struct LoadingBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, seg = max(w * 0.32, 40)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.waiting.opacity(0.12))
+                if reduceMotion {
+                    Capsule().fill(Color.waiting.opacity(0.45))
+                } else {
+                    TimelineView(.animation) { ctx in
+                        // one sweep every 1.2 s, linear: a progress loop should not ease
+                        let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
+                        Capsule()
+                            .fill(LinearGradient(colors: [Color.waiting.opacity(0), Color.waiting, Color.waiting.opacity(0)],
+                                                 startPoint: .leading, endPoint: .trailing))
+                            .frame(width: seg)
+                            .offset(x: -seg + (w + seg) * t)
+                    }
+                }
+            }
+            .clipShape(Capsule())
+        }
+    }
+}
+
+/// A grey placeholder line for text that is still on its way.
+struct SkeletonLine: View {
+    var width: CGFloat              // share of the available width
+    var height: CGFloat = 11
+    var body: some View {
+        GeometryReader { geo in
+            RoundedRectangle(cornerRadius: height / 2).fill(Color.primary.opacity(0.09))
+                .frame(width: geo.size.width * width, height: height)
+        }
+        .frame(height: height)
+    }
+}
+
 struct KindBadge: View {
     let item: SessionItem
     var body: some View {
@@ -303,7 +344,16 @@ struct CurrentCard: View {
         }
         .padding(18)
         .background(cardFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(alignment: .top) {
+            // Runs while the summary for the latest reply is being made.
+            if item.summarizing {
+                LoadingBar().frame(height: 3).padding(.horizontal, 18).padding(.top, 8)
+                    .transition(.opacity)
+                    .accessibilityLabel("Summarizing")
+            }
+        }
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(cardStroke))
+        .animation(.easeOut(duration: 0.2), value: item.summarizing)
         .onAppear { focusSoon() }
         .onChange(of: store.focusTick) { focusSoon() }
         .onChange(of: item.summary?.basedOn) { confirm = nil }
@@ -373,11 +423,16 @@ struct CurrentCard: View {
             }
             .font(.system(size: 13)).foregroundStyle(.secondary)
         } else {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Summarizing …")
+            Text("Summarizing …").font(.system(size: 13)).foregroundStyle(.secondary)
+            // Where question, options and recommendation will appear, so nothing jumps.
+            VStack(alignment: .leading, spacing: 9) {
+                SkeletonLine(width: 0.72, height: 14)
+                SkeletonLine(width: 0.9)
+                SkeletonLine(width: 0.6)
             }
-            .font(.system(size: 13)).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
         }
         if let n = item.event.notification {
             Text(n).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
