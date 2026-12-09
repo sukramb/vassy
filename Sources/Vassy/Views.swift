@@ -330,7 +330,7 @@ struct CurrentCard: View {
             HStack(spacing: 8) {
                 ProjectChip(item: item)
                 if item.question != nil { QuestionBadge() }
-                else if item.summary != nil { KindBadge(item: item) }
+                else if item.summary != nil, item.bot == nil || item.bot?.awaiting == true { KindBadge(item: item) }
                 if item.summary?.live == true { LiveBadge() }
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 30)) { ctx in

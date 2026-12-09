@@ -239,7 +239,7 @@ struct SessionItem: Identifiable {
     var urgency: (score: Int, reasons: [String]) {
         var blocks = summary?.blocks == true, quick = summary?.quick == true
         if question != nil || event.needsPermission { blocks = true; quick = true }
-        if bot != nil { blocks = true }
+        if bot?.awaiting == true { blocks = true }
         let stakes = summary?.actions.contains { $0.prod == true } == true || summary?.live == true
         var reasons: [String] = []
         if blocks { reasons.append("Blocks the agent") }
