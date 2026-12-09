@@ -26,7 +26,9 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 
 ## What it does
 
-- Lists every session that is waiting on you, oldest first.
+- Lists every session that is waiting on you, urgent first: what blocks an agent and takes one
+  click comes before what needs reading or can wait, and each card says why it is where it is.
+  One click switches to oldest first.
 - Shows what the session is about, the one thing it needs, and a recommendation. When the agent
   laid out options (1, 2, A, B …), the card lists them, so the recommendation can be checked.
 - Offers up to three ready-made answers on `⌘1` `⌘2` `⌘3`, or you type your own or dictate it with

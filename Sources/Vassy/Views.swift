@@ -90,7 +90,7 @@ struct RootView: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 150)
             }
-            if tab == .queue { ProgressBar(done: store.handledToday, open: store.queue.count) }
+            if tab == .queue { ProgressBar(done: store.handledToday, open: store.queue.count, urgentFirst: $store.urgentFirst) }
             if tab == .queue, !store.closable.isEmpty { tidyHint }
             if support.nudgeVisible { SupportNudge(support: support) }
         }
@@ -177,6 +177,7 @@ struct GlassBackground: ViewModifier {
 struct ProgressBar: View {
     let done: Int
     let open: Int
+    @Binding var urgentFirst: Bool
     var body: some View {
         let total = done + open
         VStack(alignment: .leading, spacing: 6) {
@@ -184,7 +185,13 @@ struct ProgressBar: View {
                 Text(open == 0 ? (done == 0 ? "Nothing waiting" : "All \(done) done")
                                : "\(done) of \(total) done · \(open) left")
                 Spacer()
-                Text("Oldest first")
+                Button { urgentFirst.toggle() } label: {
+                    Label(urgentFirst ? "Urgent first" : "Oldest first", systemImage: "arrow.up.arrow.down")
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(urgentFirst ? "What blocks an agent and takes one click comes first. Click for oldest first."
+                                  : "The longest-waiting session comes first. Click for urgent first.")
             }
             .font(.system(size: 12)).foregroundStyle(.secondary)
             HStack(spacing: 4) {
@@ -333,6 +340,12 @@ struct CurrentCard: View {
             }
 
             Text(item.title).font(.system(size: 18, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            if store.urgentFirst, !item.urgency.reasons.isEmpty {
+                // Why this card is where it is in the queue.
+                Label(item.urgency.reasons.joined(separator: " · "), systemImage: "arrow.up.circle")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                    .padding(.top, -6)
+            }
 
             if let q = item.question {
                 // Claude Code's own multiple-choice question, held until it is answered here.
