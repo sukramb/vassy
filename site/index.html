@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vassy — a queue for your Claude Code and Codex sessions</title>
-<meta name="description" content="Vassy is a small macOS menu bar app. It finds every Claude Code and Codex session that is waiting on you, boils it down to one question and a recommendation, and types your answer into the right terminal tab.">
-<meta property="og:title" content="Vassy — a queue for your Claude Code and Codex sessions">
-<meta property="og:description" content="Every Claude Code or Codex session that is stuck on you, as one question with a recommendation. Answer with one key.">
+<title>Vassy — a queue for your Claude Code, Codex and Grok Build sessions</title>
+<meta name="description" content="Vassy is a small macOS menu bar app. It finds every Claude Code, Codex and Grok Build session that is waiting on you, boils it down to one question and a recommendation, and types your answer into the right terminal tab.">
+<meta property="og:title" content="Vassy — a queue for your Claude Code, Codex and Grok Build sessions">
+<meta property="og:description" content="Every Claude Code, Codex or Grok Build session that is stuck on you, as one question with a recommendation. Answer with one key.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.vassy.app/">
 <meta property="og:site_name" content="Vassy">
@@ -199,6 +199,16 @@ h1 span { display: block; }
 .btn svg { width: 18px; height: 18px; }
 .meta { margin-top: 26px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .meta span::before { content: "◆"; font-size: 7px; vertical-align: middle; margin-right: 8px; color: var(--wait); }
+/* The agents Vassy works with: names only, each on a small terminal mark of our own. */
+.agents { margin-top: 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.agents .lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-right: 4px; }
+.agents ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.agents li { display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 70%, white 30%); font: 600 14px var(--sans); color: var(--ink); }
+html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, white 14%); }
+.agents .mk { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--ink); color: var(--paper); }
+.agents .mk svg { width: 14px; height: 14px; }
+.agents .beta { font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 2px 6px; border-radius: 999px; border: 1px solid var(--line); }
 
 .stage { position: relative; }
 .orbs { /* colour behind the glass, so the blur has something to work with */
@@ -514,14 +524,14 @@ footer p { margin: 0; max-width: 44em; }
 <section class="hero">
   <div class="wrap">
     <div class="hero-copy">
-      <p class="kicker rise">A menu bar app for Claude Code &amp; Codex</p>
+      <p class="kicker rise">A menu bar app for your coding agents</p>
       <h1>
         <span class="rise" style="--d:1">Four sessions</span>
         <span class="rise" style="--d:2">are waiting on you.</span>
         <span class="rise" style="--d:3"><em>Clear them in a minute.</em></span>
       </h1>
       <p class="lede rise" style="--d:5">
-        Vassy sits in your Mac&rsquo;s menu bar and watches every Claude Code and Codex session you have open.
+        Vassy sits in your Mac&rsquo;s menu bar and watches every Claude Code, Codex and Grok Build session you have open.
         When one stops and needs you, it boils the whole scrollback down to
         <strong>one question and a recommendation</strong>, then types your answer into the right terminal tab.
       </p>
@@ -533,6 +543,14 @@ footer p { margin: 0; max-width: 44em; }
         <a class="btn ghost" href="#how">How it works</a>
       </div>
       <div class="meta rise" style="--d:7"><span>Free &amp; open source</span><span>macOS 15 or later</span><span>Signed &amp; notarized</span></div>
+      <div class="agents rise" style="--d:8">
+        <span class="lbl">Works with</span>
+        <ul>
+          <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5 7 8l-3.5 3.5" stroke="var(--wait)"/><path d="M8.5 12h4" stroke="currentColor"/></svg></span>Claude Code</li>
+          <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5 7 8l-3.5 3.5" stroke="var(--wait)"/><path d="M8.5 12h4" stroke="currentColor"/></svg></span>Codex <span class="beta">beta</span></li>
+          <li><span class="mk" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5 7 8l-3.5 3.5" stroke="var(--wait)"/><path d="M8.5 12h4" stroke="currentColor"/></svg></span>Grok Build <span class="beta">beta</span></li>
+        </ul>
+      </div>
     </div>
 
     <div class="stage rise" style="--d:4">
