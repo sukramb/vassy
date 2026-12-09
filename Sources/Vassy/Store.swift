@@ -35,6 +35,7 @@ final class Store: ObservableObject {
     private var inFlight: Set<String> = []
     private var failedFor: [String: Double] = [:]
     private var notified: [String: Double] = [:]
+    private var answered: Set<String> = []   // tool_use_ids answered here; the hook removes the file shortly after
     private var ttyCache: [Int32: String] = [:]
     private var contextCache: [String: (size: UInt64, tokens: Int?)] = [:]
     private var firstRun = true
@@ -65,6 +66,7 @@ final class Store: ObservableObject {
 
     func refresh() {
         let now = Date().timeIntervalSince1970 * 1000
+        let questions = readQuestions()
         let registry = readRegistry()
         let registryAvailable = fm.fileExists(atPath: registryDir.path)
         seedFromRegistry(registry)
@@ -92,11 +94,13 @@ final class Store: ObservableObject {
             let tty = reg.flatMap { ttyOf($0.pid) } ?? ev.tty ?? ev.pid.flatMap(ttyOf)
             let mark = marks[sid] ?? UserMark()
             let summary = summaries[sid]
+            let question = questions[sid]
             let waitingEvent = ev.isWaiting
-            let since = ev.waitingSince ?? ev.at
+            let since = question?.at ?? ev.waitingSince ?? ev.at
 
             var phase: Phase
-            if let sent = mark.sentAt, sent > ev.at { phase = .running }
+            if question != nil { phase = .waiting }
+            else if let sent = mark.sentAt, sent > ev.at { phase = .running }
             else if !waitingEvent || reg?.status == "busy" { phase = .running }
             else if summary?.basedOn == ev.at && summary?.kind == "info" { phase = .done }
             else if let dis = mark.dismissedAt, dis > since { phase = .done }
@@ -115,8 +119,13 @@ final class Store: ObservableObject {
                                     summarizing: inFlight.contains(sid) || (phase == .waiting && stale && failedFor[sid] != ev.at),
                                     summaryFailed: stale && failedFor[sid] == ev.at && !inFlight.contains(sid),
                                     sortKey: sortKey,
-                                    contextTokens: phase == .waiting ? contextTokens(ev) : nil))
+                                    contextTokens: phase == .waiting ? contextTokens(ev) : nil,
+                                    question: question))
         }
+
+        // A question from a session the panel does not list would wait unseen: hand it back to the terminal.
+        let listed = Set(next.map(\.id))
+        for (sid, q) in questions where !listed.contains(sid) { release(q) }
 
         if Set(next.map { $0.event.agentKind }).count > 1 {
             for i in next.indices { next[i].showAgent = true }
@@ -127,6 +136,29 @@ final class Store: ObservableObject {
         }
         items = next
         firstRun = false
+    }
+
+    /// Questions whose hook is still waiting. Also tells the hooks that the app is running.
+    private func readQuestions() -> [String: PendingQuestion] {
+        try? fm.createDirectory(at: Ask.dir, withIntermediateDirectories: true)
+        if fm.fileExists(atPath: Ask.heartbeat.path) {
+            try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: Ask.heartbeat.path)
+        } else {
+            fm.createFile(atPath: Ask.heartbeat.path, contents: nil)
+        }
+        var map: [String: PendingQuestion] = [:]
+        for url in (try? fm.contentsOfDirectory(at: Ask.dir, includingPropertiesForKeys: nil)) ?? []
+        where url.pathExtension == "json" {
+            let name = url.deletingPathExtension().lastPathComponent
+            guard HookEvent.validId(name) else { continue }   // skips the .answer.json files
+            guard let d = try? Data(contentsOf: url), let q = try? JSONDecoder().decode(PendingQuestion.self, from: d),
+                  q.sessionId == name, !q.questions.isEmpty else { continue }
+            // The hook is gone (Esc in the terminal, session ended): nothing waits for this any more.
+            guard q.pid > 1, kill(q.pid, 0) == 0 else { try? fm.removeItem(at: url); continue }
+            if answered.contains(q.toolUseId) { continue }
+            map[name] = q
+        }
+        return map
     }
 
     private func readRegistry() -> [String: RegistryEntry] {
@@ -208,6 +240,17 @@ final class Store: ObservableObject {
 
     private func notifyNewcomers(_ list: [SessionItem]) {
         for item in list where item.phase == .waiting {
+            if let q = item.question {
+                guard notified[item.id] != q.at else { continue }
+                notified[item.id] = q.at
+                if firstRun { continue }
+                let c = UNMutableNotificationContent()
+                c.title = "\(item.project.name) · \(item.event.agentKind.name) asks"
+                c.body = q.questions.map(\.question).joined(separator: "\n")
+                c.sound = .default
+                UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: item.id + "-q\(Int(q.at))", content: c, trigger: nil))
+                continue
+            }
             guard let s = item.summary, let based = s.basedOn, based == item.event.at, notified[item.id] != based else { continue }
             notified[item.id] = based
             if firstRun { continue }
@@ -234,6 +277,41 @@ final class Store: ObservableObject {
             log("send failed for \(item.id.prefix(8)) on \(item.tty ?? "no tty"): \(err.message)")
         }
         refresh()
+    }
+
+    /// Answers a multiple-choice question; `answers` maps each question's text to the answer.
+    /// The waiting hook passes it to Claude Code, which goes on without showing its picker.
+    func answer(_ item: SessionItem, _ answers: [String: String]) {
+        guard let q = item.question else { return }
+        guard write(QuestionAnswer(toolUseId: q.toolUseId, answers: answers), for: q) else {
+            show("Could not answer; answer in the terminal instead.")
+            return
+        }
+        handledToday += 1
+        Support.shared.recordSend()
+        show("Answered \(item.title)")
+        refresh()
+    }
+
+    /// Hands the question back to Claude Code's own picker and opens the tab.
+    func answerInTerminal(_ item: SessionItem) {
+        if let q = item.question { release(q) }
+        open(item)
+        refresh()
+    }
+
+    private func release(_ q: PendingQuestion) {
+        _ = write(QuestionAnswer(toolUseId: q.toolUseId, answers: nil), for: q)
+    }
+
+    private func write(_ a: QuestionAnswer, for q: PendingQuestion) -> Bool {
+        guard HookEvent.validId(q.sessionId), let d = try? JSONEncoder().encode(a),
+              (try? d.write(to: Ask.answerFile(q.sessionId), options: .atomic)) != nil else {
+            log("answer failed for \(q.sessionId.prefix(8))")
+            return false
+        }
+        answered.insert(q.toolUseId)
+        return true
     }
 
     /// Types /compact into the session. The question on the card stays open, so the session

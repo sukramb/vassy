@@ -182,15 +182,18 @@ struct SessionItem: Identifiable {
     var sortKey: Double
     var showAgent = false     // set when sessions of more than one agent are listed
     var contextTokens: Int?   // size of the session's context, Claude Code only
+    var question: PendingQuestion?   // a multiple-choice question held for an answer from the panel
 
     var project: Project { Projects.resolve(summary: summary?.project, cwd: event.cwd) }
+    /// What the session needs, in one line, for the rows of the lists.
+    var ask: String? { question?.questions.first?.question ?? summary?.question }
     var title: String {
         if let t = summary?.title, !t.isEmpty { return t }
         if let n = registry?.name, !n.isEmpty { return n }
         return ((event.cwd ?? "Session") as NSString).lastPathComponent
     }
     var isTask: Bool { summary?.kind == "task" }
-    var waitingDate: Date { Date(timeIntervalSince1970: (event.waitingSince ?? event.at) / 1000) }
+    var waitingDate: Date { Date(timeIntervalSince1970: (question?.at ?? event.waitingSince ?? event.at) / 1000) }
 }
 
 extension Color {
