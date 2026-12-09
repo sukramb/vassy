@@ -8,7 +8,7 @@ enum Tab { case queue, all }
 /// scrolls once it would reach the bottom of the screen.
 @MainActor
 final class PanelLayout: ObservableObject {
-    static let width: CGFloat = 468
+    static let width: CGFloat = 520
     @Published var maxHeight: CGFloat = 780
     var onHeight: (CGFloat) -> Void = { _ in }
 }
@@ -132,6 +132,11 @@ struct RootView: View {
                 Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
                 Button("Check for updates…") { updates.check() }
                 Button("Agents…") { SetupWindow.show() }
+                if GrokBot.isInstalled || GrokBot.enabled {
+                    Toggle("Grok Bot (experimental)", isOn: Binding(get: { GrokBot.enabled },
+                                                                  set: { GrokBot.enabled = $0; store.refresh() }))
+                        .help("Shows Grok Bot bots that wait for you, read from the Grok Bot app's own cache. Unofficial: an app update can stop it working.")
+                }
                 Text("Vassy \(Updates.current)")
                 Divider()
                 Button("Quit") { NSApp.terminate(nil) }
@@ -238,16 +243,16 @@ struct ProjectChip: View {
             Circle().fill(item.project.color).frame(width: 8, height: 8)
             Text(item.project.name.uppercased()).font(.system(size: 11, weight: .bold)).tracking(0.6)
                 .foregroundStyle(item.project.color)
-            if item.showAgent { AgentTag(agent: item.event.agentKind) }
+            if item.showAgent { AgentTag(name: item.agentName) }
         }
     }
 }
 
 /// Names the agent a session belongs to; only shown when several agents are in use.
 struct AgentTag: View {
-    let agent: Agent
+    let name: String
     var body: some View {
-        Text(agent.name).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.secondary)
+        Text(name).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.secondary)
             .padding(.horizontal, 6).padding(.vertical, 1.5)
             .background(Color.primary.opacity(0.07), in: Capsule())
     }
@@ -429,7 +434,8 @@ struct CurrentCard: View {
                 }
                 .font(.system(size: 13.5))
                 HStack {
-                    Label("Ready for typing or your dictation app", systemImage: "mic")
+                    Label(item.bot != nil ? "Filled into Grok Bot; you send it there" : "Ready for typing or your dictation app",
+                          systemImage: item.bot != nil ? "arrow.up.forward.app" : "mic")
                         .font(.system(size: 11.5)).foregroundStyle(.secondary)
                     Spacer()
                     Button {
@@ -438,7 +444,7 @@ struct CurrentCard: View {
                         store.send(text, to: item)
                         draft = ""
                     } label: {
-                        HStack(spacing: 8) { Text("Send"); Text("⌘↵").font(.system(size: 11)).opacity(0.75) }
+                        HStack(spacing: 8) { Text(item.bot != nil ? "Fill in" : "Send"); Text("⌘↵").font(.system(size: 11)).opacity(0.75) }
                             .font(.system(size: 13, weight: .semibold)).padding(.horizontal, 12).frame(height: 32)
                     }
                     .buttonStyle(ActionStyle(kind: draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .muted : .send))
@@ -475,7 +481,7 @@ struct CurrentCard: View {
         HStack(spacing: 8) {
             Button { store.snooze(item) } label: { KeyLabel(title: "Later", key: "⌘→") }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
-            Button { store.open(item) } label: { KeyLabel(title: "Open tab", key: "⌘O") }
+            Button { store.open(item) } label: { KeyLabel(title: item.bot != nil ? "Open bot" : "Open tab", key: "⌘O") }
                 .keyboardShortcut("o", modifiers: .command)
             Button { store.dismiss(item) } label: { KeyLabel(title: "Hide", key: "⌘D") }
                 .keyboardShortcut("d", modifiers: .command)
@@ -494,6 +500,19 @@ struct QuestionBox: View {
                 Label { Text(summary.question).font(.system(size: 15, weight: .semibold)) } icon: {
                     Image(systemName: "questionmark.circle").foregroundStyle(item.isTask ? Color.task : Color.waiting)
                 }
+            }
+            if let options = summary.options, !options.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(options, id: \.self) { o in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(o.label).font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                                .padding(.horizontal, 6).padding(.vertical, 1.5).frame(minWidth: 22)
+                                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+                            Text(o.detail).font(.system(size: 13)).foregroundStyle(.primary.opacity(0.85))
+                        }
+                    }
+                }
+                .padding(.leading, 26)
             }
             if !summary.recommendation.isEmpty {
                 Label {
@@ -719,7 +738,7 @@ struct NextRow: View {
                     HStack(spacing: 6) {
                         Text(item.project.name.uppercased()).font(.system(size: 10.5, weight: .bold))
                             .foregroundStyle(item.project.color)
-                        if item.showAgent { AgentTag(agent: item.event.agentKind) }
+                        if item.showAgent { AgentTag(name: item.agentName) }
                         Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     }
                     Text(item.ask ?? "Summarizing …").font(.system(size: 12))
@@ -840,7 +859,7 @@ struct OverviewRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.project.name.uppercased()).font(.system(size: 10.5, weight: .bold)).foregroundStyle(item.project.color)
-                    if item.showAgent { AgentTag(agent: item.event.agentKind) }
+                    if item.showAgent { AgentTag(name: item.agentName) }
                     Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     if item.summary?.live == true { LiveBadge() }
                 }

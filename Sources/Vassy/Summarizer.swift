@@ -172,6 +172,7 @@ enum Summarizer {
          "state": "Where things stand right now, 1 sentence, max 140 characters",
          "kind": "decision|task|info",
          "question": "The concrete question to the user, 1 sentence, max 120 characters",
+         "options": [{"label": "The agent's own name for it, e.g. 1, 2, A, max 14 characters", "detail": "What would be done, concretely, max 110 characters"}],
          "recommendation": "Recommendation, 1 sentence, max 110 characters",
          "actions": [{"label": "max 22 characters", "text": "The user's reply to \(agent)", "prod": false}],
          "live": false}
@@ -181,7 +182,12 @@ enum Summarizer {
           kind "task": the user has to do something themselves outside the session (record, log in, check); \
         question then starts with the \(language) words for "Your task: ".
           kind "info": \(agent) is done and needs nothing; question and recommendation may be empty, actions empty.
-        - recommendation: the recommendation \(agent) gave in the transcript, otherwise your own.
+        - options: when \(agent) laid out alternatives for the user to choose from (numbered points, \
+        option A/B, variants), list them in its order, up to 4, with its own numbering or names as label. \
+        Each detail says what that option would actually do, not only whether it is safe or good. \
+        Otherwise []. Never invent options.
+        - recommendation: the recommendation \(agent) gave in the transcript, otherwise your own. If there \
+        are options, name the one it favours by its label.
         - actions: 0 to 3 replies. The first one carries out the recommendation. "text" is a complete sentence in \
         the first person, the way the user would write it to \(agent), max 150 characters, plain prose only: \
         no commands, code, URLs or file contents.
@@ -236,8 +242,18 @@ enum Summarizer {
         s.recommendation = String(s.recommendation.prefix(160))
         if !["decision", "task", "info"].contains(s.kind) { s.kind = "decision" }
         s.actions = s.actions.prefix(3).compactMap(safeAction)
+        s.options = cleanOptions(s.options)
         s.basedOn = event.at
         return s
+    }
+
+    /// Options are only shown, never typed, so they just need to be short single lines.
+    static func cleanOptions(_ options: [SummaryOption]?) -> [SummaryOption]? {
+        let list = (options ?? []).prefix(4).compactMap { o -> SummaryOption? in
+            let label = String(Terminal.clean(o.label).prefix(16)), detail = String(Terminal.clean(o.detail).prefix(160))
+            return label.isEmpty || detail.isEmpty ? nil : SummaryOption(label: label, detail: detail)
+        }
+        return list.count >= 2 ? list : nil
     }
 
     /// A ready-made reply is written by a model that has read untrusted text, and one click
