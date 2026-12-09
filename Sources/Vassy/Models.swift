@@ -119,6 +119,14 @@ struct Summary: Codable {
     var actions: [SessionAction]
     var live: Bool?
     var basedOn: Double?        // HookEvent.at the summary was made for
+    var options: [SummaryOption]?   // the alternatives the agent laid out, in its own numbering
+}
+
+/// One of the alternatives an agent put to the user ("1.", "Option B"), so the card shows what
+/// the question and the recommendation refer to.
+struct SummaryOption: Codable, Hashable {
+    var label: String
+    var detail: String
 }
 
 /// What the user did in the app, kept per session.
@@ -209,6 +217,9 @@ struct SessionItem: Identifiable {
     var showAgent = false     // set when sessions of more than one agent are listed
     var contextTokens: Int?   // size of the session's context, Claude Code only
     var question: PendingQuestion?   // a multiple-choice question held for an answer from the panel
+    var bot: GrokBot.Bot?     // a waiting Grok Bot bot instead of a terminal session
+
+    var agentName: String { bot != nil ? "Grok Bot" : event.agentKind.name }
 
     var project: Project { Projects.resolve(summary: summary?.project, cwd: event.cwd) }
     /// What the session needs, in one line, for the rows of the lists.
