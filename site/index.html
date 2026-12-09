@@ -602,9 +602,10 @@ footer p { margin: 0; max-width: 44em; }
       <div class="step reveal">
         <div class="n">1</div>
         <h3>A hook notices the stop</h3>
-        <p>Vassy registers a tiny hook with Claude Code and Codex. Whenever a session finishes a turn, asks for permission or puts a multiple-choice question to you, the hook writes one small file. Nothing polls, nothing scrapes your screen.</p>
+        <p>Vassy registers a tiny hook with Claude Code, Codex and Grok Build. Whenever a session finishes a turn, asks for permission or puts a multiple-choice question to you, the hook writes one small file. Nothing polls, nothing scrapes your screen.</p>
 <pre><span class="dim"># ~/.claude/settings.json
-# ~/.codex/hooks.json</span>
+# ~/.codex/hooks.json
+# ~/.grok/hooks/vassy.json</span>
 Stop · Notification
 UserPromptSubmit · SessionEnd
 PreToolUse <span class="dim">(AskUserQuestion)</span>
@@ -713,8 +714,8 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       <p class="reveal">Vassy is free and open source. The download is signed and notarized by Apple, so it opens like any other Mac app. Prefer to build it yourself? The <a href="https://github.com/sukramb/vassy" target="_blank" rel="noopener">source is on GitHub</a>.</p>
       <ul class="needs reveal">
         <li>macOS 15 or later, with Terminal, iTerm2 or Ghostty, with or without tmux</li>
-        <li>Claude Code or Codex CLI, signed in</li>
-        <li>Codex support is new and still in beta</li>
+        <li>Claude Code, Codex CLI or Grok Build, signed in</li>
+        <li>Codex and Grok Build support are new and still in beta</li>
       </ul>
     </div>
     <div class="reveal" style="--d:1">
@@ -750,7 +751,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   <div class="wrap">
     <span class="word">Vassy</span>
     <p>A product of Heartly Apps UG (haftungsbeschr&auml;nkt) &middot; <a href="imprint">Imprint</a> &middot; <a href="privacy">Privacy</a> &middot; <a href="https://github.com/sukramb/vassy" target="_blank" rel="noopener">Open source on GitHub (MIT)</a> &middot; <a href="https://buymeacoffee.com/sukrambm" target="_blank" rel="noopener">Buy me a coffee</a><br>
-    Independent, not affiliated with or endorsed by Anthropic, OpenAI, Wispr or the Handy project. Claude, Claude Code, Codex, Wispr Flow and Handy are trademarks of their owners.</p>
+    Independent, not affiliated with or endorsed by Anthropic, OpenAI, xAI, Wispr or the Handy project. Claude, Claude Code, Codex, Grok, Wispr Flow and Handy are trademarks of their owners.</p>
   </div>
 </footer>
 

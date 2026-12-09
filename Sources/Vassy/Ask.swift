@@ -44,7 +44,8 @@ enum Ask {
     }
 
     static func run() -> Never {
-        if ProcessInfo.processInfo.environment["VASSY_SUMMARIZER"] != nil { exit(0) }
+        // Grok runs this hook too (it reads ~/.claude/settings.json), but cannot take answers this way.
+        if ProcessInfo.processInfo.environment["VASSY_SUMMARIZER"] != nil || GrokPaths.isHookOfGrok { exit(0) }
         let input = FileHandle.standardInput.readDataToEndOfFile()
         guard input.count < 1_000_000,
               let e = try? JSONSerialization.jsonObject(with: input) as? [String: Any],

@@ -16,7 +16,7 @@
   <img src="brand/export/panel-preview.webp" width="460" alt="The Vassy panel: one waiting session with its question, a recommendation and ready-made answers, and three more sessions queued behind it">
 </p>
 
-When you run several Claude Code or Codex (beta) sessions in parallel, each one eventually
+When you run several Claude Code, Codex (beta) or Grok Build (beta) sessions in parallel, each one eventually
 stops and waits for you. Vassy notices, boils the session down to one question and a
 recommendation, and types your answer into the right terminal tab.
 
@@ -42,7 +42,7 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 ## Requirements
 
 - macOS 15 or later, with Terminal, iTerm2 or Ghostty (1.3 or later); tmux inside any of them works too
-- Claude Code and/or Codex CLI, signed in (Codex support is in beta)
+- Claude Code, Codex CLI and/or Grok Build, signed in (Codex and Grok support are in beta)
 
 ## Install
 
@@ -75,16 +75,20 @@ cd vassy && ./install.sh
 
 Either way, Vassy registers a small hook with each agent you picked:
 
-| Agent        | Config file changed       |
-| ------------ | ------------------------- |
-| Claude Code  | `~/.claude/settings.json` |
-| Codex (beta) | `~/.codex/hooks.json`     |
+| Agent             | Config file changed         |
+| ----------------- | --------------------------- |
+| Claude Code       | `~/.claude/settings.json`   |
+| Codex (beta)      | `~/.codex/hooks.json`       |
+| Grok Build (beta) | `~/.grok/hooks/vassy.json`  |
 
 Each file is backed up to `~/.vassy/backups` first. Codex only runs hooks you have
-approved: start `codex`, type `/hooks` and trust the Vassy entries.
+approved: start `codex`, type `/hooks` and trust the Vassy entries. Grok Build gets a file
+of its own, which it runs without a trust step. Grok also runs the hooks in
+`~/.claude/settings.json`; Vassy's Claude hooks recognise that and do nothing there, so a
+Grok session is never counted twice or shown as Claude.
 
 You can change the selection later under gear menu › Agents…. From source, without
-questions: `./install.sh --agents claude,codex`. To remove every hook entry:
+questions: `./install.sh --agents claude,codex,grok`. To remove every hook entry:
 `./install.sh --uninstall`, or `~/.vassy/hook --uninstall` for a downloaded or Homebrew app
 (run it before `brew uninstall --cask vassy`).
 
@@ -103,7 +107,7 @@ questions: `./install.sh --agents claude,codex`. To remove every hook entry:
    about 10 minutes, the hook steps aside and Claude Code asks in the tab as usual.
 2. **Summary.** The app reads the tail of the session's transcript and asks a CLI you
    already have for a compact JSON summary: `claude -p` on the small model, or
-   `codex exec` if only Codex is installed. Claude runs with tools and MCP servers
+   `codex exec` if only Codex is installed (Grok sessions are summarized the same way). Claude runs with tools and MCP servers
    switched off; Codex runs without your config in a read-only sandbox. The transcript
    is passed as data, not as instructions.
 3. **Answer.** Your reply is typed into the session's tab through AppleScript, in Terminal,
@@ -126,7 +130,8 @@ ready-made answers as untrusted:
   reply can never land at a shell prompt.
 - While an agent shows a permission dialog, Vassy sends nothing and only opens the tab.
 - Answers to Claude Code's multiple-choice questions are handed to Claude Code as answers,
-  never typed into the terminal.
+  never typed into the terminal. Grok Build's questions are answered in its tab: Grok
+  takes no answers from a hook.
 
 `~/.vassy` is readable by your user only.
 
@@ -174,6 +179,8 @@ summarizer assign sessions that run elsewhere.
   (Warp, IDE terminals) or in desktop apps are not listed for Codex, and cannot be
   answered for Claude Code. tmux servers started with their own socket (`tmux -L` or
   `-S`) are not found.
+- Grok Build: only sessions in a terminal tab are listed, not ones run with `--leader` or
+  headless. Multiple-choice questions and the context meter are Claude Code only.
 - Claude Code's list of live sessions is read from an undocumented folder
   (`~/.claude/sessions`); if that format changes, liveness falls back to a time limit.
 
@@ -184,6 +191,10 @@ summarizer assign sessions that run elsewhere.
 swift build && "$(swift build --show-bin-path)/Vassy" --selftest   # safety guards and the support nudge
 scripts/release.sh         # signed, notarized build, GitHub release and update-feed pull request
 ```
+
+A debug build run with `VASSY_TEST_BASE=/some/folder/.vassy` keeps its state and the agent
+config files it edits under that folder, so hooks and setup can be tried without touching
+your real `~/.vassy` or `~/.claude`. Release builds ignore the variable.
 
 The website is the static page in `site/`.
 

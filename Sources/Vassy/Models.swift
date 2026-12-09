@@ -4,13 +4,38 @@ import SwiftUI
 /// A coding agent Vassy can watch. Each one has its own hook events, transcript
 /// format and way of telling whether a session is still alive.
 enum Agent: String, CaseIterable {
-    case claude, codex
-    var name: String { self == .claude ? "Claude" : "Codex" }
+    case claude, codex, grok
+    var name: String {
+        switch self {
+        case .claude: return "Claude"
+        case .codex: return "Codex"
+        case .grok: return "Grok"
+        }
+    }
+}
+
+/// Grok Build's home folder (~/.grok, or $GROK_HOME).
+enum GrokPaths {
+    static var home: URL {
+        if let h = ProcessInfo.processInfo.environment["GROK_HOME"], !h.isEmpty { return URL(fileURLWithPath: h) }
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".grok")
+    }
+    /// Grok also runs the hooks in ~/.claude/settings.json and sets these for every hook it starts.
+    static var isHookOfGrok: Bool {
+        let env = ProcessInfo.processInfo.environment
+        return env["GROK_HOOK_EVENT"] != nil || env["GROK_SESSION_ID"] != nil
+    }
 }
 
 /// Where Vassy keeps its state: events, summaries, marks, config and the hook script.
 enum Paths {
-    static let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".vassy")
+    static let base: URL = {
+        #if DEBUG
+        // Tests point a debug build at a throwaway folder instead of the real ~/.vassy.
+        if let dir = ProcessInfo.processInfo.environment["VASSY_TEST_BASE"], dir.hasPrefix("/") { return URL(fileURLWithPath: dir) }
+        #endif
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".vassy")
+    }()
 
     /// Creates ~/.vassy and keeps it readable by its owner only: the summaries and the
     /// backups of agent config files in it are private.
@@ -49,13 +74,14 @@ struct HookEvent: Codable {
     var tty: String?
     var agent: String?        // missing in files written before multi-agent support
     var pid: Int32?           // the agent process, used as liveness check where there is no registry
+    var dialog: Bool?         // Grok shows a dialog (permission, plan approval or a question)
 
     var agentKind: Agent { Agent(rawValue: agent ?? "") ?? .claude }
     var isWaiting: Bool { event == "Stop" || event == "Notification" || event == "PermissionRequest" }
     /// The agent shows an approval dialog. Text typed into it would be read as dialog keys,
     /// so Vassy sends nothing in this state and only offers to open the tab.
     var needsPermission: Bool {
-        event == "PermissionRequest"
+        event == "PermissionRequest" || (event == "Notification" && dialog == true)
             || (event == "Notification" && (notification ?? "").range(of: "permission", options: .caseInsensitive) != nil)
     }
     static func validId(_ id: String) -> Bool {

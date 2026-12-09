@@ -9,11 +9,11 @@ enum Main {
     static func main() {
         signal(SIGPIPE, SIG_IGN)   // a summarizer CLI that exits early must not take the app down
         let args = CommandLine.arguments
-        // Called by the agents: Vassy --hook <claude|codex>, event JSON on stdin.
+        // Called by the agents: Vassy --hook <claude|codex|grok>, event JSON on stdin.
         if args.count >= 2, args[1] == "--hook" { Hook.run(agent: args.count > 2 ? args[2] : nil) }
         // Called by Claude Code before it shows a multiple-choice question: Vassy --ask claude.
         if args.count >= 2, args[1] == "--ask" { Ask.run() }
-        // Vassy --setup claude,codex registers the hook with these agents; --uninstall removes it everywhere.
+        // Vassy --setup claude,codex,grok registers the hook with these agents; --uninstall removes it everywhere.
         if args.count >= 2, args[1] == "--setup" || args[1] == "--uninstall" {
             let names = args[1] == "--setup" && args.count > 2 ? args[2].split(separator: ",").map(String.init) : []
             Setup.apply(agents: Set(names.compactMap(Agent.init(rawValue:)))).forEach { print("  " + $0) }
@@ -48,6 +48,16 @@ enum Main {
                 ("jsonl elsewhere is no transcript", !TranscriptReader.isTranscript("/tmp/x.jsonl")),
                 ("traversal out of projects", !TranscriptReader.isTranscript(NSHomeDirectory() + "/.claude/projects/../../.zsh_history.jsonl")),
                 ("claude transcript is one", TranscriptReader.isTranscript(NSHomeDirectory() + "/.claude/projects/p/abc.jsonl")),
+                ("grok transcript is one", TranscriptReader.isTranscript(GrokPaths.home.path + "/sessions/%2FUsers%2Fx/0198-abcd/chat_history.jsonl")),
+                ("grok process names", ["grok", "/Users/x/.grok/bin/grok", "/Users/x/.grok/downloads/grok-1.2.0-darwin-arm64", "xai-grok-pager"]
+                    .allSatisfy { $0.range(of: Hook.binaryPattern(.grok), options: .regularExpression) != nil }
+                    && ["ngrok", "/opt/homebrew/bin/ngrok", "grokker"].allSatisfy { $0.range(of: Hook.binaryPattern(.grok), options: .regularExpression) == nil }),
+                ("grok chat history", TranscriptReader.grokEntries([
+                    ["type": "user", "content": [["type": "text", "text": "Fix the login bug"]]],
+                    ["type": "user", "content": "continue", "synthetic_reason": "auto_continue"],
+                    ["type": "tool_result", "tool_call_id": "t1", "content": "ok"],
+                    ["type": "assistant", "content": "Fixed. Ship it?"],
+                ]) == ["USER: Fix the login bug", "AGENT: Fixed. Ship it?"]),
                 ("newer version", Updates.isNewer("1.0.2", than: "1.0.1") && Updates.isNewer("1.1", than: "1.0.9")),
                 ("same or older version", !Updates.isNewer("1.0.1", than: "1.0.1") && !Updates.isNewer("1.0", than: "1.0.1")),
                 ("nudge hidden below 50", !Support.shouldNudge(answered: 49, nudgeClosed: false)),
@@ -115,7 +125,7 @@ enum Main {
             for (name, ok) in checks { print(ok ? "ok   " : "FAIL ", name) }
             exit(checks.allSatisfy { $0.1 } ? 0 : 1)
         }
-        // Debug: Vassy --summarize <transcript.jsonl> [cwd] [claude|codex]
+        // Debug: Vassy --summarize <transcript.jsonl> [cwd] [claude|codex|grok]
         if args.count >= 3, args[1] == "--summarize" {
             let ev = HookEvent(sessionId: "debug", cwd: args.count > 3 ? args[3] : nil, transcriptPath: args[2],
                                event: "Stop", at: Date().timeIntervalSince1970 * 1000,

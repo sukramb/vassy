@@ -2,7 +2,11 @@ import Foundation
 
 /// Pulls the recent conversation out of an agent's transcript (.jsonl).
 enum TranscriptReader {
-    static func excerpt(path: String?, agent: Agent = .claude, maxChars: Int = 14_000) -> String {
+    static func excerpt(path given: String?, agent: Agent = .claude, maxChars: Int = 14_000) -> String {
+        // Grok names its update stream (updates.jsonl); the plain conversation sits next to it.
+        let path = agent == .grok
+            ? given.map { URL(fileURLWithPath: $0).deletingLastPathComponent().appendingPathComponent("chat_history.jsonl").path }
+            : given
         guard let path, isTranscript(path), let fh = FileHandle(forReadingAtPath: path) else { return "" }
         defer { try? fh.close() }
         let size = (try? fh.seekToEnd()) ?? 0
@@ -14,7 +18,12 @@ enum TranscriptReader {
         if size > window, !lines.isEmpty { lines.removeFirst() } // partial line
 
         let objects = lines.compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
-        let entries = agent == .codex ? codexEntries(objects) : claudeEntries(objects)
+        let entries: [String]
+        switch agent {
+        case .claude: entries = claudeEntries(objects)
+        case .codex: entries = codexEntries(objects)
+        case .grok: entries = grokEntries(objects)
+        }
         var out: [String] = []
         var total = 0
         for e in entries.suffix(16).reversed() {
@@ -31,7 +40,7 @@ enum TranscriptReader {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let codex = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) } ?? home.appendingPathComponent(".codex")
         let roots = [home.appendingPathComponent(".claude/projects"), codex.appendingPathComponent("sessions"),
-                     codex.appendingPathComponent("archived_sessions")]
+                     codex.appendingPathComponent("archived_sessions"), GrokPaths.home.appendingPathComponent("sessions")]
         let file = URL(fileURLWithPath: path).resolvingSymlinksInPath()
         guard file.pathExtension == "jsonl" else { return false }
         return roots.contains { file.path.hasPrefix($0.resolvingSymlinksInPath().path + "/") }
@@ -84,6 +93,23 @@ enum TranscriptReader {
             }
         }
         return events.isEmpty ? items : events
+    }
+
+    /// Grok Build's chat_history.jsonl: one conversation item per line, `type` user or
+    /// assistant, text in `content` (a string or text blocks). Lines Grok added itself
+    /// (`synthetic_reason`) are not the user's words.
+    static func grokEntries(_ objects: [[String: Any]]) -> [String] {
+        var entries: [String] = []
+        for obj in objects {
+            let t = texts(obj["content"])
+            if t.isEmpty { continue }
+            switch obj["type"] as? String {
+            case "user" where obj["synthetic_reason"] == nil && !t.hasPrefix("<"): entries.append(user(t))
+            case "assistant": entries.append(assistant(t))
+            default: continue
+            }
+        }
+        return entries
     }
 
     private static func texts(_ content: Any?) -> String {

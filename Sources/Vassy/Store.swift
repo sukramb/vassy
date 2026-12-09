@@ -83,7 +83,7 @@ final class Store: ObservableObject {
             let alive: Bool
             switch ev.agentKind {
             case .claude: alive = reg != nil || (!registryAvailable && recent)
-            case .codex: alive = ev.pid.map { kill($0, 0) == 0 } ?? recent
+            case .codex, .grok: alive = ev.pid.map { kill($0, 0) == 0 } ?? recent
             }
             if ev.ended == true || !alive {
                 if now - ev.at > 3 * 86_400_000 { cleanup(sid) }
@@ -265,7 +265,7 @@ final class Store: ObservableObject {
     // MARK: - Actions
 
     func send(_ text: String, to item: SessionItem) {
-        guard !item.event.needsPermission else { show("Answer the permission request in the terminal."); return }
+        guard !item.event.needsPermission else { show("Answer the open dialog in the terminal."); return }
         switch Terminal.send(text, tty: item.tty, agent: item.event.agentKind, pid: item.registry?.pid ?? item.event.pid) {
         case .success:
             update(item.id) { $0.sentAt = Date().timeIntervalSince1970 * 1000 }
@@ -317,7 +317,7 @@ final class Store: ObservableObject {
     /// Types /compact into the session. The question on the card stays open, so the session
     /// is not marked as answered: it comes back to the queue once the compaction is through.
     func compact(_ item: SessionItem) {
-        guard !item.event.needsPermission else { show("Answer the permission request in the terminal."); return }
+        guard !item.event.needsPermission else { show("Answer the open dialog in the terminal."); return }
         switch Terminal.send("/compact", tty: item.tty, agent: item.event.agentKind, pid: item.registry?.pid ?? item.event.pid) {
         case .success: show("Compacting \(item.title)")
         case .failure(let err):
