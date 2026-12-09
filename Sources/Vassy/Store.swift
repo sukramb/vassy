@@ -9,8 +9,32 @@ final class Store: ObservableObject {
     @Published private(set) var handledToday = 0
     @Published var focusTick = 0   // bumped whenever the panel opens
 
-    var queue: [SessionItem] {
-        items.filter { $0.phase == .waiting }.sorted { $0.sortKey < $1.sortKey }
+    /// Order of the queue, kept across launches. Pinned cards stay first and cards moved back
+    /// with "Later" stay at the back either way.
+    @Published var urgentFirst: Bool = UserDefaults.standard.object(forKey: "urgentFirst") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(urgentFirst, forKey: "urgentFirst") }
+    }
+
+    var queue: [SessionItem] { Store.ordered(items.filter { $0.phase == .waiting }, urgentFirst: urgentFirst) }
+
+    nonisolated static func ordered(_ waiting: [SessionItem], urgentFirst: Bool) -> [SessionItem] {
+        guard urgentFirst else { return waiting.sorted { $0.sortKey < $1.sortKey } }
+        return waiting.sorted { a, b in
+            let ga = group(a), gb = group(b)
+            if ga != gb { return ga < gb }
+            if ga == 1 {
+                let ua = a.urgency.score, ub = b.urgency.score
+                if ua != ub { return ua > ub }
+            }
+            return a.sortKey < b.sortKey
+        }
+    }
+
+    /// 0 pinned, 1 regular, 2 moved back with "Later".
+    nonisolated private static func group(_ item: SessionItem) -> Int {
+        if item.sortKey < 0 { return 0 }
+        let since = item.question?.at ?? item.event.waitingSince ?? item.event.at
+        return item.sortKey > since ? 2 : 1
     }
     var running: [SessionItem] { items.filter { $0.phase == .running }.sorted { $0.event.at > $1.event.at } }
     var done: [SessionItem] {

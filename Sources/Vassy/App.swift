@@ -52,6 +52,28 @@ enum Main {
                 ("grok process names", ["grok", "/Users/x/.grok/bin/grok", "/Users/x/.grok/downloads/grok-1.2.0-darwin-arm64", "xai-grok-pager"]
                     .allSatisfy { $0.range(of: Hook.binaryPattern(.grok), options: .regularExpression) != nil }
                     && ["ngrok", "/opt/homebrew/bin/ngrok", "grokker"].allSatisfy { $0.range(of: Hook.binaryPattern(.grok), options: .regularExpression) == nil }),
+                ("urgent first, pinned and later stay put", {
+                    func card(_ id: String, at: Double, sortKey: Double? = nil, blocks: Bool = false, quick: Bool = false, prod: Bool = false) -> SessionItem {
+                        let s = Summary(project: "P", title: id, context: "", state: "", kind: "decision", question: "q", recommendation: "",
+                                        actions: [SessionAction(label: "a", text: "t", prod: prod)], blocks: blocks, quick: quick)
+                        let ev = HookEvent(sessionId: id + "-0000000", cwd: nil, transcriptPath: nil, event: "Stop", at: at, waitingSince: at)
+                        return SessionItem(id: id, event: ev, summary: s, phase: .waiting, summarizing: false, summaryFailed: false,
+                                           sortKey: sortKey ?? at)
+                    }
+                    let items = [
+                        card("old-info", at: 100),                                   // oldest, nothing urgent
+                        card("quick-block", at: 300, blocks: true, quick: true),      // 6
+                        card("block", at: 200, blocks: true),                         // 4
+                        card("block-prod", at: 250, blocks: true, prod: true),        // 5
+                        card("later", at: 50, sortKey: 900, blocks: true, quick: true), // moved back
+                        card("pinned", at: 400, sortKey: -1000),                      // pinned
+                    ]
+                    let urgent = Store.ordered(items, urgentFirst: true).map(\.id)
+                    let oldest = Store.ordered(items, urgentFirst: false).map(\.id)
+                    return urgent == ["pinned", "quick-block", "block-prod", "block", "old-info", "later"]
+                        && oldest == ["pinned", "old-info", "block", "block-prod", "quick-block", "later"]
+                        && items[1].urgency.reasons == ["Blocks the agent", "Quick answer"]
+                }()),
                 ("grok bot cache names decode", GrokBot.base32("onqw4zbomnwgszlooqxhg3djmnss4yldmnxxk3tufztxe33lpr2xgzlsl54c44tpon2gk4ronrqxg5bnojxxg5dfoi") == "sand.client.slice.account.grok|user_x.roster.last-roster"
                     && GrokBot.base32("not base32!") == nil),
                 ("grok bot waiting rows", {

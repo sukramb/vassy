@@ -120,6 +120,8 @@ struct Summary: Codable {
     var live: Bool?
     var basedOn: Double?        // HookEvent.at the summary was made for
     var options: [SummaryOption]?   // the alternatives the agent laid out, in its own numbering
+    var blocks: Bool?           // the agent cannot go on with its work until the user answers
+    var quick: Bool?            // a yes/no or a pick answers it; nothing to read or check first
 }
 
 /// One of the alternatives an agent put to the user ("1.", "Option B"), so the card shows what
@@ -230,6 +232,21 @@ struct SessionItem: Identifiable {
         return ((event.cwd ?? "Session") as NSString).lastPathComponent
     }
     var isTask: Bool { summary?.kind == "task" }
+
+    /// How urgent the session is, for "Urgent first": what blocks the agent and takes one
+    /// click comes first, high stakes break ties. Held questions and dialogs always block and
+    /// are quick to answer.
+    var urgency: (score: Int, reasons: [String]) {
+        var blocks = summary?.blocks == true, quick = summary?.quick == true
+        if question != nil || event.needsPermission { blocks = true; quick = true }
+        if bot != nil { blocks = true }
+        let stakes = summary?.actions.contains { $0.prod == true } == true || summary?.live == true
+        var reasons: [String] = []
+        if blocks { reasons.append("Blocks the agent") }
+        if quick { reasons.append("Quick answer") }
+        if stakes { reasons.append("High stakes") }
+        return ((blocks ? 4 : 0) + (quick ? 2 : 0) + (stakes ? 1 : 0), reasons)
+    }
     var waitingDate: Date { Date(timeIntervalSince1970: (question?.at ?? event.waitingSince ?? event.at) / 1000) }
 }
 
