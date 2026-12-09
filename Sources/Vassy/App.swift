@@ -11,6 +11,8 @@ enum Main {
         let args = CommandLine.arguments
         // Called by the agents: Vassy --hook <claude|codex>, event JSON on stdin.
         if args.count >= 2, args[1] == "--hook" { Hook.run(agent: args.count > 2 ? args[2] : nil) }
+        // Called by Claude Code before it shows a multiple-choice question: Vassy --ask claude.
+        if args.count >= 2, args[1] == "--ask" { Ask.run() }
         // Vassy --setup claude,codex registers the hook with these agents; --uninstall removes it everywhere.
         if args.count >= 2, args[1] == "--setup" || args[1] == "--uninstall" {
             let names = args[1] == "--setup" && args.count > 2 ? args[2].split(separator: ",").map(String.init) : []
@@ -75,6 +77,21 @@ enum Main {
                     && Terminal.shellFolder("/etc/hosts") == nil && Terminal.shellFolder(nil) == nil),
                 ("only a shell left counts as safe to close", Terminal.isShellOnly(["zsh"]) && Terminal.isShellOnly(["login", "zsh"])
                     && !Terminal.isShellOnly([]) && !Terminal.isShellOnly(["zsh", "vim"]) && !Terminal.isShellOnly(["claude"])),
+                ("question answers keep the tool input", {
+                    let input: [String: Any] = ["questions": [["question": "Color?", "header": "Color", "multiSelect": false,
+                                                               "options": [["label": "Red", "description": "warm"], ["label": "Blue"]]]]]
+                    guard Ask.parse(input)?.first?.options.map(\.label) == ["Red", "Blue"],
+                          let d = Ask.output(toolInput: input, answers: ["Color?": "Blue\n"]),
+                          let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                          let h = o["hookSpecificOutput"] as? [String: Any], h["permissionDecision"] as? String == "allow",
+                          let u = h["updatedInput"] as? [String: Any], (u["questions"] as? [Any])?.count == 1,
+                          u["answers"] as? [String: String] == ["Color?": "Blue"] else { return false }
+                    return true
+                }()),
+                ("empty answers fall back to the terminal", Ask.output(toolInput: [:], answers: ["Q": " \n "]) == nil),
+                ("no questions, no hold", Ask.parse(["questions": []]) == nil && Ask.parse([:]) == nil),
+                ("several picks and own words", Ask.answerText(picked: ["A", "B"], other: " also C\n") == "A, B, also C"
+                    && Ask.answerText(picked: [], other: "mine") == "mine"),
                 ("context labels", ContextMeter.label(164_300) == "164k" && ContextMeter.label(1_240_000) == "1.2M"),
                 ("context hint only from the threshold", !ContextMeter.shouldHint(nil) && !ContextMeter.shouldHint(ContextMeter.hintAt - 1)
                     && (ContextMeter.hintAt == 0 || ContextMeter.shouldHint(ContextMeter.hintAt))),
@@ -138,6 +155,18 @@ enum Main {
             }
             exit(0)
         }
+        // Debug: Vassy --answer <session-id> <answer> picks <answer> for every question the session holds.
+        if args.count >= 4, args[1] == "--answer" {
+            MainActor.assumeIsolated {
+                _ = NSApplication.shared
+                let store = Store()
+                guard let item = store.items.first(where: { $0.id == args[2] }), let q = item.question else { print("no question"); exit(1) }
+                print("phase: \(item.phase), questions: \(q.questions.map(\.question))")
+                store.answer(item, Dictionary(uniqueKeysWithValues: q.questions.map { ($0.question, args[3]) }))
+                print(store.toast ?? "no message")
+            }
+            exit(0)
+        }
         // Debug: Vassy --snapshot <out.png> [all|setup] [dark]
         if args.count >= 3, args[1] == "--snapshot" {
             MainActor.assumeIsolated {
@@ -171,7 +200,7 @@ enum Main {
         #endif
         // An option nobody handled above is a mistake; it must not open a second copy of the app.
         if args.count >= 2, args[1].hasPrefix("--") {
-            FileHandle.standardError.write(Data("Unknown option \(args[1]). Options: --hook <agent>, --setup <agents>, --uninstall\n".utf8))
+            FileHandle.standardError.write(Data("Unknown option \(args[1]). Options: --hook <agent>, --ask claude, --setup <agents>, --uninstall\n".utf8))
             exit(2)
         }
         let app = NSApplication.shared
@@ -226,6 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
 
     func applicationDidFinishLaunching(_ note: Notification) {
         Setup.refreshHookLink()
+        Setup.upgradeIfNeeded()
         store = Store()
         setUpStatusItem()
         setUpPanel()

@@ -26,9 +26,12 @@ enum Setup {
             || FileManager.default.fileExists(atPath: configFile(agent).deletingLastPathComponent().path)
     }
 
-    static func isRegistered(_ agent: Agent) -> Bool {
-        guard let text = try? String(contentsOf: configFile(agent), encoding: .utf8) else { return false }
-        return text.contains(marker)
+    static func isRegistered(_ agent: Agent) -> Bool { configText(agent)?.contains(marker) == true }
+
+    /// The config file as text, with JSON's optional "\/" escapes undone: other tools that
+    /// rewrite the file (iTerm2, for one) write slashes that way.
+    static func configText(_ agent: Agent) -> String? {
+        (try? String(contentsOf: configFile(agent), encoding: .utf8))?.replacingOccurrences(of: "\\/", with: "/")
     }
 
     /// A downloaded app opened straight from the Downloads folder runs from a random,
@@ -43,6 +46,14 @@ enum Setup {
         if (try? fm.destinationOfSymbolicLink(atPath: hookLink.path)) == binary { return }
         try? fm.removeItem(at: hookLink)
         try? fm.createSymbolicLink(atPath: hookLink.path, withDestinationPath: binary)
+    }
+
+    /// Installs from before 1.6 lack the question hook. Re-applying the same selection adds it,
+    /// with the usual backup; nothing happens for agents the user did not pick.
+    static func upgradeIfNeeded() {
+        guard !isTranslocated, let text = configText(.claude), text.contains(marker), !text.contains("--ask claude")
+        else { return }
+        apply(agents: Set(Agent.allCases.filter(isRegistered)))
     }
 
     /// Makes the hook entries match `agents`: added where picked, removed everywhere else.
@@ -87,6 +98,13 @@ enum Setup {
                 for event in Hook.events[agent] ?? [] {
                     let entry: [String: Any] = ["hooks": [["type": "command", "command": command, "timeout": 3]]]
                     hooks[event] = (hooks[event] as? [[String: Any]] ?? []) + [entry]
+                }
+                // Claude Code's multiple-choice questions, answered from the panel (Ask.swift).
+                if agent == .claude {
+                    let entry: [String: Any] = ["matcher": "AskUserQuestion",
+                                                "hooks": [["type": "command", "command": "\"\(hookLink.path)\" --ask claude",
+                                                           "timeout": Ask.timeout]]]
+                    hooks["PreToolUse"] = (hooks["PreToolUse"] as? [[String: Any]] ?? []) + [entry]
                 }
             }
             if NSDictionary(dictionary: hooks).isEqual(to: before) { continue }

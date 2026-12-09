@@ -30,6 +30,8 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Shows what the session is about, the one thing it needs, and a recommendation.
 - Offers up to three ready-made answers on `⌘1` `⌘2` `⌘3`, or you type your own or dictate it with
   any dictation app, such as [Handy](https://handy.computer) or [Wispr Flow](https://wisprflow.ai).
+- Answers Claude Code's multiple-choice questions right in the panel: pick an option, tick
+  several or write your own answer, and Claude goes on without you opening its tab.
 - Marks answers that would ship something to production.
 - Sends the answer to the session's tab in Terminal, iTerm2 or Ghostty, or brings that tab to the front.
 - Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
@@ -92,6 +94,13 @@ questions: `./install.sh --agents claude,codex`. To remove every hook entry:
    session finishes a turn, asks for permission, gets a new prompt or ends. It writes
    one small JSON file per session to `~/.vassy/events` and prints nothing, so the
    agent is not affected.
+
+   One more hook runs before Claude Code shows a multiple-choice question (its
+   `AskUserQuestion` tool). If the app is running, the hook holds the question until you
+   answer it in the panel and hands your answer to Claude Code, which then skips its own
+   picker. While it waits, the tab shows "running PreToolUse hooks". If the app is not
+   running, you choose "Answer in terminal", press Esc in the tab, or nothing happens for
+   about 10 minutes, the hook steps aside and Claude Code asks in the tab as usual.
 2. **Summary.** The app reads the tail of the session's transcript and asks a CLI you
    already have for a compact JSON summary: `claude -p` on the small model, or
    `codex exec` if only Codex is installed. Claude runs with tools and MCP servers
@@ -114,6 +123,8 @@ ready-made answers as untrusted:
 - Nothing is typed unless the agent is the program in the foreground of that tab, so a
   reply can never land at a shell prompt.
 - While an agent shows a permission dialog, Vassy sends nothing and only opens the tab.
+- Answers to Claude Code's multiple-choice questions are handed to Claude Code as answers,
+  never typed into the terminal.
 
 `~/.vassy` is readable by your user only.
 

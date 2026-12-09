@@ -23,6 +23,11 @@ extension View {
     func reportsContentHeight() -> some View {
         background(GeometryReader { Color.clear.preference(key: ContentHeightKey.self, value: $0.size.height) })
     }
+
+    /// ⌘1…⌘9 when a digit is given, no shortcut otherwise.
+    @ViewBuilder func commandDigit(_ n: Int?) -> some View {
+        if let n { keyboardShortcut(KeyEquivalent(Character("\(n)")), modifiers: .command) } else { self }
+    }
 }
 
 struct RootView: View {
@@ -271,7 +276,8 @@ struct CurrentCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 ProjectChip(item: item)
-                if item.summary != nil { KindBadge(item: item) }
+                if item.question != nil { QuestionBadge() }
+                else if item.summary != nil { KindBadge(item: item) }
                 if item.summary?.live == true { LiveBadge() }
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 30)) { ctx in
@@ -282,6 +288,35 @@ struct CurrentCard: View {
 
             Text(item.title).font(.system(size: 18, weight: .bold)).fixedSize(horizontal: false, vertical: true)
 
+            if let q = item.question {
+                // Claude Code's own multiple-choice question, held until it is answered here.
+                AskForm(question: q) { store.answer(item, $0) }.id(q.toolUseId)
+                questionRow
+            } else {
+                regularBody
+            }
+        }
+        .padding(18)
+        .background(cardFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(cardStroke))
+        .onAppear { focusSoon() }
+        .onChange(of: store.focusTick) { focusSoon() }
+        .onChange(of: item.summary?.basedOn) { confirm = nil }
+    }
+
+    private var questionRow: some View {
+        HStack(spacing: 8) {
+            Button { store.snooze(item) } label: { KeyLabel(title: "Later", key: "⌘→") }
+                .keyboardShortcut(.rightArrow, modifiers: .command)
+            Button { store.answerInTerminal(item) } label: { KeyLabel(title: "Answer in terminal", key: "⌘O") }
+                .keyboardShortcut("o", modifiers: .command)
+                .help("Shows Claude's own question in its tab and brings the tab to the front")
+        }
+        .buttonStyle(ActionStyle(kind: .secondary))
+        .padding(.top, 4)
+    }
+
+    @ViewBuilder private var regularBody: some View {
             if let s = item.summary {
                 Text([s.context, s.state].filter { !$0.isEmpty }.joined(separator: " "))
                     .font(.system(size: 13.5)).foregroundStyle(.secondary).lineLimit(3)
@@ -312,17 +347,11 @@ struct CurrentCard: View {
                 if let tokens = item.contextTokens, ContextMeter.shouldHint(tokens) { contextHint(tokens) }
             }
             bottomRow
-        }
-        .padding(18)
-        .background(cardFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(cardStroke))
-        .onAppear { focusSoon() }
-        .onChange(of: store.focusTick) { focusSoon() }
-        .onChange(of: item.summary?.basedOn) { confirm = nil }
     }
 
-    private var cardFill: Color { item.isTask || item.summary == nil ? Color.primary.opacity(0.04) : Color.waiting.opacity(0.08) }
-    private var cardStroke: Color { item.isTask || item.summary == nil ? Color.primary.opacity(0.08) : Color.waiting.opacity(0.35) }
+    private var asks: Bool { item.question != nil || (!item.isTask && item.summary != nil) }
+    private var cardFill: Color { asks ? Color.waiting.opacity(0.08) : Color.primary.opacity(0.04) }
+    private var cardStroke: Color { asks ? Color.waiting.opacity(0.35) : Color.primary.opacity(0.08) }
 
     private func focusSoon() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { fieldFocused = true }
@@ -478,6 +507,144 @@ struct QuestionBox: View {
     }
 }
 
+struct QuestionBadge: View {
+    var body: some View {
+        Text("Question")
+            .font(.system(size: 11, weight: .semibold))
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .foregroundStyle(Color.waiting)
+            .background(Color.waiting.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))
+    }
+}
+
+/// Claude Code's AskUserQuestion, answered in the panel. With one question that takes one
+/// answer, a click on an option sends it; otherwise options are ticked and sent together.
+/// Every question also takes an answer in the user's own words.
+struct AskForm: View {
+    let question: PendingQuestion
+    let submit: ([String: String]) -> Void
+    @State private var picked: [Int: [String]] = [:]
+    @State private var other: [Int: String] = [:]
+    @FocusState private var focused: Int?
+
+    private var quick: Bool { question.questions.count == 1 && question.questions[0].multiSelect != true }
+    private func text(_ i: Int) -> String { Ask.answerText(picked: picked[i] ?? [], other: other[i] ?? "") }
+    private var complete: Bool { question.questions.indices.allSatisfy { !text($0).isEmpty } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(question.questions.enumerated()), id: \.offset) { i, q in
+                VStack(alignment: .leading, spacing: 8) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let h = q.header, !h.isEmpty, question.questions.count > 1 {
+                                Text(h.uppercased()).font(.system(size: 10.5, weight: .bold)).tracking(0.6).foregroundStyle(.secondary)
+                            }
+                            Text(q.question).font(.system(size: 15, weight: .semibold))
+                            if q.multiSelect == true {
+                                Text("Pick any that apply").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                            }
+                        }
+                    } icon: { Image(systemName: "questionmark.circle").foregroundStyle(Color.waiting) }
+                    .fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 6) {
+                        ForEach(Array(q.options.enumerated()), id: \.offset) { j, o in
+                            option(i, q, j, o)
+                        }
+                    }
+                    ownWords(i)
+                }
+            }
+            if !quick {
+                HStack {
+                    Spacer()
+                    Button { if complete { send() } } label: {
+                        HStack(spacing: 8) {
+                            Text(question.questions.count == 1 ? "Send answer" : "Send answers")
+                            Text("⌘↵").font(.system(size: 11)).opacity(0.75)
+                        }
+                        .font(.system(size: 13, weight: .semibold)).padding(.horizontal, 12).frame(height: 32)
+                    }
+                    .buttonStyle(ActionStyle(kind: complete ? .send : .muted))
+                    .keyboardShortcut(.return, modifiers: .command)
+                }
+            }
+        }
+    }
+
+    private func option(_ i: Int, _ q: PendingQuestion.Item, _ j: Int, _ o: PendingQuestion.Option) -> some View {
+        let on = picked[i]?.contains(o.label) == true
+        let multi = q.multiSelect == true
+        return Button {
+            if quick { submit([q.question: o.label]); return }
+            var list = picked[i] ?? []
+            if multi { if on { list.removeAll { $0 == o.label } } else { list.append(o.label) } }
+            else { list = on ? [] : [o.label]; other[i] = "" }
+            picked[i] = list
+        } label: {
+            HStack(alignment: .top, spacing: 9) {
+                if !quick {
+                    Image(systemName: multi ? (on ? "checkmark.square.fill" : "square") : (on ? "largecircle.fill.circle" : "circle"))
+                        .font(.system(size: 13)).padding(.top, 1)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(o.label).font(.system(size: 13.5, weight: .semibold))
+                    if let d = o.description, !d.isEmpty {
+                        Text(d).font(.system(size: 12)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                if quick, j < 9 { Text("⌘\(j + 1)").font(.system(size: 11, weight: .medium)).opacity(0.7) }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        // Claude Code marks its own suggestion with "(Recommended)"; only that one stands out.
+        .buttonStyle(ActionStyle(kind: on || (quick && o.label.localizedCaseInsensitiveContains("(recommended)")) ? .primary : .secondary))
+        .commandDigit(quick && j < 9 ? j + 1 : nil)
+    }
+
+    /// An answer in the user's own words, as Claude Code's "Other" choice.
+    private func ownWords(_ i: Int) -> some View {
+        HStack(spacing: 8) {
+            TextField("Or answer in your own words …", text: Binding(
+                get: { other[i] ?? "" },
+                set: { v in
+                    other[i] = v
+                    if !v.isEmpty, question.questions[i].multiSelect != true { picked[i] = [] }
+                }))
+                .textFieldStyle(.plain).font(.system(size: 13.5))
+                .focused($focused, equals: i)
+                .onSubmit { if quick { sendOwn() } else if complete { send() } }
+            if quick {
+                let empty = (other[0] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                Button { sendOwn() } label: {
+                    HStack(spacing: 8) { Text("Send"); Text("⌘↵").font(.system(size: 11)).opacity(0.75) }
+                        .font(.system(size: 12.5, weight: .semibold)).padding(.horizontal, 10).frame(height: 28)
+                }
+                .buttonStyle(ActionStyle(kind: empty ? .muted : .send))
+                .keyboardShortcut(.return, modifiers: .command)
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(Color(nsColor: .textBackgroundColor).opacity(0.7), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(focused == i ? Color.accentColor : Color.primary.opacity(0.14),
+                                                                 lineWidth: focused == i ? 2 : 1))
+    }
+
+    private func sendOwn() {
+        let t = text(0)
+        if !t.isEmpty { submit([question.questions[0].question: t]) }
+    }
+
+    private func send() {
+        var out: [String: String] = [:]
+        for (i, q) in question.questions.enumerated() { out[q.question] = text(i) }
+        submit(out)
+    }
+}
+
 struct KeyLabel: View {
     let title: String
     let key: String
@@ -553,7 +720,7 @@ struct NextRow: View {
                         if item.showAgent { AgentTag(agent: item.event.agentKind) }
                         Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     }
-                    Text(item.summary?.question ?? "Summarizing …").font(.system(size: 12))
+                    Text(item.ask ?? "Summarizing …").font(.system(size: 12))
                         .foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -698,7 +865,7 @@ struct OverviewRow: View {
 
     private var subtitle: String {
         switch style {
-        case .waiting: return item.summary?.question ?? "Summarizing …"
+        case .waiting: return item.ask ?? "Summarizing …"
         case .running: return item.summary.map { "Working · last: \($0.title)" } ?? "Working …"
         case .done: return item.summary?.state ?? ""
         }

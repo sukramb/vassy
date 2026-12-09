@@ -602,11 +602,12 @@ footer p { margin: 0; max-width: 44em; }
       <div class="step reveal">
         <div class="n">1</div>
         <h3>A hook notices the stop</h3>
-        <p>Vassy registers a tiny hook with Claude Code and Codex. Whenever a session finishes a turn or asks for permission, the hook writes one small file. Nothing polls, nothing scrapes your screen.</p>
+        <p>Vassy registers a tiny hook with Claude Code and Codex. Whenever a session finishes a turn, asks for permission or puts a multiple-choice question to you, the hook writes one small file. Nothing polls, nothing scrapes your screen.</p>
 <pre><span class="dim"># ~/.claude/settings.json
 # ~/.codex/hooks.json</span>
 Stop · Notification
 UserPromptSubmit · SessionEnd
+PreToolUse <span class="dim">(AskUserQuestion)</span>
   <span class="o">→</span> ~/.vassy/hook</pre>
       </div>
       <div class="step reveal" style="--d:1">
@@ -638,7 +639,7 @@ UserPromptSubmit · SessionEnd
       <article class="f wide dark reveal">
         <div class="art"><span class="keycap">⌘1</span><span class="keycap">⌘2</span><span class="keycap">⌘3</span><span class="keycap">⌘↵</span></div>
         <h3>One key per answer</h3>
-        <p>Every waiting session comes with up to three complete replies, written the way you would write them. The first one follows the recommendation. Before you send, Vassy shows the exact text that will be typed.</p>
+        <p>Every waiting session comes with up to three complete replies, written the way you would write them. The first one follows the recommendation. Before you send, Vassy shows the exact text that will be typed. When Claude Code asks a multiple-choice question, its options are right on the card: one click answers it, no tab switch.</p>
       </article>
 
       <article class="f reveal" style="--d:1">
