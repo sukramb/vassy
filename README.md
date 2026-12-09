@@ -33,7 +33,7 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Answers Claude Code's multiple-choice questions right in the panel: pick an option, tick
   several or write your own answer, and Claude goes on without you opening its tab.
 - Marks answers that would ship something to production.
-- Sends the answer to the session's tab in Terminal, iTerm2 or Ghostty, or brings that tab to the front.
+- Sends the answer to the session's tab in Terminal, iTerm2 or Ghostty, also inside tmux, or brings that tab to the front.
 - Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
 - Keeps your terminal tidy: finished Claude Code sessions can be closed one by one or all at once
   (`/exit`, then the window closes; `claude --resume` brings a conversation back).
@@ -41,7 +41,7 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 
 ## Requirements
 
-- macOS 15 or later, with Terminal, iTerm2 or Ghostty (1.3 or later)
+- macOS 15 or later, with Terminal, iTerm2 or Ghostty (1.3 or later); tmux inside any of them works too
 - Claude Code and/or Codex CLI, signed in (Codex support is in beta)
 
 ## Install
@@ -108,6 +108,8 @@ questions: `./install.sh --agents claude,codex`. To remove every hook entry:
    is passed as data, not as instructions.
 3. **Answer.** Your reply is typed into the session's tab through AppleScript, in Terminal,
    iTerm2 or Ghostty, whichever runs it. macOS asks once per app for permission to control it.
+   A session inside tmux gets its text through `tmux send-keys` into its own pane; Vassy then
+   brings forward the tab that tmux is shown in. Only the default tmux server is used.
 
 ## Safety
 
@@ -168,9 +170,10 @@ summarizer assign sessions that run elsewhere.
 
 ## Limits
 
-- Terminal, iTerm2 and Ghostty only. Sessions in other terminals (Warp, tmux inside a
-  terminal, IDE terminals) or in desktop apps are not listed for Codex, and cannot be
-  answered for Claude Code.
+- Terminal, iTerm2 and Ghostty only, with or without tmux. Sessions in other terminals
+  (Warp, IDE terminals) or in desktop apps are not listed for Codex, and cannot be
+  answered for Claude Code. tmux servers started with their own socket (`tmux -L` or
+  `-S`) are not found.
 - Claude Code's list of live sessions is read from an undocumented folder
   (`~/.claude/sessions`); if that format changes, liveness falls back to a time limit.
 

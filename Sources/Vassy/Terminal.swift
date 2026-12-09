@@ -87,10 +87,12 @@ enum TerminalApp: CaseIterable, Sendable {
     }
     var focus: String {
         switch self {
+        // Terminal raises its last key window when it is activated, so it is activated first
+        // and the session's window is put on top afterwards.
         case .terminal: """
-            set selected of tab i of w to true
+            activate
+                    set selected of tab i of w to true
                     set index of w to 1
-                    activate
             """
         case .iterm: """
             tell w to select
@@ -230,6 +232,9 @@ enum Terminal {
     /// Only call this after shellOnly(tty:) said nothing else runs there.
     static func closeTab(tty: String?) -> Result<Void, TerminalError> {
         guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known terminal tab.")) }
+        if let pane = Tmux.pane(of: tty) {
+            return Tmux.close(pane) ? .success(()) : .failure(TerminalError(message: "tmux could not close the pane."))
+        }
         return run(tty: tty) { $0.close }.map { _ in () }
     }
 
@@ -244,6 +249,14 @@ enum Terminal {
         let front = foreground(tty: tty, agent: agent, pid: pid)
         guard front.isAgent else {
             return .failure(TerminalError(message: "Nothing sent: that tab is running \(front.others), not \(agent.name)."))
+        }
+        if let pane = Tmux.pane(of: tty) {
+            guard Tmux.type(line, into: pane) else { return .failure(TerminalError(message: "tmux did not take the text.")) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                guard agentInForeground(tty: tty, agent: agent, pid: pid) else { return }
+                _ = Tmux.submit(pane)
+            }
+            return .success(())
         }
         let quoted = appleScriptString(line)
         let typed = run(tty: tty) { $0.type(quoted) }
@@ -272,6 +285,7 @@ enum Terminal {
     /// from the old session.
     static func startAgent(_ agent: Agent, in folder: String?, nextTo tty: String?) -> Result<Void, TerminalError> {
         guard let dir = shellFolder(folder), let path = folder else { return .failure(TerminalError(message: "The folder of this session is not known.")) }
+        if let tty = validTTY(tty), let pane = Tmux.pane(of: tty) { return Tmux.startAgent(agent, in: path, nextTo: pane) }
         let app = app(of: tty) ?? .terminal
         let line = appleScriptString("cd -- \(dir) && \(agent.rawValue)")
         let src: String
@@ -304,7 +318,14 @@ enum Terminal {
 
     static func focus(tty: String?) -> Result<Void, TerminalError> {
         guard let tty = validTTY(tty) else { return .failure(TerminalError(message: "This session has no known terminal tab.")) }
+        if let pane = Tmux.pane(of: tty) { return Tmux.focus(pane) }
         return run(tty: tty) { $0.focus }.map { _ in () }
+    }
+
+    /// Brings a terminal app's own tab to the front (used for the terminal tmux runs in).
+    static func focusTab(tty: String) -> Bool {
+        guard let tty = validTTY(tty), case .success = run(tty: tty, { $0.focus }) else { return false }
+        return true
     }
 
     static func ttyOf(pid: Int32) -> String? {
