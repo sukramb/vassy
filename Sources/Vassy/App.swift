@@ -92,6 +92,10 @@ enum Main {
                 ("no questions, no hold", Ask.parse(["questions": []]) == nil && Ask.parse([:]) == nil),
                 ("several picks and own words", Ask.answerText(picked: ["A", "B"], other: " also C\n") == "A, B, also C"
                     && Ask.answerText(picked: [], other: "mine") == "mine"),
+                ("tmux pane found by its tty", Tmux.pane(of: "/dev/ttys012", in: "/dev/ttys011 %1 $0\n/dev/ttys012 %7 $2\n")
+                    == Tmux.Pane(id: "%7", session: "$2")
+                    && Tmux.pane(of: "/dev/ttys013", in: "/dev/ttys012 %7 $2\n") == nil
+                    && Tmux.pane(of: "/dev/ttys012", in: "/dev/ttys012 %7;x $2\n") == nil),
                 ("context labels", ContextMeter.label(164_300) == "164k" && ContextMeter.label(1_240_000) == "1.2M"),
                 ("context hint only from the threshold", !ContextMeter.shouldHint(nil) && !ContextMeter.shouldHint(ContextMeter.hintAt - 1)
                     && (ContextMeter.hintAt == 0 || ContextMeter.shouldHint(ContextMeter.hintAt))),
