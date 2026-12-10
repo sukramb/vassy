@@ -39,6 +39,10 @@ enum Main {
                 ("deploy needs a second click", act("Yes, deploy it.")?.prod == true),
                 ("delete needs a second click", act("Delete the old branch.")?.prod == true),
                 ("model flag is kept", act("Go ahead.", prod: true)?.prod == true),
+                ("risky question choice is caught", Summarizer.isRisky("Deploy to production") && Summarizer.isRisky("Merge the PR")
+                    && !Summarizer.isRisky("Fix the race")),
+                ("tmux reads folders literally", Tmux.literal("/p/#(touch x)/#{pane_id}") == "/p/##(touch x)/##{pane_id}"
+                    && Tmux.literal("/plain/folder") == "/plain/folder"),
                 ("text is capped", (act(String(repeating: "a ", count: 200))?.text.count ?? 999) <= 160),
                 ("good id", HookEvent.validId("01a17713-d095-7ef2-bbcf")),
                 ("traversal id", !HookEvent.validId("../../.claude/settings")),

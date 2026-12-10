@@ -271,10 +271,15 @@ enum Summarizer {
         guard !label.isEmpty, let first = text.first, !"!/#".contains(first) else { return nil }
         let shellish = ["`", "$(", "://", "|", "&&", ">", "<", "\\"]
         guard !shellish.contains(where: text.contains) else { return nil }
-        let risky = (label + " " + text).range(
+        return SessionAction(label: label, text: text, prod: a.prod == true || isRisky(label + " " + text))
+    }
+
+    /// Text that deploys, merges, deletes, pays or similar. Such an answer needs a second click,
+    /// whether it is a ready-made answer or a choice in the agent's own question.
+    static func isRisky(_ text: String) -> Bool {
+        text.range(
             of: #"(?i)\b(deploy|prod|live|merge|main|master|migrat|releas|publish|push|force|delet|drop|remov|rm|sudo|install|pay|trade|ver(ö|oe)ffentlich|l(ö|oe)sch|freig|produktion)"#,
             options: .regularExpression) != nil
-        return SessionAction(label: label, text: text, prod: a.prod == true || risky)
     }
 
     /// The child gets the variables a CLI needs to run and sign in, not the whole environment.
