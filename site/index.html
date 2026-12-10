@@ -83,30 +83,6 @@ html[data-dark] .menubar { background: color-mix(in srgb, var(--paper) 74%, tran
 html[data-dark] .menubar a:hover, html[data-dark] .tray { background: rgba(255,255,255,.1); }
 html[data-dark] .btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--wait) 82%, transparent), var(--wait)); color: var(--on-accent); border-color: color-mix(in srgb, var(--wait) 70%, #fff); box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 30%, transparent), 0 14px 40px -12px color-mix(in srgb, var(--wait) 60%, transparent); }
 html[data-dark] .btn.ghost:hover { background: rgba(255,255,255,.08); }
-html[data-dark] .panel { --p-card: rgba(255,255,255,.06); --p-box: rgba(255,255,255,.07); --p-text: #F2F4EC; --p-sub: #A8B09E; --p-line: rgba(255,255,255,.13);
-  background: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.04)); border-color: rgba(255,255,255,.18);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 1px rgba(0,0,0,.5), 0 30px 60px -20px rgba(0,0,0,.8), 0 0 90px -30px color-mix(in srgb, var(--wait) 55%, transparent); }
-html[data-dark] .panel::before { background: linear-gradient(130deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 32%); }
-html[data-dark] .seg { background: rgba(255,255,255,.1); }
-html[data-dark] .seg .on { background: rgba(255,255,255,.2); box-shadow: none; }
-html[data-dark] .p-prog i, html[data-dark] .nrow i { background: rgba(255,255,255,.14); }
-html[data-dark] .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
-html[data-dark] .act { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
-html[data-dark] .act:hover { background: rgba(255,255,255,.14); }
-html[data-dark] .act.first { background: var(--wait); color: var(--on-accent); border-color: var(--wait); box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--wait) 70%, transparent); }
-html[data-dark] .act.first:hover { background: color-mix(in srgb, var(--wait) 88%, #fff); }
-html[data-dark] .act.first .prod { color: var(--on-accent); }
-html[data-dark] .own { background: rgba(255,255,255,.05); border-color: var(--wait); }
-html[data-dark] .own b { background: rgba(255,255,255,.12); }
-html[data-dark] .minor button { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); }
-html[data-dark] .minor button:hover { background: rgba(255,255,255,.12); }
-html[data-dark] .nrow { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); }
-html[data-dark] .p-foot { border-top-color: rgba(255,255,255,.12); }
-html[data-dark] .tag.task { background: color-mix(in srgb, var(--task) 18%, transparent); }
-html[data-dark] .tag.live, html[data-dark] .empty .ok { background: color-mix(in srgb, var(--good) 16%, transparent); }
-html[data-dark] .empty button { background: var(--wait); color: var(--on-accent); }
-html[data-dark] .toast { background: #F2F4EC; color: #0A0B09; }
-html[data-dark] .toast code { color: #166534; }
 html[data-dark] .termwin, html[data-dark] .shell { border-color: rgba(255,255,255,.12); }
 html[data-dark] .how { border-block: 1px solid var(--line); }
 html[data-dark] .f { background: linear-gradient(155deg, rgba(255,255,255,.08), rgba(255,255,255,.025)); border-color: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 22px 44px -30px #000; }
@@ -169,14 +145,18 @@ kbd { font-family: var(--mac); font-size: .82em; font-weight: 600; padding: 2px 
 .coffee svg { width: 16px; height: 16px; }
 .tray { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: rgba(23,21,15,.1); font-weight: 600; font-variant-numeric: tabular-nums; }
 .tray svg { width: 17px; height: 17px; }
-.tray b { min-width: 1ch; display: inline-block; text-align: center; transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
-.tray.bump b { transform: scale(1.5); }
+.tray { transition: background .2s ease, color .2s ease, transform .24s cubic-bezier(.215,.61,.355,1); }
+.tray .roll { display: inline-block; width: 1ch; height: 18px; line-height: 18px; overflow: hidden; text-align: center; }
+.tray .roll span { display: flex; flex-direction: column; transition: transform .34s cubic-bezier(.645,.045,.355,1); }
+.tray .roll i { font-style: normal; height: 18px; }
+.tray.bump { transform: scale(1.14); }
+.tray.down { transform: scale(.94); background: rgba(23,21,15,.24); }
 .tray.clear { background: rgba(21,128,61,.14); color: var(--good); }
 @media (max-width: 760px) { .menubar nav a:not(.brand), .menubar .hot, .menubar .clock { display: none; } .menubar .status { gap: 8px; } }
 
 /* ── hero ───────────────────────────────────────────────── */
 .hero { padding: 116px 0 calc(var(--sec) * .6); }
-.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 48px; align-items: start; }
+.hero .wrap { width: min(1320px, 100% - 48px); display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; align-items: start; }
 .hero-copy { padding-top: 34px; }
 h1 { font-family: var(--serif); font-size: clamp(46px, 5.5vw, 80px); line-height: .98; letter-spacing: -.022em; }
 h1 span { display: block; }
@@ -225,107 +205,104 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
 @keyframes orbB { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 40% { transform: translate3d(16%, -12%, 0) scale(1.1); } 70% { transform: translate3d(-6%, 12%, 0) scale(1.18); } }
 @keyframes orbC { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 30% { transform: translate3d(-12%, -14%, 0) scale(.9); } 65% { transform: translate3d(10%, 6%, 0) scale(1.12); } }
 @keyframes orbD { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 35% { transform: translate3d(18%, 12%, 0) scale(1.12); } 70% { transform: translate3d(-8%, 16%, 0) scale(.94); } }
-.try { position: relative; z-index: 2; width: min(100%, 452px); margin: 16px 0 0 auto; padding-right: 26px; font-family: var(--serif); font-style: italic; font-size: 23px; color: var(--wait); display: flex; justify-content: flex-end; align-items: flex-start; gap: 10px; line-height: 1; transition: opacity .4s; }
-.try span { transform: rotate(-3deg); margin-top: 12px; }
-.try svg { width: 40px; height: 44px; }
-.try.gone { opacity: 0; }
-@media (max-width: 1000px) { .try { margin-inline: auto; } }
 
-/* ── the panel (faithful to the app) ────────────────────── */
-.panel {
-  --p-card: rgba(255,255,255,.46); --p-box: rgba(23,21,15,.06); --p-text: #0B0B0B; --p-sub: #55524C; --p-line: rgba(255,255,255,.7);
-  position: relative; z-index: 1; width: min(100%, 452px); margin-left: auto;
-  font-family: var(--mac); font-size: 14px; line-height: 1.34; color: var(--p-text);
-  background: linear-gradient(155deg, rgba(255,255,255,.62), rgba(255,255,255,.3));
-  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
-  border-radius: 22px; border: 1px solid rgba(255,255,255,.75);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(23,21,15,.05),
-    0 2px 6px rgba(23,21,15,.06), 0 26px 50px -20px rgba(23,21,15,.32), 0 70px 100px -44px rgba(120,50,10,.36);
-  padding: 18px 16px 12px; user-select: none; -webkit-user-select: none;
-}
-.panel::before { /* light catching the top-left edge of the glass */
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(130deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 34%), radial-gradient(60% 40% at 100% 100%, rgba(255,255,255,.28), transparent 70%);
-}
-.p-head { display: flex; justify-content: space-between; align-items: center; padding: 0 3px; }
-.p-head h3 { font: 700 20px/1.2 var(--mac); letter-spacing: -.02em; }
-.seg { display: flex; background: rgba(23,21,15,.08); border-radius: 8px; padding: 2px; font-size: 12.5px; font-weight: 500; }
-.seg span { padding: 3px 18px; border-radius: 6px; color: var(--p-sub); }
-.seg .on { background: #fff; color: var(--p-text); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
-.p-sub { display: flex; justify-content: space-between; padding: 8px 3px 7px; font-size: 12.5px; color: var(--p-text); font-variant-numeric: tabular-nums; }
-.p-prog { display: flex; gap: 4px; padding: 0 3px; }
-.p-prog i { flex: 1; height: 4px; border-radius: 2px; background: rgba(0,0,0,.1); overflow: hidden; position: relative; }
-.p-prog i::after { content: ""; position: absolute; inset: 0; background: var(--good); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
-.p-prog i.done::after { transform: scaleX(1); }
-.p-slot { margin-top: 16px; min-height: 418px; position: relative; }
-.card { background: var(--p-card); border: 1px solid var(--p-line); border-radius: 16px; padding: 16px 16px 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 8px 22px -14px rgba(23,21,15,.3); transition: transform .34s cubic-bezier(.4,0,.2,1), opacity .3s ease; }
-.card.out-send { transform: translateY(-26px) scale(.97); opacity: 0; }
-.card.out-later { transform: translateX(46px) rotate(1.5deg); opacity: 0; }
-.card.in { animation: cardIn .42s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes cardIn { from { transform: translateY(22px) scale(.98); opacity: 0; } }
-.c-top { display: flex; align-items: center; gap: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.tag { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
-.tag.agent { background: rgba(23,21,15,.07); color: var(--p-sub); font-size: 10.5px; padding: 1.5px 7px; border-radius: 999px; white-space: nowrap; }
-html[data-dark] .tag.agent { background: rgba(255,255,255,.1); }
-.tag.task { background: rgba(29,78,216,.13); color: var(--task-ui); }
-.tag.live { background: rgba(21,128,61,.13); color: var(--good); font-weight: 700; font-size: 10.5px; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 4px; }
-.tag.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.c-wait { margin-left: auto; font-size: 12px; color: var(--p-text); }
-.c-title { font: 700 18px/1.2 var(--mac); letter-spacing: -.02em; margin: 9px 0 6px; }
-.c-ctx { font-size: 13.5px; color: var(--p-text); margin: 0 0 12px; }
-.c-box { background: var(--p-box); border-radius: 12px; padding: 12px 13px; display: grid; gap: 9px; }
-.c-row { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; }
-.c-row svg { width: 16px; height: 16px; margin-top: 2px; }
-.c-q { font-weight: 700; font-size: 15px; line-height: 1.26; }
-.c-rec { font-size: 13.5px; }
-.c-rec b { color: var(--good); }
-.acts { display: grid; gap: 7px; margin-top: 12px; }
-.act { all: unset; cursor: pointer; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 10px; font: 600 14px var(--mac); border: 1px solid rgba(255,255,255,.85); background: rgba(255,255,255,.66); transition: transform .12s ease, background .15s ease, box-shadow .15s ease; }
-.act:hover { background: rgba(255,255,255,.9); box-shadow: 0 2px 8px -4px rgba(0,0,0,.3); }
-.act:active { transform: scale(.985); }
-.act.first { background: rgba(28,27,24,.9); color: #fff; border-color: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 8px 18px -10px rgba(23,21,15,.6); }
-.act.first:hover { background: #111; }
-.act .rec { opacity: .92; }
-.act .rec::before { content: "·"; margin-right: 8px; opacity: .6; }
-.act .key { margin-left: auto; font-size: 11px; font-weight: 500; opacity: .7; }
-.act .prod { width: 15px; height: 15px; color: var(--wait); flex: none; }
-.act.first .prod { color: var(--wait-night); }
-.act:focus-visible { outline: 2px solid var(--task); outline-offset: 2px; }
-.sends { font-size: 11.5px; color: var(--p-sub); min-height: 32px; margin: 8px 2px 0; line-height: 1.35; }
-.sends q { font-family: var(--mono); font-size: 11px; quotes: "“" "”"; }
-.own { display: flex; align-items: center; gap: 10px; margin-top: 4px; border: 1.5px solid #3B82F6; border-radius: 10px; background: rgba(255,255,255,.6); padding: 7px 7px 7px 12px; font-size: 13px; color: var(--p-sub); }
-.own span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.own b { background: rgba(0,0,0,.07); color: var(--p-text); border-radius: 7px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap; }
-.own b small { opacity: .65; font-weight: 500; margin-left: 4px; }
-.minor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 9px; }
-.minor button { all: unset; cursor: pointer; box-sizing: border-box; text-align: center; padding: 7px 4px; border-radius: 9px; border: 1px solid rgba(255,255,255,.8); background: rgba(255,255,255,.3); font: 600 12.5px var(--mac); transition: background .15s; }
-.minor button:hover { background: rgba(255,255,255,.6); }
-.minor button:focus-visible { outline: 2px solid var(--task); outline-offset: 2px; }
-.minor small { font-weight: 500; opacity: .6; margin-left: 4px; font-size: 11px; }
-.next-h { font-size: 11px; font-weight: 700; letter-spacing: .1em; margin: 16px 5px 7px; text-transform: uppercase; }
-.next { display: grid; gap: 5px; }
-.nrow { display: grid; grid-template-columns: 22px auto auto 1fr auto; gap: 8px; align-items: center; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.34); border-radius: 10px; padding: 7px 10px; font-size: 13px; animation: cardIn .35s ease both; }
-.nrow i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.08); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--p-sub); }
-.nrow .chip::before { display: none; }
-.nrow .chip { font-size: 10.5px; }
-.nrow strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.nrow time { color: var(--p-sub); font-size: 12px; white-space: nowrap; }
-.p-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding: 9px 4px 0; border-top: 1px solid rgba(23,21,15,.1); font-size: 12.5px; }
-.p-foot span:last-child { font-weight: 600; display: flex; align-items: center; gap: 10px; }
-.p-foot svg { width: 15px; height: 15px; opacity: .55; }
-.empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; animation: cardIn .5s ease both; }
-.empty .ok { width: 58px; height: 58px; border-radius: 50%; background: rgba(21,128,61,.13); color: var(--good); display: grid; place-items: center; }
-.empty .ok svg { width: 28px; height: 28px; }
-.empty h4 { font: 700 19px var(--mac); margin: 6px 0 0; letter-spacing: -.02em; }
-.empty p { margin: 0; color: var(--p-sub); font-size: 13.5px; }
-.empty button { all: unset; cursor: pointer; margin-top: 12px; font: 600 13px var(--mac); padding: 8px 16px; border-radius: 999px; background: #262625; color: #fff; }
-.empty button:focus-visible { outline: 2px solid var(--task); outline-offset: 2px; }
-.toast { position: absolute; left: 50%; bottom: 54px; z-index: 5; transform: translate(-50%, 14px); opacity: 0; pointer-events: none; background: #1D1D1C; color: #fff; font: 500 12.5px var(--mac); padding: 9px 14px; border-radius: 999px; white-space: nowrap; display: flex; gap: 8px; align-items: center; box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); transition: opacity .25s, transform .3s cubic-bezier(.2,.8,.2,1); max-width: 92%; }
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast code { font-family: var(--mono); font-size: 11.5px; color: #86EFAC; }
-.toast span { overflow: hidden; text-overflow: ellipsis; }
+/* ── hero desktop: the whole idea in one 16-second loop ──
+   The scene is drawn at 820 × 770 and scaled to the column (--s, set in the script).
+   Below 560 px it turns into a compact stack: the front terminal with the queue card on top. */
+.desk { position: relative; height: calc(770px * var(--s, .8)); }
+.desk .scene { position: absolute; left: 0; top: 0; width: 820px; height: 770px; transform: scale(var(--s, .8)); transform-origin: 0 0; z-index: 1; color: #17150F; }
+.dwin { position: absolute; border-radius: 12px; overflow: hidden; background: var(--night); color: #D9D4C7; font: 12.5px var(--mono);
+  box-shadow: 0 30px 60px -30px rgba(23,21,15,.6), 0 0 0 1px rgba(0,0,0,.5);
+  transform: rotate(var(--r, 0deg)); transition: transform .5s cubic-bezier(.645,.045,.355,1), box-shadow .5s ease; }
+.dwin.wait { transform: rotate(var(--r, 0deg)) translateY(-6px);
+  box-shadow: 0 34px 60px -26px rgba(23,21,15,.65), 0 0 0 1px rgba(253,186,116,.35), 0 0 46px -12px rgba(244,114,35,.55); }
+.dwin.front { font-size: 13px; }
+.dwin .tb { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #24221C; border-bottom: 1px solid #000; font-size: 12px; color: #CFC9BC; }
+.dwin .tb i { width: 10px; height: 10px; border-radius: 50%; background: #5A564C; }
+.dwin.front .tb i:nth-child(1) { background: #FF5F57; } .dwin.front .tb i:nth-child(2) { background: #FEBC2E; } .dwin.front .tb i:nth-child(3) { background: #28C840; }
+.dwin .tb span { margin-left: 14px; }
+.dwin .tb b { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #86EFAC; transition: background .2s ease; }
+.dwin.wait .tb b { background: #FDBA74; animation: pulse 1.2s ease-in-out infinite; }
+.tl { padding: 16px 18px; line-height: 1.72; }
+.tl div { white-space: pre; min-height: 1.72em; overflow: hidden; text-overflow: ellipsis; }
+.tl .d { color: #8C867A; } .tl .o { color: #FDBA74; } .tl .g { color: #86EFAC; } .tl .w { color: #EDE8DB; }
+.tl .k { display: inline-block; width: 8px; height: 15px; background: #FDBA74; vertical-align: -2px; animation: pulse 1s steps(2) infinite; }
+
+.dq { position: absolute; left: 450px; top: 6px; width: 370px; z-index: 10; box-sizing: border-box; padding: 14px; border-radius: 18px;
+  background: linear-gradient(155deg, rgba(255,255,255,.86), rgba(255,255,255,.64)); border: 1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(23,21,15,.07), 0 40px 70px -30px rgba(23,21,15,.55);
+  font: 13.5px/1.35 var(--sans); transform-origin: 75% 0; opacity: 0; transform: translateY(-10px) scale(.95); pointer-events: none;
+  transition: opacity .2s ease, transform .22s cubic-bezier(.165,.84,.44,1); }
+.dq.open { opacity: 1; transform: none; pointer-events: auto; transition: opacity .42s cubic-bezier(.165,.84,.44,1), transform .5s cubic-bezier(.165,.84,.44,1); }
+.dq-h { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 4px 10px; }
+.dq-h strong { font-size: 17px; } .dq-h span { font-size: 12px; color: #57524A; font-variant-numeric: tabular-nums; }
+.dq-p { display: flex; gap: 4px; padding: 0 4px 10px; }
+.dq-p i { flex: 1; height: 3px; border-radius: 2px; background: rgba(23,21,15,.12); transition: background .3s ease; }
+.dq-p i.on { background: #15803D; }
+.dq-v { overflow: hidden; border-radius: 13px; }
+.dq-t { display: flex; align-items: flex-start; transition: transform .48s cubic-bezier(.77,0,.175,1); }
+.dq-c { flex: 0 0 100%; box-sizing: border-box; min-height: 236px; padding: 13px; border-radius: 13px; display: flex; flex-direction: column; gap: 10px;
+  background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.9); }
+.dq-m { display: flex; align-items: center; gap: 8px; font-size: 11.5px; }
+.dq-m .pj { font: 600 11.5px var(--mono); letter-spacing: .08em; }
+.dq-m .ag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; border-radius: 6px; background: rgba(23,21,15,.07); font-weight: 600; }
+.dq-m .ag img, .dq-u img { width: 13px; height: 13px; padding: 1.5px; box-sizing: border-box; border-radius: 3px; background: var(--logo-bg); }
+.dq-m time { margin-left: auto; color: #57524A; }
+.dq-c > strong { font-size: 15.5px; }
+.dq-q { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; border-radius: 10px; background: rgba(23,21,15,.05); }
+.dq-q b { font-weight: 600; } .dq-q span { color: #57524A; } .dq-q em { font-style: normal; font-weight: 700; color: #15803D; }
+.dq-a { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 11px 13px; border-radius: 10px;
+  color: #fff; font-weight: 600; background: #262625; transition: transform .12s cubic-bezier(.25,.46,.45,.94), background .12s ease; }
+.dq-a:hover { background: #3A3936; } .dq-a.press { background: var(--wait); transform: scale(.97); }
+.dq-a:focus-visible { outline: 2px solid var(--wait); outline-offset: 2px; }
+.dq-a small { font-size: inherit; font-weight: 500; opacity: .6; }
+.dq-a .kb, .dq-b .kb { margin-left: auto; font-family: var(--mono); opacity: .8; }
+.dq-b { display: flex; align-items: center; padding: 10px 13px; border-radius: 10px; border: 1px solid rgba(23,21,15,.1); background: rgba(255,255,255,.6); font-weight: 600; }
+.dq-b .kb { color: #57524A; opacity: 1; }
+.dq-e { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 22px 10px; text-align: center; }
+.dq-e i { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: rgba(21,128,61,.14); color: #15803D; }
+.dq-e svg { width: 24px; height: 24px; } .dq-e strong { font-size: 17px; } .dq-e span { color: #57524A; }
+.dq-n { margin: 12px 4px 6px; font: 10.5px var(--mono); letter-spacing: .12em; color: #6E685D; }
+.dq-u { display: flex; flex-direction: column; gap: 5px; min-height: 106px; }
+.dq-u div { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 9px; background: rgba(255,255,255,.45); font-size: 12.5px; }
+.dq-u b { font-weight: 600; } .dq-u span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dq-u time { color: #57524A; }
+
+.dkey { position: absolute; left: 554px; top: 202px; z-index: 12; padding: 8px 14px; border-radius: 12px; background: #fff; border: 1px solid rgba(23,21,15,.12);
+  box-shadow: 0 4px 0 rgba(23,21,15,.18), 0 20px 30px -12px rgba(23,21,15,.4); font: 600 22px var(--sans);
+  opacity: 0; transform: translateY(8px) scale(.9); transition: opacity .16s ease, transform .2s cubic-bezier(.165,.84,.44,1); }
+.dkey.on { opacity: 1; transform: none; }
+.dnote { position: absolute; left: 630px; top: 514px; width: 190px; z-index: 11; display: flex; flex-direction: column; gap: 6px; color: var(--wait); animation: dfloat 4s ease-in-out infinite; }
+.dnote svg { width: 60px; height: 70px; } .dnote span { font: italic 23px/1.1 var(--serif); }
+.ddock { position: absolute; left: 50%; bottom: 0; z-index: 12; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 10px; padding: 8px 12px; border-radius: 20px;
+  background: rgba(255,255,255,.42); border: 1px solid rgba(255,255,255,.75); box-shadow: 0 20px 40px -24px rgba(23,21,15,.5);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.ddock > span { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--logo-bg, #12110D); }
+.ddock > span img { width: 26px; height: 26px; }
+.ddock .term { color: #FDBA74; font: 600 15px var(--mono); }
+.ddock .sep { width: 1px; height: 38px; margin: 0 2px 4px; border-radius: 0; background: rgba(23,21,15,.15); }
+.ddock .app { position: relative; background: none; }
+.ddock .app img { width: 46px; height: 46px; border-radius: 12px; }
+.ddock .app b { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--wait); color: #fff;
+  font-size: 11.5px; display: grid; place-items: center; opacity: 0; transform: scale(.6); transition: opacity .2s ease, transform .24s cubic-bezier(.215,.61,.355,1); }
+.ddock .app b.on { opacity: 1; transform: scale(1); } .ddock .app b.on.bump { transform: scale(1.25); }
+.ddock .hop { animation: dhop .8s cubic-bezier(.215,.61,.355,1) 1; }
+@keyframes dhop { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-16px); } 55% { transform: translateY(0); } 72% { transform: translateY(-6px); } }
+@keyframes dfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+.desk.compact { height: auto; }
+.desk.compact .scene { position: relative; width: auto; height: auto; transform: none; display: flex; flex-direction: column; }
+.desk.compact .dwin:not(.front), .desk.compact .dkey, .desk.compact .dnote, .desk.compact .ddock, .desk.compact .dq-n, .desk.compact .dq-u, .desk.compact .dq-b { display: none; }
+.desk.compact .dwin.front { position: relative; inset: auto !important; width: auto !important; height: auto !important; font-size: 11.5px; --r: -1.2deg; }
+.desk.compact .tl { padding: 12px 14px 46px; min-height: 240px; box-sizing: border-box; }
+.desk.compact .tl div { white-space: pre-wrap; }
+.desk.compact .dq { position: relative; inset: auto; width: auto; margin: -36px 10px 0; }
+.desk.compact .dq-c { min-height: 0; }
+
+/* terminal lines in the sections below come in one after another once they scroll into view */
+.ln { opacity: 1; }
+.seen .ln { animation: lnIn .45s cubic-bezier(.165,.84,.44,1) both; animation-delay: calc(var(--i) * 120ms + 300ms); }
+@keyframes lnIn { from { opacity: 0; } }
 
 /* ── the problem: a row of waiting tabs ─────────────────── */
 /* ── the agents, floating ───────────────────────────────── */
@@ -528,10 +505,8 @@ footer p { margin: 0; max-width: 44em; }
   .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 50px; }
   h1 { font-size: clamp(40px, 10.2vw, 84px); }
   .hero-copy { padding-top: 16px; }
-  .panel { margin-inline: auto; }
 }
 
-@media (max-width: 480px) { .act .rec { display: none; } .panel { padding-inline: 12px; } .card { padding-inline: 13px; } }
 
 /* ── motion ─────────────────────────────────────────────── */
 .rise { opacity: 0; transform: translateY(18px); animation: rise .8s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--d, 0) * 90ms); }
@@ -590,7 +565,7 @@ footer p { margin: 0; max-width: 44em; }
     </a>
     <span class="tray" id="tray" title="Sessions waiting on you">
       <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><rect x="10" y="17" width="80" height="18" rx="9" opacity=".38"/><rect x="24" y="41" width="52" height="18" rx="9" opacity=".7"/><rect x="38" y="65" width="24" height="18" rx="9"/></svg>
-      <b id="trayN">4</b>
+      <b class="roll" aria-hidden="true"><span id="trayRoll"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i></span></b>
     </span>
     <span class="hot" aria-hidden="true">⌥⌘C</span>
     <span class="clock" id="clock" aria-hidden="true"></span>
@@ -633,18 +608,29 @@ footer p { margin: 0; max-width: 44em; }
 
     <div class="stage rise" style="--d:4">
       <div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="panel" id="panel" role="group" aria-label="Interactive demo of the Vassy queue">
-        <div class="p-head"><h3>Queue</h3><div class="seg" aria-hidden="true"><span class="on">Queue</span><span>All</span></div></div>
-        <div class="p-sub"><span id="pCount" aria-live="polite"></span><span>Urgent first</span></div>
-        <div class="p-prog" id="pProg" aria-hidden="true"></div>
-        <div class="p-slot" id="pSlot"></div>
-        <div class="p-foot"><span>Working right now: 2</span><span>⌥⌘C
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1" stroke-linecap="round"/></svg></span></div>
-        <div class="toast" id="toast" role="status"></div>
-      </div>
-      <div class="try" id="try" aria-hidden="true">
-        <span>try it, it&rsquo;s live</span>
-        <svg viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 40C22 36 31 24 30 5"/><path d="M21 14l9-10 7 12"/></svg>
+      <div class="desk" id="desk" role="img" aria-label="Animation: four agent sessions stop one after another, the Vassy queue opens from the menu bar, and each one is answered with ⌘1">
+        <div class="scene" aria-hidden="true">
+          <div class="dwin" id="wAtlas" style="left:44px;top:62px;width:500px;height:250px;z-index:2;--r:-2deg"><div class="tb"><i></i><i></i><i></i><span>codex · atlas-api</span><b></b></div><div class="tl"></div></div>
+          <div class="dwin" id="wLedger" style="left:164px;top:202px;width:500px;height:250px;z-index:3;--r:1.5deg"><div class="tb"><i></i><i></i><i></i><span>claude · ledger</span><b></b></div><div class="tl"></div></div>
+          <div class="dwin front" id="wStore" style="left:4px;top:386px;width:600px;height:300px;z-index:6"><div class="tb"><i></i><i></i><i></i><span>claude · storefront — ttys004</span><b></b></div><div class="tl"></div></div>
+          <div class="dq" id="dq">
+            <div class="dq-h"><strong>Queue</strong><span id="dqDone">0 of 4 done · Urgent first</span></div>
+            <div class="dq-p" id="dqProg"><i></i><i></i><i></i><i></i></div>
+            <div class="dq-v"><div class="dq-t" id="dqTrack"></div></div>
+            <p class="dq-n" id="dqNextH">UP NEXT · 3</p>
+            <div class="dq-u" id="dqNext"></div>
+          </div>
+          <div class="dkey" id="dKey">⌘1</div>
+          <div class="dnote"><svg viewBox="0 0 60 70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M52 4C40 10 30 30 14 58"/><path d="M8 46l6 13 12-7"/></svg><span id="dNote">one by one, they stop and wait for you.</span></div>
+          <div class="ddock">
+            <span class="term" id="dkTerm">&gt;_</span>
+            <span class="mk claude" id="dkClaude"><img src="logos/claude.svg" alt=""></span>
+            <span class="mk codex" id="dkCodex"><img src="logos/codex.svg" alt=""></span>
+            <span class="mk grok" id="dkGrok"><img src="logos/grok.svg" alt=""></span>
+            <span class="sep"></span>
+            <span class="app"><img src="icon-512.png" alt=""><b id="dkBadge">0</b></span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -725,9 +711,9 @@ footer p { margin: 0; max-width: 44em; }
         <div class="n">1</div>
         <h3>A hook notices the stop</h3>
         <p>Vassy registers a tiny hook with Claude Code, Codex and Grok Build. Whenever a session finishes a turn, asks for permission or puts a multiple-choice question to you, the hook writes one small file. Nothing polls, nothing scrapes your screen.</p>
-<pre><span class="dim"># ~/.claude/settings.json
-# ~/.codex/hooks.json
-# ~/.grok/hooks/vassy.json</span>
+<pre><span class="dim"># ~/.claude/settings.json</span>
+<span class="dim"># ~/.codex/hooks.json</span>
+<span class="dim"># ~/.grok/hooks/vassy.json</span>
 Stop · Notification
 UserPromptSubmit · SessionEnd
 PreToolUse <span class="dim">(AskUserQuestion)</span>
@@ -886,143 +872,144 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
 
 <script>
 (() => {
-  const ICON = {
-    q: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.4 9.3a2.7 2.7 0 115 1.4c-.7 1-2.3 1.3-2.3 2.9"/><circle cx="12.1" cy="16.9" r=".6" fill="currentColor"/></svg>',
-    bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A6 6 0 1115.5 14.5c-.7.6-1 1.3-1 2.2h-5c0-.9-.3-1.6-1-2.2zM10 20.5h4"/></svg>',
-    prod: '<svg class="prod" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6H8l4-5 4 5h-3v6z"/></svg>',
-    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
-  };
-  const COLORS = { Storefront: 'var(--c1)', 'Atlas API': 'var(--c2)', Ledger: 'var(--c3)' };
-  const DEMO = [
-    { project: 'Storefront', agent: 'Claude', wait: 'waiting 42 min', tty: 'ttys004',
-      title: 'Tax region migration is ready',
-      ctx: 'Adds the tax_region column and backfills 48k orders. It ran clean on staging; production is untouched.',
-      q: 'Run the migration on production now?',
-      rec: 'Run it. Staging passed and there is a rollback script.',
-      acts: [
-        { label: 'Run on production', prod: true, text: 'Yes, run the migration on production and report the row counts.' },
-        { label: 'Staging once more', text: 'Run it on staging one more time and show me the diff first.' } ] },
-    { project: 'Atlas API', agent: 'Codex', wait: 'waiting 27 min', tty: 'ttys007',
-      title: 'Flaky refresh-token test',
-      ctx: 'test_refresh_token fails one run in five. The cause is a clock race in the token expiry check.',
-      q: 'Fix the race, or mark the test as flaky and move on?',
-      rec: 'Fix it. It is a six-line change in the expiry check.',
-      acts: [
-        { label: 'Fix the race', text: 'Fix the race in the expiry check and run the test 50 times to confirm.' },
-        { label: 'Mark as flaky', text: 'Mark the test as flaky for now and open an issue with what you found.' } ] },
-    { project: 'Ledger', agent: 'Claude', wait: 'waiting 19 min', tty: 'ttys002', task: true, live: true,
-      title: 'Onboarding video for the store listing',
-      ctx: 'The new onboarding flow is live. The store listing still needs a screen recording of it.',
-      q: 'Your task: record the onboarding flow on a real device and drop the file in /assets.',
-      rec: 'Use the 6.9-inch profile so the sizes match the listing.',
-      acts: [ { label: 'Video recorded', text: 'The video is recorded and in /assets. Please continue with the listing.' } ] },
-    { project: 'Storefront', agent: 'Codex', wait: 'waiting 6 min', tty: 'ttys009',
-      title: 'Headline for the pricing page',
-      ctx: 'Two headline drafts for the pricing page are ready. Everything else on the page is done.',
-      q: 'Ship headline A or headline B?',
-      rec: 'A. It reads clearer and matches the homepage.',
-      acts: [
-        { label: 'Go with A', text: 'Go with headline A and open the pull request.' },
-        { label: 'Go with B', text: 'Go with headline B and open the pull request.' },
-        { label: 'Show both again', text: 'Show me both headlines again side by side.' } ] }
-  ];
-
   const $ = (id) => document.getElementById(id);
-  const slot = $('pSlot'), prog = $('pProg'), count = $('pCount'), tray = $('tray'), trayN = $('trayN'), toast = $('toast');
-  let queue = [], done = 0, busy = false, toastTimer;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const chip = (name) => { const c = el('span', 'chip', name); c.style.color = COLORS[name] || 'var(--p-sub)'; return c; };
+  // hero: a Mac desktop that plays the whole idea in one 16-second loop. Sessions stop one by one,
+  // the menu bar tray counts them, the queue opens, ⌘1 answers each one and they go back to work.
+  // All text is fixed demo copy written here; nothing comes from the page address or the network.
+  {
+    const LOOP = 16;
+    const S = { store: [3.4, 6.9], atlas: [1.0, 8.5], ledger: [2.2, 9.3], docs: [4.6, 10.1] }; // [stops, answered with ⌘1]
+    const PRESS = [6.9, 8.5, 9.3, 10.1];
+    const SPIN = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+    const CARDS = [
+      { pj: 'STOREFRONT', name: 'Storefront', pc: 'var(--c1)', agent: 'Claude', logo: 'claude', wait: '42 min', title: 'Tax region migration is ready', q: 'Run the migration on production now?', rec: 'Run it. Staging passed and there is a rollback script.', primary: 'Run on production', second: 'Staging once more' },
+      { pj: 'ATLAS API', name: 'Atlas API', pc: 'var(--c2)', agent: 'Codex', logo: 'codex', wait: '27 min', title: 'Flaky refresh-token test', q: 'Fix the race, or mark it flaky?', rec: 'Fix it. It is a six-line change in the expiry check.', primary: 'Fix the race', second: 'Mark it flaky' },
+      { pj: 'LEDGER', name: 'Ledger', pc: 'var(--c3)', agent: 'Claude', logo: 'claude', wait: '19 min', title: 'Onboarding video is cut', q: 'Upload now, or trim the intro first?', rec: 'Upload. The intro is six seconds.', primary: 'Upload now', second: 'Trim the intro' },
+      { pj: 'DOCS', name: 'Docs', pc: 'var(--wait)', agent: 'Grok', logo: 'grok', wait: '6 min', title: 'Headline for the pricing page', q: 'Which of the two headlines?', rec: 'The shorter one. It reads at a glance.', primary: 'Use the short one', second: 'Show both' }
+    ];
+    const BG = { claude: '#F5EEE4', codex: '#fff', grok: '#0B0B0B' };
+    const desk = $('desk'), track = $('dqTrack'), next = $('dqNext'), tray = $('tray'), roll = $('trayRoll');
+    const wins = { atlas: $('wAtlas'), ledger: $('wLedger'), store: $('wStore') };
+    const dock = { atlas: $('dkCodex'), ledger: $('dkClaude'), store: $('dkTerm'), docs: $('dkGrok') };
 
-  function header() {
-    const total = DEMO.length;
-    count.textContent = done + ' of ' + total + ' done · ' + queue.length + ' left';
-    [...prog.children].forEach((seg, i) => seg.classList.toggle('done', i < done));
-    trayN.textContent = queue.length;
-    tray.classList.toggle('clear', queue.length === 0);
-    tray.classList.add('bump'); setTimeout(() => tray.classList.remove('bump'), 260);
-  }
+    track.innerHTML = CARDS.map((c) => `<div class="dq-c">
+      <div class="dq-m"><span class="pj" style="color:${c.pc}">● ${c.pj}</span><span class="ag"><img src="logos/${c.logo}.svg" alt="" style="--logo-bg:${BG[c.logo]}">${c.agent}</span><time>waiting ${c.wait}</time></div>
+      <strong>${c.title}</strong>
+      <div class="dq-q"><b>${c.q}</b><span><em>Recommendation:</em> ${c.rec}</span></div>
+      <button class="dq-a" type="button" tabindex="-1">${c.primary}<small>· Recommended</small><span class="kb">⌘1</span></button>
+      <div class="dq-b">${c.second}<span class="kb">⌘2</span></div></div>`).join('') +
+      '<div class="dq-c"><div class="dq-e"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><strong>Queue empty</strong><span>Four answers, four agents back at work.</span></div></div>';
+    const buttons = [...track.querySelectorAll('.dq-a')];
 
-  function render() {
-    slot.textContent = '';
-    if (!queue.length) {
-      const e = el('div', 'empty');
-      const ok = el('div', 'ok'); ok.innerHTML = ICON.ok;
-      const again = el('button', null, 'Run the demo again'); again.type = 'button'; again.onclick = reset;
-      e.append(ok, el('h4', null, 'All clear'), el('p', null, 'Every session has what it needs.'), again);
-      slot.append(e); return;
+    const L = (t, c, k) => ({ t, c: c || '', k: !!k });
+    const typed = (s, t0, dur, T) => s.slice(0, Math.max(0, Math.min(s.length, Math.round((T - t0) / dur * s.length))));
+    const lines = (win, list) => {
+      const key = list.map((l) => l.c + '|' + l.t + (l.k ? '▌' : '')).join('\n');
+      const box = win.querySelector('.tl');
+      if (box.dataset.k === key) return;
+      box.dataset.k = key; box.textContent = '';
+      for (const l of list) {
+        const d = document.createElement('div'); if (l.c) d.className = l.c; d.textContent = l.t;
+        if (l.k) { const k = document.createElement('span'); k.className = 'k'; d.append(k); }
+        box.append(d);
+      }
+    };
+    const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+    let lastIdx = -1;
+
+    function frame(T) {
+      const spin = SPIN[Math.floor(T * 12) % SPIN.length];
+      const st = {};
+      for (const k in S) st[k] = T < S[k][0] ? 'work' : T < S[k][1] + .3 ? 'wait' : 'done';
+      const count = Object.values(st).filter((v) => v === 'wait').length;
+      const answered = PRESS.filter((p) => T >= p + .3).length;
+      const changes = Object.values(S).flatMap(([a, b]) => [a, b + .3]);
+      const bump = changes.some((c) => T >= c && T < c + .22);
+      const open = T >= 5.6 && T < 12.8, trayDown = T >= 5.3 && T < 5.6;
+      const idx = PRESS.filter((p) => T >= p + .7).length;
+      const pressing = PRESS.map((p) => T >= p && T < p + .32);
+
+      // the front terminal tells the whole story; the two behind it just stop and resume
+      const rows = Math.round(48112 * Math.min(1, T / 3.2)).toLocaleString('en-US');
+      let store = [L('… 412 lines above …', 'd')];
+      if (st.store === 'work') store.push(L('Backfill on staging: ' + rows + ' rows'), L(spin + ' running backfill', 'g'));
+      else {
+        store.push(L('The backfill ran clean on staging: 48,112 rows.'), L('Production untouched. Rollback: db/rollback_071.sql'), L(''), L('Do you want me to run the migration on production now?', 'o'));
+        if (st.store === 'wait') store.push(L('waiting for you · 42 min', 'd'), L('> ', '', true));
+        else {
+          const ans = 'Yes, run it on production and report the row counts.', shown = typed(ans, 7.2, 1.1, T);
+          store.push(L('> ' + shown, 'w', shown.length < ans.length));
+          if (T >= 11.2) store.push(L('✓ 48,112 rows migrated. Production is live.', 'g'));
+          else if (T >= 8.4) store.push(L(spin + ' Running migration 071 on production…', 'g'));
+        }
+      }
+      const small = (state, above, task, q, wait, answer, t0) => {
+        const out = [L('… ' + above + ' …', 'd')];
+        if (state === 'work') return out.concat([L(task), L(spin + ' working', 'g')]);
+        if (state === 'wait') return out.concat([L(q, 'o'), L('waiting · ' + wait, 'd')]);
+        const a = typed(answer, t0, .6, T);
+        return out.concat([L('> ' + a, 'w', a.length < answer.length), L(spin + ' working', 'g')]);
+      };
+      lines(wins.store, store);
+      lines(wins.atlas, small(st.atlas, '31 lines above', 'Running refresh.spec.ts × 50', 'Fix the race, or mark it flaky?', '27 min', 'Fix the race.', 8.8));
+      lines(wins.ledger, small(st.ledger, '208 lines above', 'Rendering onboarding video 2:41', 'Upload to the help center, or trim the intro?', '19 min', 'Upload it now.', 9.6));
+      for (const k in wins) wins[k].classList.toggle('wait', st[k] === 'wait');
+
+      // the menu bar tray: the digit rolls, bumps on every change and turns green once the queue is clear
+      roll.style.transform = `translateY(${-count * 18}px)`;
+      tray.classList.toggle('bump', bump);
+      tray.classList.toggle('down', open || trayDown);
+      tray.classList.toggle('clear', answered === 4 && !open);
+
+      // the queue panel
+      $('dq').classList.toggle('open', open);
+      text($('dqDone'), answered + ' of 4 done · Urgent first');
+      [...$('dqProg').children].forEach((i, n) => i.classList.toggle('on', n < answered));
+      track.style.transform = `translateX(${-idx * 100}%)`;
+      buttons.forEach((b, n) => b.classList.toggle('press', pressing[n]));
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        const up = CARDS.slice(idx + 1, idx + 4);
+        text($('dqNextH'), 'UP NEXT · ' + up.length);
+        $('dqNextH').hidden = !up.length;
+        next.innerHTML = up.map((c) => `<div><img src="logos/${c.logo}.svg" alt="" style="--logo-bg:${BG[c.logo]}"><b style="color:${c.pc}">${c.name}</b><span>${c.title}</span><time>${c.wait}</time></div>`).join('');
+      }
+      $('dKey').classList.toggle('on', pressing.some(Boolean));
+      text($('dNote'), T < 5.6 ? 'one by one, they stop and wait for you.' : T < 7.2 ? 'press ⌘1. Vassy types it for you.' : answered === 4 ? 'queue empty. back to work.' : 'the next one is already there.');
+
+      // the dock: an icon hops when its session stops, the Vassy badge counts
+      for (const k in dock) dock[k].classList.toggle('hop', T >= S[k][0] && T < S[k][0] + .8);
+      const badge = $('dkBadge');
+      text(badge, String(count)); badge.classList.toggle('on', count > 0); badge.classList.toggle('bump', bump);
     }
-    const s = queue[0];
-    const card = el('div', 'card in');
-    const top = el('div', 'c-top'); top.append(chip(s.project), el('span', 'tag agent', s.agent));
-    if (s.task) top.append(el('span', 'tag task', 'Your task'));
-    if (s.live) top.append(el('span', 'tag live', 'LIVE'));
-    top.append(el('span', 'c-wait', s.wait));
-    const box = el('div', 'c-box');
-    const r1 = el('div', 'c-row'); r1.innerHTML = ICON.q; r1.firstChild.style.color = s.task ? 'var(--task-ui)' : 'var(--wait)'; r1.append(el('div', 'c-q', s.q));
-    const r2 = el('div', 'c-row'); r2.innerHTML = ICON.bulb; r2.firstChild.style.color = 'var(--good)';
-    const rec = el('div', 'c-rec'); rec.append(el('b', null, 'Recommendation: '), document.createTextNode(s.rec)); r2.append(rec);
-    box.append(r1, r2);
-    const acts = el('div', 'acts');
-    const sends = el('p', 'sends');
-    const preview = (a) => { sends.textContent = ''; if (a) { const q = el('q', null, a.text); sends.append(el('b', null, 'Sends: '), q); } };
-    s.acts.forEach((a, i) => {
-      const b = el('button', 'act' + (i === 0 ? ' first' : '')); b.type = 'button';
-      if (a.prod) b.insertAdjacentHTML('beforeend', ICON.prod);
-      b.append(el('span', null, a.label));
-      if (i === 0) b.append(el('span', 'rec', 'Recommended'));
-      b.append(el('span', 'key', '⌘' + (i + 1)));
-      b.onmouseenter = b.onfocus = () => preview(a);
-      b.onmouseleave = b.onblur = () => preview(s.acts[0]);
-      b.onclick = () => answer(a);
-      acts.append(b);
-    });
-    preview(s.acts[0]);
-    const own = el('div', 'own'); own.append(el('span', null, 'Type or dictate your own answer …'));
-    const send = el('b', null, 'Send'); send.append(el('small', null, '⌘↵')); own.append(send);
-    const minor = el('div', 'minor');
-    [['Later', '⌘→', later], ['Open tab', '⌘O', openTab], ['Hide', '⌘D', hide]].forEach(([label, key, fn]) => {
-      const b = el('button', null, label); b.type = 'button'; b.append(el('small', null, key)); b.onclick = fn; minor.append(b);
-    });
-    card.append(top, el('div', 'c-title', s.title), el('p', 'c-ctx', s.ctx), box, acts, sends, own, minor);
-    slot.append(card);
-    if (queue.length > 1) {
-      slot.append(el('div', 'next-h', 'Up next · ' + (queue.length - 1)));
-      const list = el('div', 'next');
-      queue.slice(1).forEach((n, i) => {
-        const row = el('div', 'nrow'); row.style.animationDelay = (80 + i * 60) + 'ms';
-        row.append(el('i', null, String(i + 2)), chip(n.project), el('span', 'tag agent', n.agent), el('strong', null, n.title), el('time', null, n.wait.replace('waiting ', '')));
-        list.append(row);
-      });
-      slot.append(list);
+
+    // scale the 820 × 770 scene to its column, or switch to the compact stack on narrow screens
+    const fit = () => {
+      const w = desk.clientWidth;
+      desk.classList.toggle('compact', w < 560);
+      desk.style.setProperty('--s', Math.min(1, w / 820).toFixed(4));
+    };
+    fit(); new ResizeObserver(fit).observe(desk);
+
+    let start = performance.now(), timer = 0, now = 0;
+    const tick = () => { now = ((performance.now() - start) / 1000) % LOOP; frame(now); };
+    if (reduce) frame(6.2); // one still frame: four sessions waiting, the queue open
+    else {
+      // runs only while the hero is on screen
+      new IntersectionObserver(([e]) => {
+        clearInterval(timer);
+        if (e.isIntersecting) { tick(); timer = setInterval(tick, 50); }
+      }).observe(desk);
+      // clicking the highlighted answer skips ahead to its ⌘1 press
+      buttons.forEach((b, n) => b.addEventListener('click', () => { if (now < PRESS[n]) start -= (PRESS[n] - now) * 1000; tick(); }));
     }
   }
 
-  function say(html) {
-    toast.innerHTML = html; toast.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
-  }
-  function leave(cls, after) {
-    if (busy || !queue.length) return; busy = true; $('try').classList.add('gone');
-    const card = slot.querySelector('.card');
-    card.classList.remove('in'); card.classList.add(cls);
-    setTimeout(() => { after(); header(); render(); busy = false; }, 300);
-  }
-  function answer() { const s = queue[0]; leave('out-send', () => { queue.shift(); done++; }); say('<span>Sent to Terminal</span><code>' + s.tty + '</code>'); }
-  function later() { if (queue.length < 2) { say('<span>Nothing else is waiting</span>'); return; } leave('out-later', () => queue.push(queue.shift())); say('<span>Moved to the back of the queue</span>'); }
-  function hide() { leave('out-later', () => { queue.shift(); done++; }); say('<span>Hidden. The session keeps running.</span>'); }
-  function openTab() { if (!queue.length) return; $('try').classList.add('gone'); say('<span>Brings this tab to the front</span><code>' + queue[0].tty + '</code>'); }
-  function reset() { queue = DEMO.slice(); done = 0; prog.textContent = ''; DEMO.forEach(() => prog.append(el('i'))); header(); render(); }
-  reset();
-
-  // number keys answer while the demo is on screen
-  let panelSeen = false;
-  new IntersectionObserver(([e]) => { panelSeen = e.isIntersecting; }, { threshold: .5 }).observe($('panel'));
-  addEventListener('keydown', (e) => {
-    if (!panelSeen || e.metaKey || e.ctrlKey || e.altKey || !queue.length) return;
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-    const a = queue[0].acts[Number(e.key) - 1];
-    if (a) { e.preventDefault(); answer(a); }
+  // the terminals further down: split into lines so they come in one after another
+  document.querySelectorAll('.termbody, .step pre').forEach((box) => {
+    box.innerHTML = box.innerHTML.split('\n').map((l, i) => `<span class="ln" style="--i:${i}">${l}</span>`).join('\n');
   });
 
   // anonymous click counts (Vercel Web Analytics, no cookies): which button, and where on the page
@@ -1057,7 +1044,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   // and pauses when scrolled away. With reduced motion it keeps its controls and waits for a click.
   {
     const clip = $('demoClip');
-    if (clip && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (clip && !reduce) {
       clip.controls = false;
       new IntersectionObserver(([e]) => { if (e.isIntersecting) clip.play().catch(() => { clip.controls = true; }); else clip.pause(); },
         { rootMargin: '200px 0px' }).observe(clip);
