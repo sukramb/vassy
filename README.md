@@ -41,8 +41,6 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Keeps your terminal tidy: finished Claude Code sessions can be closed one by one or all at once
   (`/exit`, then the window closes; `claude --resume` brings a conversation back).
 - Opens from anywhere with `⌥⌘C`.
-- Experimental: shows [Grok Bot](https://docs.grok.com/grok-bot) bots with messages you have
-  not read (gear menu › Grok Bot). See below for how and what it can do.
 
 ## Requirements
 
@@ -119,19 +117,6 @@ questions: `./install.sh --agents claude,codex,grok`. To remove every hook entry
    iTerm2 or Ghostty, whichever runs it. macOS asks once per app for permission to control it.
    A session inside tmux gets its text through `tmux send-keys` into its own pane; Vassy then
    brings forward the tab that tmux is shown in. Only the default tmux server is used.
-
-## Grok Bot (experimental)
-
-Grok Bot's bots run on their own remote computers and the app has no public API, so this is
-read-only and opt-in. When switched on, Vassy reads the bot list that the Grok Bot app keeps
-on your Mac (`~/Library/Application Support/Grok Bot/sand-client-persistence`) and shows each
-bot with messages you have not read yet, as "1 new message"; the card goes away once you read
-them in Grok Bot. Message contents are not read. (The app also has a "waiting for you" state,
-but it keeps that in memory only, so unread messages are the signal Vassy can see.) "Open bot" and "Fill in" use the app's
-public `grokbot://` links: they open the bot and put your reply into its message field; you
-send it there. Vassy never sends anything to the bots or their servers, and reads no
-credentials. The list format is the app's own: an update of Grok Bot can stop this working
-until Vassy catches up, and then no bots are shown.
 
 ## Safety
 

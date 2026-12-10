@@ -132,11 +132,6 @@ struct RootView: View {
                 Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
                 Button("Check for updates…") { updates.check() }
                 Button("Agents…") { SetupWindow.show() }
-                if GrokBot.isInstalled || GrokBot.enabled {
-                    Toggle("Grok Bot (experimental)", isOn: Binding(get: { GrokBot.enabled },
-                                                                  set: { GrokBot.enabled = $0; store.refresh() }))
-                        .help("Shows Grok Bot bots that wait for you, read from the Grok Bot app's own cache. Unofficial: an app update can stop it working.")
-                }
                 Text("Vassy \(Updates.current)")
                 Divider()
                 Button("Quit") { NSApp.terminate(nil) }
@@ -330,7 +325,7 @@ struct CurrentCard: View {
             HStack(spacing: 8) {
                 ProjectChip(item: item)
                 if item.question != nil { QuestionBadge() }
-                else if item.summary != nil, item.bot == nil || item.bot?.awaiting == true { KindBadge(item: item) }
+                else if item.summary != nil { KindBadge(item: item) }
                 if item.summary?.live == true { LiveBadge() }
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 30)) { ctx in
@@ -502,8 +497,7 @@ struct CurrentCard: View {
                 }
                 .font(.system(size: 13.5))
                 HStack {
-                    Label(item.bot != nil ? "Filled into Grok Bot; you send it there" : "Ready for typing or your dictation app",
-                          systemImage: item.bot != nil ? "arrow.up.forward.app" : "mic")
+                    Label("Ready for typing or your dictation app", systemImage: "mic")
                         .font(.system(size: 11.5)).foregroundStyle(.secondary)
                     Spacer()
                     Button {
@@ -512,7 +506,7 @@ struct CurrentCard: View {
                         store.send(text, to: item)
                         draft = ""
                     } label: {
-                        HStack(spacing: 8) { Text(item.bot != nil ? "Fill in" : "Send"); Text("⌘↵").font(.system(size: 11)).opacity(0.75) }
+                        HStack(spacing: 8) { Text("Send"); Text("⌘↵").font(.system(size: 11)).opacity(0.75) }
                             .font(.system(size: 13, weight: .semibold)).padding(.horizontal, 12).frame(height: 32)
                     }
                     .buttonStyle(ActionStyle(kind: draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .muted : .send))
@@ -549,7 +543,7 @@ struct CurrentCard: View {
         HStack(spacing: 8) {
             Button { store.snooze(item) } label: { KeyLabel(title: "Later", key: "⌘→") }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
-            Button { store.open(item) } label: { KeyLabel(title: item.bot != nil ? "Open bot" : "Open tab", key: "⌘O") }
+            Button { store.open(item) } label: { KeyLabel(title: "Open tab", key: "⌘O") }
                 .keyboardShortcut("o", modifiers: .command)
             Button { store.dismiss(item) } label: { KeyLabel(title: "Hide", key: "⌘D") }
                 .keyboardShortcut("d", modifiers: .command)

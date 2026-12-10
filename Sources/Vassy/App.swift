@@ -78,22 +78,6 @@ enum Main {
                         && oldest == ["pinned", "old-info", "block", "block-prod", "quick-block", "later"]
                         && items[1].urgency.reasons == ["Blocks the agent", "Quick answer"]
                 }()),
-                ("grok bot cache names decode", GrokBot.base32("onqw4zbomnwgszlooqxhg3djmnss4yldmnxxk3tufztxe33lpr2xgzlsl54c44tpon2gk4ronrqxg5bnojxxg5dfoi") == "sand.client.slice.account.grok|user_x.roster.last-roster"
-                    && GrokBot.base32("not base32!") == nil),
-                ("grok bot waiting and unread rows", {
-                    let id = "3dae0000-1111-2222-3333-444455556666"
-                    let json = #"{"schemaVersion":4,"value":{"rows":[{"id":"\#(id)","name":"Ops","title":"Deploy check","awaitingUserResponse":{"reason":"needs_approval","since":1700000000000}},{"id":"c5e90000-1111-2222-3333-444455556666","name":"Idle","awaitingUserResponse":null},{"id":"77770000-1111-2222-3333-444455556666","name":"Chatty","unreadCount":2,"lastActivityAt":1700000001000,"awaitingUserResponse":null},{"id":"../x","name":"Bad","awaitingUserResponse":{"reason":"x"}}]}}"#
-                    let bots = GrokBot.parse(Data(json.utf8))
-                    return bots == [GrokBot.Bot(id: id, name: "Ops", title: "Deploy check", reason: "Needs approval", since: 1_700_000_000_000, awaiting: true),
-                                    GrokBot.Bot(id: "77770000-1111-2222-3333-444455556666", name: "Chatty", title: "", reason: "2 new messages",
-                                                since: 1_700_000_001_000, unread: 2)]
-                        && GrokBot.parse(Data(json.replacingOccurrences(of: "\"schemaVersion\":4", with: "\"schemaVersion\":5").utf8)).isEmpty
-                }()),
-                ("grok bot links", GrokBot.openURL("3dae0000-1111-2222-3333-444455556666")?.absoluteString
-                    == "grokbot://app/v1/agent?id=3dae0000-1111-2222-3333-444455556666"
-                    && GrokBot.promptURL("3dae0000-1111-2222-3333-444455556666", text: "Ja & los\nweiter")?.absoluteString
-                    == "grokbot://app/v1/prompt?id=3dae0000-1111-2222-3333-444455556666&text=Ja%20%26%20los%20weiter"
-                    && GrokBot.openURL("x&text=evil") == nil),
                 ("grok chat history", TranscriptReader.grokEntries([
                     ["type": "user", "content": [["type": "text", "text": "Fix the login bug"]]],
                     ["type": "user", "content": "continue", "synthetic_reason": "auto_continue"],
