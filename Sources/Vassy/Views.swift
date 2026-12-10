@@ -614,6 +614,7 @@ struct AskForm: View {
     let submit: ([String: String]) -> Void
     @State private var picked: [Int: [String]] = [:]
     @State private var other: [Int: String] = [:]
+    @State private var confirm: String?   // a risky choice that waits for its second click
     @FocusState private var focused: Int?
 
     private var quick: Bool { question.questions.count == 1 && question.questions[0].multiSelect != true }
@@ -664,8 +665,14 @@ struct AskForm: View {
     private func option(_ i: Int, _ q: PendingQuestion.Item, _ j: Int, _ o: PendingQuestion.Option) -> some View {
         let on = picked[i]?.contains(o.label) == true
         let multi = q.multiSelect == true
+        let risky = Summarizer.isRisky(o.label + " " + (o.description ?? ""))
+        let confirming = quick && confirm == o.label
         return Button {
-            if quick { submit([q.question: o.label]); return }
+            if quick {
+                // the same second click as for risky ready-made answers
+                if risky && !confirming { confirm = o.label; return }
+                submit([q.question: o.label]); return
+            }
             var list = picked[i] ?? []
             if multi { if on { list.removeAll { $0 == o.label } } else { list.append(o.label) } }
             else { list = on ? [] : [o.label]; other[i] = "" }
@@ -677,7 +684,11 @@ struct AskForm: View {
                         .font(.system(size: 13)).padding(.top, 1)
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(o.label).font(.system(size: 13.5, weight: .semibold))
+                    HStack(spacing: 7) {
+                        if quick && risky { Image(systemName: "arrow.up.circle.fill") }
+                        Text(confirming ? "Really send “\(o.label)”? Click again" : o.label)
+                    }
+                    .font(.system(size: 13.5, weight: .semibold))
                     if let d = o.description, !d.isEmpty {
                         Text(d).font(.system(size: 12)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
                     }
@@ -690,7 +701,7 @@ struct AskForm: View {
             .contentShape(Rectangle())
         }
         // Claude Code marks its own suggestion with "(Recommended)"; only that one stands out.
-        .buttonStyle(ActionStyle(kind: on || (quick && o.label.localizedCaseInsensitiveContains("(recommended)")) ? .primary : .secondary))
+        .buttonStyle(ActionStyle(kind: confirming ? .danger : (on || (quick && o.label.localizedCaseInsensitiveContains("(recommended)")) ? .primary : .secondary)))
         .commandDigit(quick && j < 9 ? j + 1 : nil)
     }
 

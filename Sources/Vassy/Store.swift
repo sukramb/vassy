@@ -43,7 +43,10 @@ final class Store: ObservableObject {
 
     /// Finished Claude Code sessions whose Terminal tab is still open and can be closed from here.
     var closable: [SessionItem] { items.filter(isClosable).sorted { $0.event.at > $1.event.at } }
-    func isClosable(_ item: SessionItem) -> Bool { item.phase == .done && item.event.agentKind == .claude && item.tty != nil }
+    /// Never one that shows an approval dialog: the Return after /exit could accept it.
+    func isClosable(_ item: SessionItem) -> Bool {
+        item.phase == .done && item.event.agentKind == .claude && item.tty != nil && !item.event.needsPermission
+    }
     @Published private(set) var closing: Set<String> = []
 
     private let fm = FileManager.default

@@ -45,7 +45,7 @@ enum Tmux {
     /// Opens a new tmux window in `folder` (checked by Terminal.shellFolder first), in the same
     /// tmux session, and starts the agent there. The window stays when the agent exits.
     static func startAgent(_ agent: Agent, in folder: String, nextTo pane: Pane) -> Result<Void, TerminalError> {
-        guard let out = run(["new-window", "-t", pane.session + ":", "-c", folder, "-P", "-F", "#{pane_id}"]),
+        guard let out = run(["new-window", "-t", pane.session + ":", "-c", literal(folder), "-P", "-F", "#{pane_id}"]),
               let id = out.split(separator: "\n").first.map(String.init),
               id.range(of: #"^%[0-9]{1,6}\z"#, options: .regularExpression) != nil else {
             return .failure(TerminalError(message: "tmux could not open a new window."))
@@ -55,6 +55,10 @@ enum Tmux {
         _ = showClient(of: pane.session)
         return .success(())
     }
+
+    /// tmux expands formats in some arguments, such as the start directory of a new window:
+    /// "#(cmd)" there would run cmd. Doubling every "#" makes tmux read the text literally.
+    static func literal(_ text: String) -> String { text.replacingOccurrences(of: "#", with: "##") }
 
     /// The tab of the terminal app that has this tmux session attached.
     private static func showClient(of session: String) -> Result<Void, TerminalError> {
