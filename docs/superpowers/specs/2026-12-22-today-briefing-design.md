@@ -1,6 +1,6 @@
 # Today: a morning briefing for your sessions and repositories
 
-Status: draft, waiting for approval. Nothing is built yet.
+Status: approved by the owner on 2026-12-22.
 
 ## Why
 
@@ -124,8 +124,9 @@ confirmation says so, because two agents in one checkout get in each other's way
 - The messages Vassy types are fixed. The only variable parts are the number, checked to be
   digits, and the language from the user's own config.
 - `gh` and `git` run without a shell, with fixed arguments and a timeout. Repository names must
-  match `owner/name`. Git runs with `core.fsmonitor` off and without optional locks, so reading a
-  repository's state neither starts a program it configures nor disturbs a running agent.
+  match `owner/name`. Git runs with file watcher and hooks off and without optional locks, so
+  reading a repository's state does not disturb a running agent. It only runs in folders where
+  the user already ran one.
 - Vassy stores no GitHub token and never reads the one `gh` has.
 
 ## Privacy
@@ -175,6 +176,3 @@ Start session.
   started from the app instead of a shell; the macOS prompt when `git` reads a folder in Documents.
 - The owner uses a build for a few working days before the release goes to everyone. Question to
   answer: were the three recommendations the right ones?
-
-Open pull request #38 removes the Grok Bot integration from the same files. It should be merged or
-closed before building starts.
