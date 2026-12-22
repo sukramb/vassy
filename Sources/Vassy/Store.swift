@@ -150,8 +150,6 @@ final class Store: ObservableObject {
                                     question: question))
         }
 
-        if GrokBot.enabled { next += botItems(now: now) }
-
         // A question from a session the panel does not list would wait unseen: hand it back to the terminal.
         let listed = Set(next.map(\.id))
         for (sid, q) in questions where !listed.contains(sid) { release(q) }
@@ -165,26 +163,6 @@ final class Store: ObservableObject {
         }
         items = next
         firstRun = false
-    }
-
-    /// Waiting Grok Bot bots as cards. Their text comes from the app's own list, so no summary is
-    /// made: the card shows the bot, its topic and why it waits, and answers go through the app.
-    private func botItems(now: Double) -> [SessionItem] {
-        GrokBot.waiting().compactMap { bot in
-            let sid = GrokBot.sessionId(bot.id)
-            let mark = marks[sid] ?? UserMark()
-            if let dis = mark.dismissedAt, dis > bot.since { return nil }
-            var sortKey = bot.since
-            if let s = mark.snoozedAt, s > bot.since { sortKey = s }
-            if let p = mark.pinnedAt, p > bot.since, p > (mark.snoozedAt ?? 0) { sortKey = -p }
-            let summary = Summary(project: "Grok Bot", title: bot.name, context: bot.title, state: "", kind: "decision",
-                                  question: bot.reason ?? "Waiting for you", recommendation: "", actions: [], basedOn: bot.since)
-            let ev = HookEvent(sessionId: sid, cwd: nil, transcriptPath: nil, event: "Stop", at: bot.since,
-                               waitingSince: bot.since, agent: "grokbot")
-            return SessionItem(id: sid, event: ev, registry: nil, summary: summary, tty: nil, phase: .waiting,
-                               summarizing: false, summaryFailed: false, sortKey: sortKey, contextTokens: nil,
-                               question: nil, bot: bot)
-        }
     }
 
     /// Questions whose hook is still waiting. Also tells the hooks that the app is running.
@@ -314,14 +292,6 @@ final class Store: ObservableObject {
     // MARK: - Actions
 
     func send(_ text: String, to item: SessionItem) {
-        if let bot = item.bot {
-            // Grok Bot only fills the reply in; sending it stays with the user, in the app.
-            guard let url = GrokBot.promptURL(bot.id, text: text), NSWorkspace.shared.open(url) else {
-                show("Could not open Grok Bot"); return
-            }
-            show("Reply filled in for \(bot.name). Press Return in Grok Bot to send it.")
-            return
-        }
         guard !item.event.needsPermission else { show("Answer the open dialog in the terminal."); return }
         switch Terminal.send(text, tty: item.tty, agent: item.event.agentKind, pid: item.registry?.pid ?? item.event.pid) {
         case .success:
@@ -461,10 +431,6 @@ final class Store: ObservableObject {
     }
 
     func open(_ item: SessionItem) {
-        if let bot = item.bot {
-            if let url = GrokBot.openURL(bot.id), NSWorkspace.shared.open(url) { return }
-            show("Could not open Grok Bot"); return
-        }
         if case .failure(let err) = Terminal.focus(tty: item.tty) { show(err.message) }
     }
 
