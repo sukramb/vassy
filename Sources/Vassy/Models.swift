@@ -219,9 +219,8 @@ struct SessionItem: Identifiable {
     var showAgent = false     // set when sessions of more than one agent are listed
     var contextTokens: Int?   // size of the session's context, Claude Code only
     var question: PendingQuestion?   // a multiple-choice question held for an answer from the panel
-    var bot: GrokBot.Bot?     // a waiting Grok Bot bot instead of a terminal session
 
-    var agentName: String { bot != nil ? "Grok Bot" : event.agentKind.name }
+    var agentName: String { event.agentKind.name }
 
     var project: Project { Projects.resolve(summary: summary?.project, cwd: event.cwd) }
     /// What the session needs, in one line, for the rows of the lists.
@@ -239,7 +238,6 @@ struct SessionItem: Identifiable {
     var urgency: (score: Int, reasons: [String]) {
         var blocks = summary?.blocks == true, quick = summary?.quick == true
         if question != nil || event.needsPermission { blocks = true; quick = true }
-        if bot?.awaiting == true { blocks = true }
         let stakes = summary?.actions.contains { $0.prod == true } == true || summary?.live == true
         var reasons: [String] = []
         if blocks { reasons.append("Blocks the agent") }
