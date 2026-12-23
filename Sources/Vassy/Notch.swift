@@ -349,7 +349,7 @@ private struct NotchStrip: View {
                     }
                 }
                 Spacer(minLength: 0)
-                NotchActions(notch: notch, item: item, compact: true).frame(width: 250)
+                NotchActions(notch: notch, item: item, compact: true).frame(width: 270)
             }
             .padding(.horizontal, 18).padding(.top, 8)
         }
@@ -370,11 +370,11 @@ private struct NotchActions: View {
                     Text("Sending …").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                 }
                 Text("“\(p.text)”").font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(3).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 Button("Undo") { notch.undo() }.buttonStyle(NotchButtonStyle(primary: false, wide: true))
             }
         } else {
-            let buttons = NotchLogic.buttons(for: item)
+            let buttons = compact ? NotchLogic.stripButtons(for: item) : NotchLogic.buttons(for: item)
             let first = buttons.first, rest = Array(buttons.dropFirst())
             VStack(spacing: 6) {
                 if let first { button(first, wide: true) }
@@ -397,8 +397,9 @@ private struct NotchActions: View {
                         if a.prod == true { Image(systemName: "arrow.up.circle.fill") }
                         Text(confirming ? "Really send? Click again" : a.label)
                     }
+                    // Whole, never cut: NotchLogic only offers replies short enough to fit.
                     Text("“\(a.text)”").font(.system(size: 10.5, weight: .regular, design: .monospaced)).opacity(0.75)
-                        .lineLimit(2).truncationMode(.middle)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

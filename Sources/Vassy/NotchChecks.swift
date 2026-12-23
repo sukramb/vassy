@@ -9,7 +9,7 @@ enum NotchChecks {
                      context: String = "", event: String = "Stop", summary: Bool = true, held: Bool = false) -> SessionItem {
         let at = Date().timeIntervalSince1970 * 1000
         let s = Summary(project: "Shop", title: "Title \(id)", context: context, state: state, kind: "decision", question: question,
-                        recommendation: rec, actions: actions, blocks: true)
+                        recommendation: rec, actions: actions, basedOn: at, blocks: true)
         let q = held ? PendingQuestion(sessionId: id, toolUseId: "t", questions: [.init(question: "Pick one", options: [.init(label: "A")])],
                                        at: at, pid: 1) : nil
         return SessionItem(id: id, event: HookEvent(sessionId: id, cwd: "/a", event: event, at: at, waitingSince: at),
@@ -42,6 +42,20 @@ enum NotchChecks {
             ("no ready-made answers while a newer turn is being summarized", {
                 var i = item("a", actions: [ship, wait]); i.summarizing = true
                 return NotchLogic.buttons(for: i) == [.openVassy, .later]
+            }()),
+            ("answers from a summary of an earlier turn are not offered", {
+                var i = item("a", actions: [ship]); i.event.at += 1   // e.g. its summary failed
+                return !i.hasCurrentSummary && NotchLogic.buttons(for: i) == [.openVassy, .later]
+            }()),
+            ("a reply too long to show whole is answered in the panel", {
+                let long = SessionAction(label: "Go", text: String(repeating: "word ", count: 20))
+                return NotchLogic.buttons(for: item("a", actions: [long, ship])) == [.send(ship, primary: true), .later]
+                    && NotchLogic.buttons(for: item("a", actions: [long])) == [.openVassy, .later]
+            }()),
+            ("the strip offers one answer; the focus view offers both", {
+                let i = item("a", actions: [ship, wait])
+                return NotchLogic.stripButtons(for: i) == [.send(ship, primary: true), .later]
+                    && NotchLogic.buttons(for: i).count == 3
             }()),
             ("no summary or no actions: open Vassy", NotchLogic.buttons(for: item("a", summary: false)) == [.openVassy]
                 && NotchLogic.buttons(for: item("a")) == [.openVassy, .later]),
@@ -96,7 +110,8 @@ enum NotchChecks {
                 var newer = a; newer.event.at += 1
                 var busy = a; busy.summarizing = true
                 let other = item("a", actions: [wait])
-                return NotchLogic.deliverable(p, to: a) && !NotchLogic.deliverable(p, to: newer)
+                var failed = a; failed.summary?.basedOn = a.event.at - 1
+                return NotchLogic.deliverable(p, to: a) && !NotchLogic.deliverable(p, to: newer) && !NotchLogic.deliverable(p, to: failed)
                     && !NotchLogic.deliverable(p, to: busy) && !NotchLogic.deliverable(p, to: nil)
                     && !NotchLogic.deliverable(p, to: other)
             }()),

@@ -177,9 +177,11 @@ ready-made answers as untrusted:
 - Nothing is typed unless the agent is the program in the foreground of that tab, so a
   reply can never land at a shell prompt.
 - While an agent shows a permission dialog, Vassy sends nothing and only opens the tab.
-- In the notch, the exact text is on the button too, and every answer waits three seconds and can
-  be undone. It is dropped if a newer turn arrives meanwhile, and no ready-made answers show while
-  a newer turn is being summarized. Held multiple-choice questions are answered in the panel only.
+- Ready-made answers are only offered for the turn they were written for: not while a newer turn
+  is being summarized, and not after summarizing it failed.
+- In the notch, the whole text is on the button too; replies longer than 64 characters and held
+  multiple-choice questions are answered in the panel. Every answer waits three seconds, can be
+  undone, and is dropped if a newer turn arrives meanwhile.
 - The messages Vassy writes itself (asking for a status, starting a session on a pull request or
   issue) are fixed texts. Only a number and your language are filled in, never a title or
   anything else read from GitHub.

@@ -10,6 +10,9 @@ enum NotchButton: Equatable {
 
 enum NotchLogic {
     static let maxTabs = 5
+    /// Longest reply the notch offers. It always shows the whole text on the button; anything
+    /// longer is answered in the panel, so no clause can hide in a cut-off line.
+    static let maxReply = 64
 
     /// The session the strip below the notch shows: the queue's order, so "Urgent first" applies.
     static func shown(queue: [SessionItem], page: Int) -> SessionItem? {
@@ -36,8 +39,8 @@ enum NotchLogic {
         if item.question != nil { return [.openVassy] }
         guard let summary = item.summary else { return [.openVassy] }
         // Ready-made answers belong to the question they were written for, as in the panel.
-        if item.summarizing { return [.openVassy, .later] }
-        let actions = summary.actions.prefix(2)
+        if item.summarizing || !item.hasCurrentSummary { return [.openVassy, .later] }
+        let actions = summary.actions.filter { $0.text.count <= maxReply }.prefix(2)
         if actions.isEmpty { return [.openVassy, .later] }
         return actions.enumerated().map { .send($1, primary: $0 == 0) } + [.later]
     }
@@ -45,8 +48,19 @@ enum NotchLogic {
     /// A delayed send still goes out only to the turn it was clicked for, while that turn's
     /// summary still offers the same text: a newer question never inherits an older approval.
     static func deliverable(_ p: NotchSend.Pending, to item: SessionItem?) -> Bool {
-        guard let item, item.id == p.item, item.event.at == p.turn, !item.summarizing else { return false }
+        guard let item, item.id == p.item, item.event.at == p.turn, !item.summarizing, item.hasCurrentSummary else { return false }
         return item.summary?.actions.contains { $0.text == p.text } == true
+    }
+
+    /// The strip below the notch is narrow: it offers the recommended answer only, with room to
+    /// show its whole text. Hovering opens the focus view with every answer.
+    static func stripButtons(for item: SessionItem) -> [NotchButton] {
+        var sentOne = false
+        return buttons(for: item).filter {
+            guard case .send = $0 else { return true }
+            defer { sentOne = true }
+            return !sentOne
+        }
     }
 
     static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {

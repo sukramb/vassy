@@ -422,6 +422,10 @@ struct CurrentCard: View {
                 if item.summarizing {
                     Label("Summarizing the new reply …", systemImage: "arrow.triangle.2.circlepath")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
+                } else if !item.hasCurrentSummary {
+                    // E.g. summarizing the newer turn failed: the answers were for an earlier one.
+                    Label("These answers were for an earlier reply. Retry the summary or open the terminal.", systemImage: "clock.arrow.circlepath")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
                 } else if !item.event.needsPermission {
                     actionButtons(s)
                 }

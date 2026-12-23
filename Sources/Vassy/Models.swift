@@ -245,6 +245,9 @@ struct SessionItem: Identifiable {
         if stakes { reasons.append("High stakes") }
         return ((blocks ? 4 : 0) + (quick ? 2 : 0) + (stakes ? 1 : 0), reasons)
     }
+    /// The summary, and so its ready-made answers, was made for the turn that waits now. Not so
+    /// while a newer turn is summarized or after summarizing it failed.
+    var hasCurrentSummary: Bool { summary?.basedOn != nil && summary?.basedOn == event.at }
     var waitingDate: Date { Date(timeIntervalSince1970: (question?.at ?? event.waitingSince ?? event.at) / 1000) }
 }
 
