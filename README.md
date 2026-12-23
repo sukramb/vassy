@@ -183,6 +183,10 @@ and issues of your recent repositories under your own login. Their titles and st
 failing checks, then join the list. Vassy never sees or stores a token. It reads your GitHub
 username to tell which pull requests and issues are yours, and keeps the last result in `~/.vassy`.
 
+To read the git state, Vassy runs `git status` in the folders your sessions run in. If one of them is
+on an external drive or in Documents, Desktop or Downloads, macOS asks once whether Vassy may open
+files there. Without that permission, Today simply shows no git state for those folders.
+
 The only requests the app makes itself are for updates: every few hours it reads
 `https://www.vassy.app/appcast.xml`, without cookies or any identifier. When a newer version
 exists it downloads it from this repository's GitHub releases, checks its signature and installs it while the panel

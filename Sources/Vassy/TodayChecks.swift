@@ -259,8 +259,12 @@ enum TodayChecks {
             }()),
             ("never more than twelve", list((1...6).map { session("w\($0)") } + (1...6).map { session("d\($0)", .done, root: "/\($0)", changed: 1) },
                 (1...6).map { pr($0) }, (1...6).map { issue($0) }).count == 12),
-            ("a pull request carries the project name of its sessions", list([session("runs", .running, root: "/a")], [pr(1)]).first?.project == "Shop"
-                && list([], [pr(1)]).first?.project == "shop"),
+            ("a pull request carries the project name of its sessions", {
+                // The session's project depends on the user's own ~/.vassy/projects.json, so the check takes it from there.
+                let s = session("runs", .running, root: "/a")
+                let expected = s.item.project.isOther ? "shop" : s.item.project.name
+                return list([s], [pr(1)]).first?.project == expected && list([], [pr(1)]).first?.project == "shop"
+            }()),
         ]
     }
 

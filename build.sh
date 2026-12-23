@@ -17,6 +17,8 @@ LOCAL_FEED=""
 APP="${VASSY_APP:-$HOME/Applications/Vassy.app}"
 IDENTITY="${VASSY_SIGN_IDENTITY:--}"
 VERSION="$(<"$HERE/VERSION")"
+# macOS shows this when Today first runs git in a session's folder on an external drive or in Documents, Desktop or Downloads.
+GIT_PURPOSE="Vassy reads the git state of the folders your agent sessions run in (branch, uncommitted and unpushed work) for the Today tab. It changes nothing there."
 [[ "$APP" == */Vassy.app ]] || { echo "Refusing to build into $APP: the path must end in /Vassy.app" >&2; exit 1; }
 [[ -n "${VASSY_APP:-}" ]] || pkill -x Vassy 2>/dev/null || true
 rm -rf "$APP"
@@ -46,6 +48,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>SUScheduledCheckInterval</key><integer>21600</integer>
 $LOCAL_FEED
   <key>NSAppleEventsUsageDescription</key><string>Vassy types your answers into the right tab of Terminal, iTerm2 or Ghostty and brings it to the front.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>$GIT_PURPOSE</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>$GIT_PURPOSE</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>$GIT_PURPOSE</string>
+  <key>NSDesktopFolderUsageDescription</key><string>$GIT_PURPOSE</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>$GIT_PURPOSE</string>
 </dict></plist>
 PLIST
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
