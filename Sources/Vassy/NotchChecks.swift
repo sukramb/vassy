@@ -1,0 +1,127 @@
+#if DEBUG
+import Foundation
+
+/// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
+enum NotchChecks {
+    static var all: [(String, Bool)] { strip + guards + mark + star }
+
+    static func item(_ id: String, actions: [SessionAction] = [], rec: String = "", question: String = "Ship it?", state: String = "",
+                     context: String = "", event: String = "Stop", summary: Bool = true, held: Bool = false) -> SessionItem {
+        let at = Date().timeIntervalSince1970 * 1000
+        let s = Summary(project: "Shop", title: "Title \(id)", context: context, state: state, kind: "decision", question: question,
+                        recommendation: rec, actions: actions, blocks: true)
+        let q = held ? PendingQuestion(sessionId: id, toolUseId: "t", questions: [.init(question: "Pick one", options: [.init(label: "A")])],
+                                       at: at, pid: 1) : nil
+        return SessionItem(id: id, event: HookEvent(sessionId: id, cwd: "/a", event: event, at: at, waitingSince: at),
+                           summary: summary ? s : nil, phase: .waiting, summarizing: false, summaryFailed: false, sortKey: at, question: q)
+    }
+
+    static let ship = SessionAction(label: "Ship", text: "Ship it.")
+    static let wait = SessionAction(label: "Wait", text: "Wait a week.")
+    static let deploy = SessionAction(label: "Deploy", text: "Deploy to production.", prod: true)
+
+    private static var strip: [(String, Bool)] {
+        [
+            ("the strip shows the first in the queue, and pages", {
+                let q = [item("a"), item("b"), item("c")]
+                return NotchLogic.shown(queue: q, page: 0)?.id == "a" && NotchLogic.shown(queue: q, page: 4)?.id == "b"
+                    && NotchLogic.shown(queue: [], page: 0) == nil
+            }()),
+            ("the strip says the recommendation, else the question, else the title",
+             NotchLogic.text(for: item("a", rec: "Merge it")) == "Merge it"
+                && NotchLogic.text(for: item("a", question: "Which one?")) == "Which one?"
+                && NotchLogic.text(for: item("a", question: "")) == "Title a"),
+            ("the state is the summary's state, else its context", NotchLogic.state(for: item("a", state: "Tests pass")) == "Tests pass"
+                && NotchLogic.state(for: item("a", context: "Shop checkout")) == "Shop checkout"
+                && NotchLogic.state(for: item("a", summary: false)) == nil),
+            ("two actions, the first primary, then Later", NotchLogic.buttons(for: item("a", actions: [ship, wait, deploy]))
+                == [.send(ship, primary: true), .send(wait, primary: false), .later]),
+            ("a permission dialog only opens the terminal", NotchLogic.buttons(for: item("a", actions: [ship], event: "PermissionRequest"))
+                == [.openTerminal]),
+            ("a held question is answered in the panel", NotchLogic.buttons(for: item("a", actions: [ship], held: true)) == [.openVassy]),
+            ("no summary or no actions: open Vassy", NotchLogic.buttons(for: item("a", summary: false)) == [.openVassy]
+                && NotchLogic.buttons(for: item("a")) == [.openVassy, .later]),
+            ("tabs: waiting first, then working, at most five", {
+                var run = item("r"); run.phase = .running
+                let tabs = NotchLogic.tabs(queue: (1...5).map { item("w\($0)") }, running: [run])
+                return tabs.count == 5 && tabs.first?.id == "w1"
+                    && NotchLogic.tabs(queue: [item("w")], running: [run]).map(\.id) == ["w", "r"]
+            }()),
+        ]
+    }
+
+    private static var guards: [(String, Bool)] {
+        let now = Date()
+        return [
+            ("a click waits three seconds before it sends", {
+                var g = NotchSend()
+                let started = g.tap(ship, item: "a", now: now)
+                return started && g.due(now: now.addingTimeInterval(2.9)) == nil
+                    && g.due(now: now.addingTimeInterval(3))?.text == "Ship it." && g.pending == nil
+            }()),
+            ("undo cancels the send", {
+                var g = NotchSend()
+                _ = g.tap(ship, item: "a", now: now)
+                g.undo()
+                return g.pending == nil && g.due(now: now.addingTimeInterval(10)) == nil
+            }()),
+            ("a production action needs a second click", {
+                var g = NotchSend()
+                let first = g.tap(deploy, item: "a", now: now)
+                let wasConfirming = g.confirming == deploy.text && g.pending == nil
+                let second = g.tap(deploy, item: "a", now: now)
+                return !first && wasConfirming && second && g.pending?.text == deploy.text && g.confirming == nil
+            }()),
+            ("another click ends the confirmation", {
+                var g = NotchSend()
+                _ = g.tap(deploy, item: "a", now: now)
+                _ = g.tap(ship, item: "a", now: now)
+                return g.confirming == nil && g.pending?.text == ship.text
+            }()),
+        ]
+    }
+
+    private static var mark: [(String, Bool)] {
+        let dots = (0..<PixelMark.rows).map { r in (0..<PixelMark.cols).filter { PixelMark.bar(col: $0, row: r) != nil }.count }
+        return [
+            ("the pixel mark's bars are 9, 5 and 3 dots", dots.filter { $0 > 0 } == [9, 5, 3]),
+            ("the pixel mark's bars are centred", (0..<PixelMark.rows).allSatisfy { r in
+                let cols = (0..<PixelMark.cols).filter { PixelMark.bar(col: $0, row: r) != nil }
+                return cols.isEmpty || cols.first! == PixelMark.cols - 1 - cols.last!
+            }),
+            ("the bottom bar is the answer", PixelMark.bar(col: 5, row: 5) == 2 && PixelMark.bar(col: 5, row: 1) == 0),
+        ]
+    }
+
+    private static var star: [(String, Bool)] {
+        let now = Date()
+        let day = 86_400.0
+        func state(_ answered: Int, _ change: (inout SupportState) -> Void = { _ in }) -> SupportState {
+            var s = SupportState(answered: answered, nudgeClosed: true)
+            change(&s)
+            return s
+        }
+        return [
+            ("the star is suggested after 30 answers", !Support.shouldSuggestStar(state(29), now: now, coffeeVisible: false)
+                && Support.shouldSuggestStar(state(30), now: now, coffeeVisible: false)),
+            ("never next to the coffee nudge", !Support.shouldSuggestStar(state(80), now: now, coffeeVisible: true)),
+            ("never once starred or done", !Support.shouldSuggestStar(state(80) { $0.starred = true }, now: now, coffeeVisible: false)
+                && !Support.shouldSuggestStar(state(80) { $0.starDone = true }, now: now, coffeeVisible: false)),
+            ("not now hides it for 30 days, the second time for good", {
+                var s = state(80)
+                Support.notNow(&s, now: now)
+                let hidden = !Support.shouldSuggestStar(s, now: now.addingTimeInterval(29 * day), coffeeVisible: false)
+                let back = Support.shouldSuggestStar(s, now: now.addingTimeInterval(30 * day), coffeeVisible: false)
+                Support.notNow(&s, now: now.addingTimeInterval(30 * day))
+                let gone = !Support.shouldSuggestStar(s, now: now.addingTimeInterval(400 * day), coffeeVisible: false)
+                return hidden && back && gone
+            }()),
+            ("an older support.json still loads", (try? JSONDecoder().decode(SupportState.self, from: Data(#"{"answered":3,"nudgeClosed":false}"#.utf8)))?.answered == 3),
+            ("the starred check runs at most once a day", Support.needsStarCheck(state(80), now: now)
+                && !Support.needsStarCheck(state(80) { $0.starCheckedAt = now.timeIntervalSince1970 - 3600 }, now: now)
+                && Support.needsStarCheck(state(80) { $0.starCheckedAt = now.timeIntervalSince1970 - day }, now: now)
+                && !Support.needsStarCheck(state(10), now: now)),
+        ]
+    }
+}
+#endif

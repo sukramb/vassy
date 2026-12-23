@@ -148,7 +148,7 @@ enum Main {
                     return ttys.allSatisfy { Terminal.agentInForeground(tty: $0, agent: .claude) }
                 }()),
             ]
-            let all = checks + TodayChecks.all
+            let all = checks + TodayChecks.all + NotchChecks.all
             for (name, ok) in all { print(ok ? "ok   " : "FAIL ", name) }
             exit(all.allSatisfy { $0.1 } ? 0 : 1)
         }

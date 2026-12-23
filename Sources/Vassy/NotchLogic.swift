@@ -1,0 +1,93 @@
+import Foundation
+
+/// What the notch shows and offers for a session. Kept apart from the window so the rules can be tested.
+enum NotchButton: Equatable {
+    case send(SessionAction, primary: Bool)
+    case later
+    case openTerminal
+    case openVassy
+}
+
+enum NotchLogic {
+    static let maxTabs = 5
+
+    /// The session the strip below the notch shows: the queue's order, so "Urgent first" applies.
+    static func shown(queue: [SessionItem], page: Int) -> SessionItem? {
+        queue.isEmpty ? nil : queue[max(page, 0) % queue.count]
+    }
+
+    /// One line for the strip: what to do, else what the agent asks, else what the session is.
+    static func text(for item: SessionItem) -> String {
+        if let r = item.summary?.recommendation, !r.isEmpty { return r }
+        if let a = item.ask, !a.isEmpty { return a }
+        return item.title
+    }
+
+    static func state(for item: SessionItem) -> String? {
+        guard let s = item.summary else { return nil }
+        if !s.state.isEmpty { return s.state }
+        return s.context.isEmpty ? nil : s.context
+    }
+
+    /// The panel's rules: nothing is typed into a permission dialog, held questions are answered
+    /// in the panel, and at most two actions fit.
+    static func buttons(for item: SessionItem) -> [NotchButton] {
+        if item.event.needsPermission { return [.openTerminal] }
+        if item.question != nil { return [.openVassy] }
+        guard let summary = item.summary else { return [.openVassy] }
+        let actions = summary.actions.prefix(2)
+        if actions.isEmpty { return [.openVassy, .later] }
+        return actions.enumerated().map { .send($1, primary: $0 == 0) } + [.later]
+    }
+
+    static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
+        Array((queue + running).prefix(maxTabs))
+    }
+}
+
+/// A click in the notch: a production action first asks for a second click, then every send waits
+/// a few seconds so it can be undone, as the notch shows less context than the panel.
+struct NotchSend {
+    struct Pending: Equatable {
+        var item: String
+        var text: String
+        var label: String
+        var due: Date
+    }
+    static let delay: TimeInterval = 3
+    private(set) var confirming: String?
+    private(set) var pending: Pending?
+
+    /// True when the send is now pending; false while a production action waits for its second click.
+    mutating func tap(_ action: SessionAction, item: String, now: Date) -> Bool {
+        if action.prod == true && confirming != action.text {
+            confirming = action.text
+            return false
+        }
+        confirming = nil
+        pending = Pending(item: item, text: action.text, label: action.label, due: now.addingTimeInterval(Self.delay))
+        return true
+    }
+
+    mutating func undo() { pending = nil }
+
+    /// The pending send once its time has come; it is handed out once.
+    mutating func due(now: Date) -> Pending? {
+        guard let p = pending, now >= p.due else { return nil }
+        pending = nil
+        return p
+    }
+}
+
+/// The brand mark (brand/logo/mark-on-ink.svg) as an LED dot matrix: three bars of 9, 5 and 3 dots.
+enum PixelMark {
+    static let cols = 11, rows = 7
+    static func bar(col: Int, row: Int) -> Int? {
+        switch row {
+        case 1 where (1...9).contains(col): return 0
+        case 3 where (3...7).contains(col): return 1
+        case 5 where (4...6).contains(col): return 2
+        default: return nil
+        }
+    }
+}

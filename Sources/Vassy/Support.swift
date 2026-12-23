@@ -48,10 +48,42 @@ final class Support: ObservableObject {
     }
 }
 
-/// ~/.vassy/support.json, shaped as {"answered": Int, "nudgeClosed": Bool}.
+extension Support {
+    static let starThreshold = 30
+    static let starPause: TimeInterval = 30 * 86_400
+
+    /// After real use, never next to the coffee nudge, never once starred, and not again soon after "Not now".
+    nonisolated static func shouldSuggestStar(_ s: SupportState, now: Date, coffeeVisible: Bool) -> Bool {
+        guard !coffeeVisible, s.answered >= starThreshold, s.starDone != true, s.starred != true else { return false }
+        guard let later = s.starLaterAt else { return true }
+        return now.timeIntervalSince1970 - later >= starPause
+    }
+
+    /// The first "Not now" pauses the suggestion, the second ends it.
+    nonisolated static func notNow(_ s: inout SupportState, now: Date) {
+        s.starLaterCount = (s.starLaterCount ?? 0) + 1
+        s.starLaterAt = now.timeIntervalSince1970
+        if s.starLaterCount! >= 2 { s.starDone = true }
+    }
+
+    /// gh is asked whether the user starred Vassy only when the card could show, at most once a day.
+    nonisolated static func needsStarCheck(_ s: SupportState, now: Date) -> Bool {
+        guard s.answered >= starThreshold, s.starDone != true, s.starred != true else { return false }
+        guard let at = s.starCheckedAt else { return true }
+        return now.timeIntervalSince1970 - at >= 86_400
+    }
+}
+
+/// ~/.vassy/support.json, shaped as {"answered": Int, "nudgeClosed": Bool} plus the star fields,
+/// which older files do not have.
 struct SupportState: Codable {
     var answered: Int
     var nudgeClosed: Bool
+    var starLaterAt: Double?       // s since 1970, the last "Not now"
+    var starLaterCount: Int?
+    var starDone: Bool?            // starred from the card, or asked to stop
+    var starred: Bool?             // what gh said the last time it was asked
+    var starCheckedAt: Double?     // s since 1970
 
     private static var file: URL { Paths.base.appendingPathComponent("support.json") }
 
