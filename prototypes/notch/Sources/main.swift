@@ -133,7 +133,7 @@ final class Model: ObservableObject {
 
     func size(open: Bool) -> CGSize {
         var s = rawSize(open: open)
-        if !open && variant != 5 && s.width > notchW + 20 { s.width += 2 * (pixel ? 34 : 26) }
+        if !open && variant != 5 && s.width > notchW + 20 && s.height <= notchH + 1 { s.width += 2 * (pixel ? 34 : 26) }
         return s
     }
 
@@ -154,6 +154,7 @@ final class Model: ObservableObject {
             if !working.isEmpty { return CGSize(width: w + 2 * 36 + 14, height: h) }
             return CGSize(width: w + 14, height: h)
         case 2, 3:
+            if variant == 3 && !open && current != nil { return CGSize(width: 660, height: h + 96) }
             if open { return variant == 2 ? CGSize(width: 720, height: h + 168) : CGSize(width: 800, height: h + 300) }
             if sessions.isEmpty { return CGSize(width: w + 14, height: h) }
             let dots = CGFloat(min(sessions.count, 6)) * 13 + 20
@@ -506,7 +507,7 @@ struct Notch: View {
         case 0: ListDetail(m: m)
         case 1: CardDetail(m: m)
         case 2: ShelfDetail(m: m)
-        case 3: ShelfPlus(m: m)
+        case 3: if m.open { ShelfPlus(m: m) } else { WaitStrip(m: m) }
         case 4: FocusDetail(m: m)
         case 5: LineDetail(m: m)
         default: PathDetail(m: m)
@@ -738,6 +739,71 @@ struct ShelfPlus: View {
     }
 }
 
+// D, closed: the waiting session's recommendation with its buttons, no click needed to get there
+struct WaitStrip: View {
+    @ObservedObject var m: Model
+    @State private var sent: String?
+    var body: some View {
+        if let s = m.current {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        Text(s.project.uppercased()).font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(Color.amber)
+                        Text("wartet seit \(ago(s.since))").font(.system(size: 10.5, weight: .medium)).foregroundStyle(.white.opacity(0.45))
+                        if m.waiting.count > 1 {
+                            Button { m.page += 1 } label: {
+                                HStack(spacing: 3) { Text("\(m.page % m.waiting.count + 1)/\(m.waiting.count)").monospacedDigit(); Image(systemName: "chevron.right") }
+                                    .font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.6))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    HStack(alignment: .top, spacing: 7) {
+                        Image(systemName: "sparkle").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.amber).padding(.top, 3)
+                        Text(s.recommendation.isEmpty ? (s.question.isEmpty ? s.title : s.question) : s.recommendation)
+                            .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .id(s.id).transition(.opacity)
+                Spacer(minLength: 0)
+                if let a = sent {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.fine)
+                            Text("„\(a)“ gesendet").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                        }
+                        Button("Rückgängig") { sent = nil; print("PROTOTYPE would cancel", a) }
+                            .buttonStyle(.plain).font(.system(size: 11.5, weight: .bold)).foregroundStyle(Color.amber)
+                    }.frame(width: 210)
+                } else {
+                    VStack(spacing: 6) {
+                        if let a = s.actions.first {
+                            ActionButton(text: a, primary: true, wide: true) { send(s, a) }
+                        } else {
+                            ActionButton(text: "Öffnen", primary: true, wide: true, action: openVassy)
+                        }
+                        HStack(spacing: 6) {
+                            if s.actions.count > 1 { ActionButton(text: s.actions[1], primary: false, wide: true) { send(s, s.actions[1]) } }
+                            ActionButton(text: "Später", primary: false, wide: true) { print("PROTOTYPE would snooze", s.id); m.page += 1 }
+                        }
+                    }.frame(width: 210)
+                }
+            }
+            .padding(.horizontal, 18).padding(.top, 8)
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: m.page)
+            .animation(.spring(response: 0.3, dampingFraction: 0.85), value: sent)
+        }
+    }
+
+    // a short undo window before the answer really goes to the agent
+    func send(_ s: Sess, _ a: String) {
+        sent = a
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+            guard sent == a else { return }
+            act(s, a); sent = nil; m.page += 1
+        }
+    }
+}
+
 // MARK: - E "Fokus": one decision at a time, tabs on top
 
 struct FocusDetail: View {
@@ -962,11 +1028,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSRect(x: screen.frame.midX - s.width / 2, y: screen.frame.maxY - s.height, width: s.width, height: s.height)
     }
 
+    func band() -> NSRect {
+        let r = rect(model.size(open: false))
+        return NSRect(x: r.minX, y: r.maxY - model.notchH, width: r.width, height: model.notchH)
+    }
+
     func track() {
         let p = NSEvent.mouseLocation
         let notch = rect(CGSize(width: model.notchW + 20, height: model.notchH))
         let inside = model.hover ? rect(model.size(open: true)).insetBy(dx: -10, dy: -10).contains(p)
-                                 : rect(model.size(open: false)).contains(p) || notch.contains(p)
+                                 : band().contains(p) || notch.contains(p)
         if inside {
             outsideSince = nil
             if !model.hover { model.hover = true }
