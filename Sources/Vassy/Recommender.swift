@@ -1,6 +1,6 @@
 import Foundation
 
-/// One of the up to three things the Today tab puts first.
+/// One of the few things the Today tab puts first.
 struct Recommendation: Codable, Equatable, Identifiable {
     var candidate: Candidate
     var reason: String
@@ -10,7 +10,10 @@ struct Recommendation: Codable, Equatable, Identifiable {
 /// Lets the summarizer CLI choose from the shortlist and say why. It answers with ids only:
 /// titles, links and buttons always come from the facts Vassy collected itself.
 enum Recommender {
-    static let most = 3
+    /// Three by default, so the day starts with a decision and not with another list. The gear menu
+    /// offers more for those who look after many repositories.
+    static let most = 3, choices = [3, 5, 8]
+    static func allowed(_ n: Int) -> Int { choices.contains(n) ? n : most }
 
     static let systemPrompt = """
     You help a developer decide what to do next this morning. You get a list of candidates and pick from it. \
@@ -20,7 +23,7 @@ enum Recommender {
 
     /// Titles can come from strangers' issues, so the list sits in a block whose delimiter is
     /// new for every call, like the transcript in `Summarizer.prompt`.
-    static func prompt(_ candidates: [Candidate], language: String) -> String {
+    static func prompt(_ candidates: [Candidate], most: Int = most, language: String) -> String {
         let fence = "today-data-" + UUID().uuidString.prefix(12).lowercased()
         let list = candidates.map { Terminal.clean("\($0.id) | \($0.kind.rawValue) | \($0.project) | \($0.title) | \($0.facts)") }.joined(separator: "\n")
         return """
@@ -47,7 +50,7 @@ enum Recommender {
         var picks: [Pick]
     }
 
-    static func parse(_ reply: String, from candidates: [Candidate]) -> [Recommendation] {
+    static func parse(_ reply: String, from candidates: [Candidate], most: Int = most) -> [Recommendation] {
         guard let start = reply.firstIndex(of: "{"), let end = reply.lastIndex(of: "}"), start < end,
               let r = try? JSONDecoder().decode(Reply.self, from: Data(reply[start...end].utf8)) else { return [] }
         var seen: Set<String> = []
@@ -60,15 +63,15 @@ enum Recommender {
     }
 
     /// Without a model: the top of the list, with the reasons of the rules.
-    static func fallback(_ candidates: [Candidate]) -> [Recommendation] {
+    static func fallback(_ candidates: [Candidate], most: Int = most) -> [Recommendation] {
         candidates.prefix(most).map { Recommendation(candidate: $0, reason: $0.reason) }
     }
 
     /// Blocking; call off the main thread. One model call, none when there is nothing to pick from.
-    static func pick(_ candidates: [Candidate]) -> [Recommendation] {
+    static func pick(_ candidates: [Candidate], most: Int = most) -> [Recommendation] {
         guard !candidates.isEmpty else { return [] }
-        let reply = Summarizer.ask(prompt(candidates, language: Summarizer.language), system: systemPrompt)
-        let picks = reply.map { parse($0, from: candidates) } ?? []
-        return picks.isEmpty ? fallback(candidates) : picks
+        let reply = Summarizer.ask(prompt(candidates, most: most, language: Summarizer.language), system: systemPrompt)
+        let picks = reply.map { parse($0, from: candidates, most: most) } ?? []
+        return picks.isEmpty ? fallback(candidates, most: most) : picks
     }
 }

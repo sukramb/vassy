@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The morning briefing: up to three things to do next, and behind them, collapsed, every
+/// The morning briefing: a few things to do next, and behind them, collapsed, every
 /// recent session, pull request and issue they were picked from.
 struct TodayView: View {
     @ObservedObject var store: Store
@@ -40,7 +40,7 @@ struct TodayView: View {
     // MARK: Recommendations
 
     @ViewBuilder private func recommendations(_ b: Briefing, _ sessions: [WorkSession]) -> some View {
-        if b.picks.isEmpty {
+        if today.picks.isEmpty {
             HStack(spacing: 10) {
                 Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.good)
                     .frame(width: 28, height: 28).background(Color.good.opacity(0.14), in: Circle())
@@ -49,7 +49,7 @@ struct TodayView: View {
             .padding(.vertical, 6)
         } else {
             VStack(spacing: 8) {
-                ForEach(Array(b.picks.enumerated()), id: \.element.id) { i, pick in
+                ForEach(Array(today.picks.enumerated()), id: \.element.id) { i, pick in
                     card(i + 1, pick, b, sessions)
                 }
             }

@@ -219,6 +219,7 @@ enum Main {
                 let layout = PanelLayout()
                 layout.tab = args.contains("all") ? .all : args.contains("today") ? .today : .queue
                 layout.expandsLists = args.contains("open")
+                layout.isSnapshot = true
                 layout.maxHeight = 1000
                 var win: NSWindow?
                 layout.onHeight = { h in win?.setContentSize(NSSize(width: PanelLayout.width, height: h)) }

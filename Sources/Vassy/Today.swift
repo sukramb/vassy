@@ -19,6 +19,17 @@ final class Today: ObservableObject {
             if githubEnabled { collect() } else if let b = briefing { briefing = TodayRules.withoutGitHub(b); saveBriefing() }
         }
     }
+    /// How many recommendations at most.
+    @Published var most = Recommender.allowed(UserDefaults.standard.integer(forKey: "recommendations")) {
+        didSet {
+            UserDefaults.standard.set(most, forKey: "recommendations")
+            // Fewer is only a shorter list; for more, the model has to pick again.
+            if most > oldValue { collect() }
+        }
+    }
+    /// Today's recommendations, as many as the user wants to see.
+    var picks: [Recommendation] { Array((briefing?.picks ?? []).prefix(most)) }
+
     @Published var notifies = UserDefaults.standard.object(forKey: "todayNotification") as? Bool ?? true {
         didSet { UserDefaults.standard.set(notifies, forKey: "todayNotification") }
     }
@@ -93,7 +104,7 @@ final class Today: ObservableObject {
         guard !isCollecting else { return }
         isCollecting = true
         let now = Date(), day = TodayRules.day(now)
-        let last = briefing, list = sessions, known = repos, gitHub = githubEnabled
+        let last = briefing, list = sessions, known = repos, gitHub = githubEnabled, most = most
         let isRetry = !byUser && last?.day == day
         if last?.day != day { retries = 0 }
         triedAt = now
@@ -107,12 +118,12 @@ final class Today: ObservableObject {
             let result = isWanted() ? loaded : nil
             // Still offline: what is there stays, and the model is not asked a second time.
             let made = isRetry && result?.problem == .unreachable ? nil
-                : TodayRules.brief(last: last, day: day, now: now, sessions: work, github: result, pick: Recommender.pick)
-            await self?.finish(made, git: git, hadGitHub: result != nil, byUser: byUser)
+                : TodayRules.brief(last: last, day: day, now: now, sessions: work, github: result) { Recommender.pick($0, most: most) }
+            await self?.finish(made, git: git, hadGitHub: result != nil, most: most, byUser: byUser)
         }
     }
 
-    private func finish(_ made: Briefing?, git: [String: GitState], hadGitHub: Bool, byUser: Bool) {
+    private func finish(_ made: Briefing?, git: [String: GitState], hadGitHub: Bool, most: Int, byUser: Bool) {
         isCollecting = false
         self.git = git
         checked.formUnion(sessions.compactMap(\.item.folder))
@@ -123,7 +134,7 @@ final class Today: ObservableObject {
         } else {
             retries += 1
         }
-        if githubEnabled, !hadGitHub { collect(); return }   // switched on meanwhile
+        if githubEnabled && !hadGitHub || self.most > most { collect(); return }   // switched on, or more wanted, meanwhile
         announce(silently: byUser)
     }
 
@@ -186,10 +197,10 @@ final class Today: ObservableObject {
     private func announce(silently: Bool) {
         guard let b = briefing, !TodayRules.isWorthWaiting(b, githubEnabled: githubEnabled, retries: retries), UserDefaults.standard.string(forKey: "todayNotifiedAt") != b.day else { return }
         UserDefaults.standard.set(b.day, forKey: "todayNotifiedAt")
-        guard !silently, notifies, !b.picks.isEmpty, UserDefaults.standard.string(forKey: "todayLookedAt") != b.day else { return }
+        guard !silently, notifies, !picks.isEmpty, UserDefaults.standard.string(forKey: "todayLookedAt") != b.day else { return }
         let c = UNMutableNotificationContent()
         c.title = "Your day is ready"
-        c.body = b.picks.map { "\($0.candidate.project) · \($0.candidate.title)" }.joined(separator: "\n")
+        c.body = TodayRules.notificationText(picks)
         c.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Today.notificationId, content: c, trigger: nil))
     }

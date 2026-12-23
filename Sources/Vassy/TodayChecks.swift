@@ -286,6 +286,16 @@ enum TodayChecks {
             }()),
             ("no picks from other text", Recommender.parse("no json", from: some).isEmpty && Recommender.parse("} {", from: some).isEmpty),
             ("the rules pick the first three", Recommender.fallback(some).map(\.id) == ["c1", "c2", "c3"] && Recommender.fallback(some)[0].reason == "Rule 1"),
+            ("the user can ask for more than three", Recommender.fallback(some, most: 5).count == 5
+                && Recommender.parse(reply([("c5", "a"), ("c4", "b"), ("c3", "c"), ("c2", "d")]), from: some, most: 5).count == 4
+                && Recommender.prompt(some, most: 5, language: "German").contains("Pick up to 5 candidates")
+                && Recommender.prompt(some, language: "German").contains("Pick up to 3 candidates")),
+            ("only offered numbers count", Recommender.allowed(5) == 5 && Recommender.allowed(0) == 3 && Recommender.allowed(500) == 3),
+            ("the notification stays short", {
+                let five = Recommender.fallback(some, most: 5)
+                return TodayRules.notificationText(Array(five.prefix(3))).components(separatedBy: "\n").count == 3
+                    && TodayRules.notificationText(five).hasSuffix("\nand 2 more")
+            }()),
             ("nothing to do, nothing to ask", Recommender.pick([]).isEmpty),
             ("candidates stay inside a fence that is new each time", {
                 let fence = { (p: String) in p.range(of: "<today-data-[a-z0-9-]+>", options: .regularExpression).map { String(p[$0]) } }

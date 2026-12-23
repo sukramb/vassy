@@ -86,6 +86,11 @@ enum TodayRules {
         return b
     }
 
+    static func notificationText(_ picks: [Recommendation]) -> String {
+        let lines = picks.prefix(3).map { "\($0.candidate.project) · \($0.candidate.title)" }
+        return (lines + (picks.count > 3 ? ["and \(picks.count - 3) more"] : [])).joined(separator: "\n")
+    }
+
     static func withoutGitHub(_ b: Briefing) -> Briefing {
         var b = b
         b.picks.removeAll { if case .session = $0.candidate.target { false } else { true } }

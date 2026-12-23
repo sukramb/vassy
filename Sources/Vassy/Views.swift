@@ -20,7 +20,9 @@ final class PanelLayout: ObservableObject {
     static let width: CGFloat = 520
     @Published var maxHeight: CGFloat = 780
     @Published var tab: Tab = .queue
-    var expandsLists = false   // snapshots show the Today tab with its lists open
+    // For --snapshot: the Today tab with its lists open, and a plain background, because glass
+    // is not drawn into an image and takes the colours of text and icons with it.
+    var expandsLists = false, isSnapshot = false
     var onHeight: (CGFloat) -> Void = { _ in }
 }
 
@@ -87,7 +89,7 @@ struct RootView: View {
         .frame(width: PanelLayout.width, height: totalHeight, alignment: .top)
         .onChange(of: totalHeight, initial: true) { layout.onHeight(totalHeight) }
         .overlay(alignment: .bottom) { toast }
-        .modifier(GlassBackground())
+        .modifier(GlassBackground(isPlain: layout.isSnapshot))
         .animation(.snappy(duration: 0.25), value: store.queue.first?.id)
         .animation(.easeOut(duration: 0.2), value: store.toast)
         .animation(.easeOut(duration: 0.2), value: support.nudgeVisible)
@@ -147,6 +149,10 @@ struct RootView: View {
                 Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
                 Toggle("GitHub", isOn: $today.githubEnabled)
                 Toggle("Morning notification", isOn: $today.notifies)
+                Picker("Recommendations", selection: $today.most) {
+                    ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
+                }
+                .pickerStyle(.menu)
                 Button("Check for updates…") { updates.check() }
                 Button("Agents…") { SetupWindow.show() }
                 Text("Vassy \(Updates.current)")
@@ -177,8 +183,11 @@ struct RootView: View {
 }
 
 struct GlassBackground: ViewModifier {
+    var isPlain = false
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
+        if isPlain {
+            content.background(Color(nsColor: .windowBackgroundColor))
+        } else if #available(macOS 26.0, *) {
             content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         } else {
             content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))

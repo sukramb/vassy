@@ -40,7 +40,7 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
 - Keeps your terminal tidy: finished Claude Code sessions can be closed one by one or all at once
   (`/exit`, then the window closes; `claude --resume` brings a conversation back).
-- Starts your day with **Today**: up to three things to do next, each with a reason. It looks at
+- Starts your day with **Today**: up to three things to do next, each with a reason (or up to 5 or 8, if you like). It looks at
   your sessions, at work that was never committed or pushed and, if you switch GitHub on, at open
   pull requests and issues. See [Today](#today).
 - Asks a session where it stands: what is done, what is missing, what comes next.
@@ -58,7 +58,7 @@ as soon as your Mac is awake (offline, Vassy keeps trying to reach GitHub), and 
 | Your drafts, issues assigned to you, and other issues updated in the last two weeks | `gh`, only with GitHub switched on |
 
 Fixed rules rank up to 12 candidates ([`Shortlist.swift`](Sources/Vassy/Shortlist.swift)). The
-summarizer CLI picks up to three of them and writes the reason. It can only name candidates from
+summarizer CLI picks up to three of them (5 or 8 under gear menu › Recommendations) and writes the reason. It can only name candidates from
 that list, and without an answer from it the rules decide alone.
 
 From there you open the session or the page, ask a session for its status, resume a Claude Code
