@@ -3,15 +3,20 @@ import Foundation
 /// What the notch shows and offers for a session. Kept apart from the window so the rules can be tested.
 enum NotchButton: Equatable {
     case send(SessionAction, primary: Bool)
+    case choose(PendingQuestion.Option)   // an option of Claude Code's own held question
     case later
     case openTerminal
-    case openVassy
+    case answerInTerminal
+    case hide
+    case retry
+    case more          // the strip: opens the notch on this session
+    case openWindow    // a question with several parts needs the Vassy window's form
 }
 
 enum NotchLogic {
     static let maxTabs = 5
-    /// Longest reply the notch offers. It always shows the whole text on the button; anything
-    /// longer is answered in the panel, so no clause can hide in a cut-off line.
+    /// Longest reply the strip offers. It always shows the whole text on the button; anything
+    /// longer is offered only in the open notch, so no clause can hide in a cut-off line.
     static let maxReply = 64
 
     /// The session the strip below the notch shows: the queue's order, so "Urgent first" applies.
@@ -32,18 +37,40 @@ enum NotchLogic {
         return s.context.isEmpty ? nil : s.context
     }
 
-    /// The panel's rules: nothing is typed into a permission dialog, held questions are answered
-    /// in the panel, and at most two actions fit.
+    /// The open notch offers what the classic card offers, minus typing: every ready-made answer
+    /// (whole text on the button), the options of a held question, Retry for a failed or outdated
+    /// summary, then Later, Open tab and Hide. Nothing is typed into a permission dialog.
     static func buttons(for item: SessionItem) -> [NotchButton] {
-        if item.event.needsPermission { return [.openTerminal] }
-        if item.question != nil { return [.openVassy] }
-        guard let summary = item.summary else { return [.openVassy] }
-        // Ready-made answers belong to the question they were written for, as in the panel.
-        if item.summarizing || !item.hasCurrentSummary { return [.openVassy, .later] }
-        let actions = summary.actions.filter { $0.text.count <= maxReply && !$0.text.contains(where: \.isNewline) }.prefix(2)
-        if actions.isEmpty { return [.openVassy, .later] }
-        return actions.enumerated().map { .send($1, primary: $0 == 0) } + [.later]
+        if let q = item.question {
+            let quick = q.questions.count == 1 && q.questions[0].multiSelect != true
+            let answers: [NotchButton] = quick ? q.questions[0].options.map { .choose($0) } : [.openWindow]
+            return answers + [.later, .answerInTerminal]
+        }
+        return answers(for: item) + [.later, .openTerminal, .hide]
     }
+
+    private static func answers(for item: SessionItem) -> [NotchButton] {
+        if item.event.needsPermission { return [] }
+        guard let summary = item.summary else { return item.summaryFailed ? [.retry] : [] }
+        // Ready-made answers belong to the question they were written for, as in the panel.
+        if item.summarizing { return [] }
+        if !item.hasCurrentSummary { return [.retry] }
+        return summary.actions.enumerated().map { .send($1, primary: $0 == 0) }
+    }
+
+    /// Why the open notch offers no ready-made answers, in the panel's words.
+    static func status(for item: SessionItem) -> String? {
+        if item.question != nil { return nil }
+        if item.event.needsPermission { return "\(item.event.agentKind.name) is asking for permission in its terminal. Open the tab and decide there." }
+        if item.summary == nil { return item.summaryFailed ? "Summary failed" : "Summarizing …" }
+        if item.summarizing { return "Summarizing the new reply …" }
+        if !item.hasCurrentSummary { return "These answers were for an earlier reply. Retry the summary or open the tab." }
+        return nil
+    }
+
+    /// Option labels Claude Code marks as its own suggestion.
+    static func recommended(_ o: PendingQuestion.Option) -> Bool { o.label.localizedCaseInsensitiveContains("(recommended)") }
+    static func risky(_ o: PendingQuestion.Option) -> Bool { Summarizer.isRisky(o.label + " " + (o.description ?? "")) }
 
     /// A delayed send still goes out only to the turn it was clicked for, while that turn's
     /// summary still offers the same text: a newer question never inherits an older approval.
@@ -52,24 +79,26 @@ enum NotchLogic {
         return item.summary?.actions.contains { $0.text == p.text } == true
     }
 
-    /// The strip below the notch is narrow: it offers the recommended answer only, with room to
-    /// show its whole text. Hovering opens the focus view with every answer.
+    /// The strip below the notch is narrow: the recommended answer if its whole text fits, then
+    /// Later and More, which opens the notch with everything else.
     static func stripButtons(for item: SessionItem) -> [NotchButton] {
-        var sentOne = false
-        return buttons(for: item).filter {
-            guard case .send = $0 else { return true }
-            defer { sentOne = true }
-            return !sentOne
+        if item.event.needsPermission { return [.openTerminal, .later] }
+        if item.question == nil, case .send(let a, _)? = buttons(for: item).first,
+           a.text.count <= maxReply, !a.text.contains(where: \.isNewline) {
+            return [.send(a, primary: true), .later, .more]
         }
+        return [.more, .later]
     }
 
     /// On by default on a Mac with a notch; only the user's own choice in the gear menu turns it off.
     static func isEnabled(stored: Bool?) -> Bool { stored ?? true }
 
-    enum OpenVassy: Equatable { case expand, panel }
-    /// "More" in the strip opens the notch itself; only the open notch hands over to the Vassy
-    /// window, for what the notch cannot answer (held questions, long replies).
-    static func openVassy(open: Bool) -> OpenVassy { open ? .panel : .expand }
+    struct SwitchEffect: Equatable { var closesWindow: Bool; var opensWindow: Bool; var greets: Bool }
+    /// Notch and classic window are two ways to use Vassy: switching to one puts the other away.
+    static func switchEffect(toNotch: Bool) -> SwitchEffect {
+        toNotch ? .init(closesWindow: true, opensWindow: false, greets: true) : .init(closesWindow: false, opensWindow: true, greets: false)
+    }
+
 
     static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
         Array((queue + running).prefix(maxTabs))

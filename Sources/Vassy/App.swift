@@ -307,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         today = Today(store: store)
         notch = Notch(store: store)
         notch.openPanel = { [weak self] in self?.show() }
+        notch.closePanel = { [weak self] in self?.hide() }
         setUpStatusItem()
         setUpPanel()
         store.$items.receive(on: RunLoop.main).sink { [weak self] _ in

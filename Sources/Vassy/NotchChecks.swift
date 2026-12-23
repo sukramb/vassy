@@ -63,33 +63,55 @@ enum NotchChecks {
             ("the state is the summary's state, else its context", NotchLogic.state(for: item("a", state: "Tests pass")) == "Tests pass"
                 && NotchLogic.state(for: item("a", context: "Shop checkout")) == "Shop checkout"
                 && NotchLogic.state(for: item("a", summary: false)) == nil),
-            ("two actions, the first primary, then Later", NotchLogic.buttons(for: item("a", actions: [ship, wait, deploy]))
-                == [.send(ship, primary: true), .send(wait, primary: false), .later]),
-            ("a permission dialog only opens the terminal", NotchLogic.buttons(for: item("a", actions: [ship], event: "PermissionRequest"))
-                == [.openTerminal]),
-            ("a held question is answered in the panel", NotchLogic.buttons(for: item("a", actions: [ship], held: true)) == [.openVassy]),
+            ("the open notch offers every answer, the first recommended, then Later, Open tab, Hide",
+             NotchLogic.buttons(for: item("a", actions: [ship, wait, deploy]))
+                == [.send(ship, primary: true), .send(wait, primary: false), .send(deploy, primary: false), .later, .openTerminal, .hide]),
+            ("a permission dialog offers no answer, only Later, Open tab, Hide",
+             NotchLogic.buttons(for: item("a", actions: [ship], event: "PermissionRequest")) == [.later, .openTerminal, .hide]),
+            ("a held question is answered in the notch, with its options", {
+                let i = item("a", actions: [ship], held: true)
+                return NotchLogic.buttons(for: i) == [.choose(.init(label: "A")), .later, .answerInTerminal]
+            }()),
+            ("a held question with several parts opens the Vassy window", {
+                var i = item("a", held: true)
+                i.question?.questions.append(.init(question: "And?", options: [.init(label: "B")]))
+                return NotchLogic.buttons(for: i) == [.openWindow, .later, .answerInTerminal]
+            }()),
             ("no ready-made answers while a newer turn is being summarized", {
                 var i = item("a", actions: [ship, wait]); i.summarizing = true
-                return NotchLogic.buttons(for: i) == [.openVassy, .later]
+                return NotchLogic.buttons(for: i) == [.later, .openTerminal, .hide]
             }()),
-            ("answers from a summary of an earlier turn are not offered", {
+            ("answers from a summary of an earlier turn are not offered; Retry is", {
                 var i = item("a", actions: [ship]); i.event.at += 1   // e.g. its summary failed
-                return !i.hasCurrentSummary && NotchLogic.buttons(for: i) == [.openVassy, .later]
+                return !i.hasCurrentSummary && NotchLogic.buttons(for: i) == [.retry, .later, .openTerminal, .hide]
             }()),
-            ("a reply too long to show whole is answered in the panel", {
+            ("a failed summary offers Retry, a pending one waits", {
+                var failed = item("a", summary: false); failed.summaryFailed = true
+                return NotchLogic.buttons(for: failed) == [.retry, .later, .openTerminal, .hide]
+                    && NotchLogic.buttons(for: item("a", summary: false)) == [.later, .openTerminal, .hide]
+            }()),
+            ("the strip offers the recommended answer if it fits, then Later and More", {
                 let long = SessionAction(label: "Go", text: String(repeating: "word ", count: 20))
-                return NotchLogic.buttons(for: item("a", actions: [long, ship])) == [.send(ship, primary: true), .later]
-                    && NotchLogic.buttons(for: item("a", actions: [long])) == [.openVassy, .later]
+                return NotchLogic.stripButtons(for: item("a", actions: [ship, wait])) == [.send(ship, primary: true), .later, .more]
+                    && NotchLogic.stripButtons(for: item("a", actions: [long, ship])) == [.more, .later]
+                    && NotchLogic.stripButtons(for: item("a", actions: [ship], event: "PermissionRequest")) == [.openTerminal, .later]
             }()),
-            ("the strip offers one answer; the focus view offers both", {
-                let i = item("a", actions: [ship, wait])
-                return NotchLogic.stripButtons(for: i) == [.send(ship, primary: true), .later]
-                    && NotchLogic.buttons(for: i).count == 3
+            ("the open notch shows long answers whole instead of sending to the window", {
+                let long = SessionAction(label: "Go", text: String(repeating: "word ", count: 20))
+                return NotchLogic.buttons(for: item("a", actions: [long])).first == .send(long, primary: true)
+            }()),
+            ("the open notch never sends you elsewhere to answer", [item("a", actions: [ship]), item("a"), item("a", summary: false),
+                item("a", held: true), item("a", event: "PermissionRequest")].allSatisfy { !NotchLogic.buttons(for: $0).contains(.more) }),
+            ("the open notch says why it offers no answers, as the panel does", {
+                var busy = item("a", actions: [ship]); busy.summarizing = true
+                var old = item("a", actions: [ship]); old.event.at += 1
+                return NotchLogic.status(for: item("a", event: "PermissionRequest"))?.contains("permission") == true
+                    && NotchLogic.status(for: busy) == "Summarizing the new reply …"
+                    && NotchLogic.status(for: old)?.contains("earlier reply") == true
+                    && NotchLogic.status(for: item("a", actions: [ship])) == nil
             }()),
             ("the notch is on unless the user switched it off", NotchLogic.isEnabled(stored: nil)
                 && NotchLogic.isEnabled(stored: true) && !NotchLogic.isEnabled(stored: false)),
-            ("no summary or no actions: open Vassy", NotchLogic.buttons(for: item("a", summary: false)) == [.openVassy]
-                && NotchLogic.buttons(for: item("a")) == [.openVassy, .later]),
             ("tabs: waiting first, then working, at most five", {
                 var run = item("r"); run.phase = .running
                 let tabs = NotchLogic.tabs(queue: (1...5).map { item("w\($0)") }, running: [run])
@@ -138,8 +160,10 @@ enum NotchChecks {
             }()),
             ("sessions already waiting at launch do not pop up",
              NotchPeek(seen: [a, b]).strip(queue: [a, b]).isEmpty),
-            ("More expands the notch; only the open notch hands over to the Vassy window",
-             NotchLogic.openVassy(open: false) == .expand && NotchLogic.openVassy(open: true) == .panel),
+            ("switching to the notch closes the classic window and shows where Vassy went",
+             NotchLogic.switchEffect(toNotch: true) == .init(closesWindow: true, opensWindow: false, greets: true)),
+            ("switching to classic opens the classic window",
+             NotchLogic.switchEffect(toNotch: false) == .init(closesWindow: false, opensWindow: true, greets: false)),
         ]
     }
 

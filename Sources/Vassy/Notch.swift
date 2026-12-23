@@ -8,7 +8,15 @@ import SwiftUI
 @MainActor
 final class Notch: ObservableObject {
     @Published var enabled: Bool = NotchLogic.isEnabled(stored: UserDefaults.standard.object(forKey: "notch") as? Bool) {
-        didSet { UserDefaults.standard.set(enabled, forKey: "notch"); rebuild() }
+        didSet {
+            UserDefaults.standard.set(enabled, forKey: "notch")
+            rebuild()
+            guard enabled != oldValue else { return }
+            let effect = NotchLogic.switchEffect(toNotch: enabled)
+            if effect.closesWindow { closePanel() }
+            if effect.opensWindow { openPanel() }
+            if effect.greets { say("Vassy is in the notch now") }
+        }
     }
     @Published private(set) var available = Notch.screen() != nil
     @Published var hover = false
@@ -17,9 +25,11 @@ final class Notch: ObservableObject {
     @Published var send = NotchSend()
     @Published var note: String?
     @Published private(set) var peek = NotchPeek()
+    @Published private var confirmChoice: String?
 
     let store: Store
     var openPanel: () -> Void = {}
+    var closePanel: () -> Void = {}
     private(set) var notchSize = CGSize(width: 180, height: 32)
     private var panel: NSPanel?
     private var screen: NSScreen?
@@ -66,8 +76,9 @@ final class Notch: ObservableObject {
     /// The black shape's size. Idle, it is the notch itself and so invisible.
     func size(open: Bool) -> CGSize {
         let w = notchSize.width, h = notchSize.height
-        if open && !tabs.isEmpty { return CGSize(width: 480, height: h + 360) }
+        if open && !tabs.isEmpty { return CGSize(width: 500, height: h + 420) }
         if shown != nil { return CGSize(width: 720, height: h + NotchLayout.stripBody) }
+        if note != nil { return CGSize(width: w + 2 * 170 + 2 * Self.shoulder, height: h) }
         if !running.isEmpty || !queue.isEmpty { return CGSize(width: w + 2 * 66 + 2 * Self.shoulder, height: h) }
         return CGSize(width: w + 2 * Self.shoulder, height: h)
     }
@@ -165,12 +176,27 @@ final class Notch: ObservableObject {
         case .send(let action, _): _ = send.tap(action, on: item, now: Date())
         case .later: peek.dismiss(item); store.snooze(item); page = 0
         case .openTerminal: store.open(item)
-        case .openVassy:
-            switch NotchLogic.openVassy(open: hover) {
-            case .expand: expand(on: item)
-            case .panel: openPanel()
-            }
+        case .choose(let o): choose(o, on: item)
+        case .answerInTerminal: store.answerInTerminal(item)
+        case .hide: store.dismiss(item)
+        case .retry: store.resummarize(item)
+        case .more: expand(on: item)
+        case .openWindow: openClassic()
         }
+    }
+
+    /// An option of a held question, with the same second click for risky ones as in the panel.
+    func choose(_ o: PendingQuestion.Option, on item: SessionItem) {
+        guard let q = item.question, let first = q.questions.first else { return }
+        let key = q.toolUseId + "|" + o.label
+        if NotchLogic.risky(o) && confirmChoice != key { confirmChoice = key; return }
+        confirmChoice = nil
+        store.answer(item, [first.question: o.label])
+        say(store.toast ?? "Answered")
+    }
+
+    func isConfirming(_ o: PendingQuestion.Option, on item: SessionItem) -> Bool {
+        confirmChoice == (item.question?.toolUseId ?? "") + "|" + o.label
     }
 
     /// Opens the notch on this session, as hovering does.
@@ -385,6 +411,8 @@ private struct NotchStrip: View {
 }
 
 /// The buttons of one session, with the second click for production actions and the undo window.
+/// The strip shows its few buttons in a column; the open notch lists the answers, then a row with
+/// Later, Open tab and Hide, as the classic card does.
 private struct NotchActions: View {
     @ObservedObject var notch: Notch
     var item: SessionItem
@@ -401,30 +429,81 @@ private struct NotchActions: View {
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 Button("Undo") { notch.undo() }.buttonStyle(NotchButtonStyle(primary: false, wide: true))
             }
-        } else {
-            let buttons = compact ? NotchLogic.stripButtons(for: item) : NotchLogic.buttons(for: item)
+        } else if compact {
+            let buttons = NotchLogic.stripButtons(for: item)
             let first = buttons.first, rest = Array(buttons.dropFirst())
             VStack(spacing: 6) {
-                if let first { button(first, wide: true) }
+                if let first { button(first) }
                 if !rest.isEmpty {
-                    HStack(spacing: 6) { ForEach(Array(rest.enumerated()), id: \.offset) { button($0.element, wide: true) } }
+                    HStack(spacing: 6) { ForEach(Array(rest.enumerated()), id: \.offset) { button($0.element) } }
                 }
+            }
+        } else {
+            let all = NotchLogic.buttons(for: item)
+            let footer = all.filter(Self.isFooter), answers = all.filter { !Self.isFooter($0) }
+            VStack(spacing: 6) {
+                if !answers.isEmpty {
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 6) { ForEach(Array(answers.enumerated()), id: \.offset) { button($0.element) } }
+                    }
+                    .frame(maxHeight: 200).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 6) { ForEach(Array(footer.enumerated()), id: \.offset) { button($0.element, small: true) } }
             }
         }
     }
 
-    @ViewBuilder private func button(_ b: NotchButton, wide: Bool) -> some View {
+    private static func isFooter(_ b: NotchButton) -> Bool {
+        switch b { case .later, .openTerminal, .answerInTerminal, .hide: return true; default: return false }
+    }
+
+    @ViewBuilder private func button(_ b: NotchButton, small: Bool = false) -> some View {
+        let style = { (primary: Bool) in NotchButtonStyle(primary: primary, wide: true) }
         switch b {
         case .send(let a, let primary):
-            let confirming = notch.send.isConfirming(a, on: item)
-            NotchReply(action: a, primary: primary, confirming: confirming) { notch.perform(b, on: item) }
+            NotchReply(action: a, primary: primary, confirming: notch.send.isConfirming(a, on: item)) { notch.perform(b, on: item) }
+        case .choose(let o):
+            NotchChoice(option: o, confirming: notch.isConfirming(o, on: item)) { notch.perform(b, on: item) }
         case .later:
-            Button("Later") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: false, wide: wide))
+            Button("Later") { notch.perform(b, on: item) }.buttonStyle(style(false))
         case .openTerminal:
-            Button("Open terminal") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: true, wide: wide))
-        case .openVassy:
-            Button(notch.hover ? "Answer in Vassy" : "More") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: false, wide: wide))
+            // The one way forward for a permission dialog, so it stands out there.
+            Button(compact ? "Open terminal" : "Open tab") { notch.perform(b, on: item) }.buttonStyle(style(item.event.needsPermission))
+        case .answerInTerminal:
+            Button("Answer in terminal") { notch.perform(b, on: item) }.buttonStyle(style(false))
+        case .hide:
+            Button("Hide") { notch.perform(b, on: item) }.buttonStyle(style(false))
+        case .retry:
+            Button("Retry the summary") { notch.perform(b, on: item) }.buttonStyle(style(true))
+        case .more:
+            Button("More") { notch.perform(b, on: item) }.buttonStyle(style(false))
+        case .openWindow:
+            Button("Answer in the window") { notch.perform(b, on: item) }.buttonStyle(style(true))
         }
+    }
+}
+
+/// One option of a held question: its label and description, the second click for risky ones.
+private struct NotchChoice: View {
+    var option: PendingQuestion.Option
+    var confirming: Bool
+    var tap: () -> Void
+
+    var body: some View {
+        Button(action: tap) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    if NotchLogic.risky(option) { Image(systemName: "arrow.up.circle.fill") }
+                    Text(confirming ? "Really send “\(option.label)”? Click again" : option.label)
+                }
+                if let d = option.description, !d.isEmpty {
+                    Text(d).font(.system(size: 11, weight: .regular)).opacity(0.75)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(NotchButtonStyle(primary: NotchLogic.recommended(option) && !confirming, danger: confirming, wide: true, tall: true))
     }
 }
 
@@ -485,7 +564,15 @@ private struct NotchFocus: View {
                     Text("\(s.agentName) · \(s.phase == .waiting ? "waiting \(since(s.waitingDate))" : "working")")
                         .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.45))
                 }
-                if let state = NotchLogic.state(for: s) {
+                if let note = NotchLogic.status(for: s) {
+                    Label(note, systemImage: s.event.needsPermission ? "hand.raised" : "clock.arrow.circlepath")
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(s.event.needsPermission ? Ink.accent : .white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let q = s.question?.questions.first {
+                    Text(q.question).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let state = NotchLogic.state(for: s) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("STATE").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(.white.opacity(0.4))
                         Text(state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(3)
@@ -523,8 +610,7 @@ private struct NotchSettings: View {
 
     var body: some View {
         Menu {
-            Button("Open Vassy window") { notch.openClassic() }
-            Toggle("Show in notch", isOn: $notch.enabled)
+            Button("Switch to the classic window") { notch.enabled = false }
             Divider()
             Button("Quit Vassy") { NSApp.terminate(nil) }
         } label: {
