@@ -148,8 +148,9 @@ enum Main {
                     return ttys.allSatisfy { Terminal.agentInForeground(tty: $0, agent: .claude) }
                 }()),
             ]
-            for (name, ok) in checks { print(ok ? "ok   " : "FAIL ", name) }
-            exit(checks.allSatisfy { $0.1 } ? 0 : 1)
+            let all = checks + TodayChecks.all
+            for (name, ok) in all { print(ok ? "ok   " : "FAIL ", name) }
+            exit(all.allSatisfy { $0.1 } ? 0 : 1)
         }
         // Debug: Vassy --summarize <transcript.jsonl> [cwd] [claude|codex|grok]
         if args.count >= 3, args[1] == "--summarize" {
