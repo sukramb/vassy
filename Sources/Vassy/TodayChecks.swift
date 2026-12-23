@@ -40,6 +40,18 @@ enum TodayChecks {
                 let s = GitState.read(folder: dir)
                 return s?.unpushed == 1 && s?.slug == "acme/shop"
             }),
+            ("a branch deleted after its merge has nothing to push", withRepository { dir, git in
+                git(["commit", "-q", "--allow-empty", "-m", "first"])
+                git(["remote", "add", "origin", "https://github.com/acme/shop.git"])
+                git(["update-ref", "refs/remotes/origin/main", "HEAD"])
+                git(["commit", "-q", "--allow-empty", "-m", "squashed on GitHub"])
+                git(["update-ref", "refs/remotes/origin/work", "HEAD"])
+                git(["branch", "-q", "--set-upstream-to=origin/work"])
+                let before = GitState.read(folder: dir)
+                git(["update-ref", "-d", "refs/remotes/origin/work"])
+                let after = GitState.read(folder: dir)
+                return before?.unpushed == 0 && after?.isUnfinished == false && after?.unpushed == nil
+            }),
             ("a command that hangs is stopped", {
                 let start = Date()
                 return Command.run("/bin/sleep", ["20"], timeout: 0.3) == nil && Date().timeIntervalSince(start) < 5
@@ -124,6 +136,26 @@ enum TodayChecks {
                 """) { gh in
                 let r = GitHubFacts.load(repos: ["acme/shop", "acme/gone", "--repo"], gh: gh)
                 return r.pulls.map(\.id) == ["acme/shop#1"] && r.issues.isEmpty && r.failedRepos == ["acme/gone"] && r.problem == nil
+            }),
+            ("own work is found in busy repositories too", withFakeGh("""
+                item() { echo "{\\"number\\":$1,\\"title\\":\\"A\\",\\"url\\":\\"https://github.com/acme/shop/x/$1\\",\\"updatedAt\\":\\"2026-12-20T08:00:00Z\\"}"; }
+                case "$*" in
+                  "api user"*) echo ada;;
+                  "pr list"*"--author @me"*) echo "[$(item 900)]";;
+                  "pr list"*"review-requested:@me"*) echo "[$(item 901),$(item 900)]";;
+                  "issue list"*"--assignee @me"*) echo "[$(item 902)]";;
+                  *acme/shop*) n=1; l=$(item 1); while [ $n -lt 50 ]; do n=$((n+1)); l="$l,$(item $n)"; done; echo "[$l]";;
+                  *"@me"*) echo "[$(item 999)]";;
+                  *) echo "[$(item 1)]";;
+                esac
+                """) { gh in
+                let r = GitHubFacts.load(repos: ["acme/shop", "acme/calm"], gh: gh)
+                let busy = r.pulls.filter { $0.repo == "acme/shop" }.map(\.number), calm = r.pulls.filter { $0.repo == "acme/calm" }.map(\.number)
+                return busy == Array(1...50) + [900, 901] && r.issues.contains { $0.number == 902 } && r.hasMorePulls && r.hasMoreIssues && calm == [1]
+            }),
+            ("switched off, gh is not asked any more", withFakeGh("echo ada") {
+                let r = GitHubFacts.load(repos: ["acme/shop"], gh: $0, isWanted: { false })
+                return r.pulls.isEmpty && r.failedRepos.isEmpty && r.problem == nil
             }),
             ("signed out ends the load", withFakeGh("exit 4") { GitHubFacts.load(repos: ["acme/shop"], gh: $0).problem == .notSignedIn }),
             ("offline after the sign-in is a problem, not a list of bad repositories", withFakeGh("""
@@ -273,7 +305,9 @@ enum TodayChecks {
         berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
         let at = { (day: Int, hour: Int, minute: Int) in berlin.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour, minute: minute))! }
         let made = { (day: String, problem: GitHubProblem?) in Briefing(day: day, madeAt: now, picks: [], pulls: [], issues: [], problem: problem, failedRepos: []) }
-        let due = { (last: Briefing?, gitHub: Bool, retries: Int) in TodayRules.isDue(last: last, today: "2026-03-02", githubEnabled: gitHub, retries: retries) }
+        let due = { (last: Briefing?, gitHub: Bool, retries: Int, minutes: Double) in
+            TodayRules.isDue(last: last, today: "2026-03-02", githubEnabled: gitHub, retries: retries, triedAt: now.addingTimeInterval(-minutes * 60), now: now)
+        }
         let repo = { (slug: String, folder: String, daysAgo: Double) in
             KnownRepo(slug: slug, folder: folder, agent: "claude", lastSeen: now.addingTimeInterval(-daysAgo * 86_400))
         }
@@ -286,9 +320,17 @@ enum TodayChecks {
                 && TodayRules.day(at(1, 1, 0), calendar: berlin) == "2026-02-28"),
             ("the clock change does not move the start", TodayRules.day(at(29, 3, 59), calendar: berlin) == "2026-03-28"
                 && TodayRules.day(at(29, 4, 0), calendar: berlin) == "2026-03-29"),
-            ("due once a day", due(nil, false, 0) && due(made("2026-03-01", nil), false, 0) && !due(made("2026-03-02", nil), true, 0)),
-            ("GitHub out of reach is tried again, not forever", due(made("2026-03-02", .unreachable), true, 4) && !due(made("2026-03-02", .unreachable), true, 5)
-                && !due(made("2026-03-02", .unreachable), false, 0) && !due(made("2026-03-02", .notSignedIn), true, 0)),
+            ("due once a day", due(nil, false, 0, 0) && due(made("2026-03-01", nil), false, 0, 0) && !due(made("2026-03-02", nil), true, 0, 600)),
+            ("GitHub out of reach is tried again all day, less and less often", {
+                let off = made("2026-03-02", .unreachable)
+                return due(off, true, 0, 1) && !due(off, true, 0, 0.5) && !due(off, true, 2, 4) && due(off, true, 2, 5)
+                    && !due(off, true, 40, 29) && due(off, true, 40, 30) && !due(off, false, 0, 600) && !due(made("2026-03-02", .notSignedIn), true, 0, 600)
+            }()),
+            ("the notification waits a few minutes for GitHub, not all day", {
+                let off = made("2026-03-02", .unreachable)
+                return TodayRules.isWorthWaiting(off, githubEnabled: true, retries: 0) && !TodayRules.isWorthWaiting(off, githubEnabled: true, retries: 3)
+                    && !TodayRules.isWorthWaiting(off, githubEnabled: false, retries: 0) && !TodayRules.isWorthWaiting(made("2026-03-02", nil), githubEnabled: true, retries: 0)
+            }()),
             ("repositories are remembered for two weeks", {
                 let r = TodayRules.remember([repo("a/a", "/old", 3), repo("b/b", "/b", 15), repo("c/c", "/c", 5)],
                                             seen: [repo("a/a", "/new", 1), repo("a/a", "/older", 2), repo("c/c", "/stale", 9)], now: now)
@@ -299,6 +341,7 @@ enum TodayChecks {
                 let ev = { (tty: String?, days: Double) in HookEvent(sessionId: "abcdefgh", event: "Stop", at: ms - days * 86_400_000, ended: true, tty: tty) }
                 let s = session("x").item.summary
                 return TodayRules.isListedWhenEnded(ev("/dev/ttys001", 2.9), summary: s, now: ms)
+                    && !TodayRules.isListedWhenEnded(ev("/dev/ttys001", 1), summary: s, isOpen: true, now: ms)   // resumed
                     && !TodayRules.isListedWhenEnded(ev(nil, 1), summary: s, now: ms)               // headless
                     && !TodayRules.isListedWhenEnded(ev("/dev/ttys001", 1), summary: nil, now: ms)
                     && !TodayRules.isListedWhenEnded(ev("/dev/ttys001", 3.1), summary: s, now: ms)
@@ -330,6 +373,22 @@ enum TodayChecks {
                     && TodayRules.isSettled(left, sessions: [session("b", .done, root: "/b")])
                     && !TodayRules.isSettled(left, sessions: [session("b", .done)])          // git not read yet
                     && !TodayRules.isSettled(Recommendation(candidate: list([], [pr(1)])[0], reason: ""), sessions: [])
+                    && TodayRules.isSettled(left, sessions: [])                              // resumed: someone is at it
+            }()),
+            ("asking for a status settles nothing", {
+                var a = session("a", .running), b = session("b", .running, root: "/b", changed: 1)
+                a.isReporting = true
+                b.isReporting = true
+                return !TodayRules.isSettled(Recommendation(candidate: list([session("a")])[0], reason: ""), sessions: [a])
+                    && !TodayRules.isSettled(Recommendation(candidate: list([session("b", .done, root: "/b", changed: 1)])[0], reason: ""), sessions: [b])
+            }()),
+            ("a report is the turn that began with the question", {
+                var item = session("a", .running).item
+                item.event.at = now.timeIntervalSince1970 * 1000
+                let is_ = { (seconds: Double?) in TodayRules.isReporting(item, askedAt: seconds.map { now.addingTimeInterval(-$0) }) }
+                let early = is_(2), late = is_(300), never = is_(nil)
+                item.phase = .waiting
+                return early && !late && !never && !is_(2)
             }()),
             ("many folders are read at once", withRepository { dir, _ in
                 let all = GitState.read(folders: [dir, dir, "/", "relative"])

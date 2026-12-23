@@ -39,8 +39,12 @@ extension Store {
 
     /// Brings an ended Claude Code session back in its folder.
     func resume(_ item: SessionItem) {
+        // Two windows on one conversation write to the same transcript and can lose messages.
+        if let at = resumedAt[item.id], Date().timeIntervalSince(at) < 15 { return }
         switch Terminal.startAgent(item.event.agentKind, .resume(item.id), in: item.folder, nextTo: item.tty) {
-        case .success: show("Resuming \(item.title)")
+        case .success:
+            resumedAt[item.id] = Date()
+            show("Resuming \(item.title)")
         case .failure(let err):
             show(err.message)
             log("resume failed for \(item.id.prefix(8)): \(err.message)")

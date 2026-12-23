@@ -6,7 +6,7 @@ import UserNotifications
 final class Store: ObservableObject {
     @Published private(set) var items: [SessionItem] = []
     @Published private(set) var ended: [SessionItem] = []   // sessions of the last days that are over, newest first
-    var statusAskedAt: [String: Date] = [:]                 // see SessionActions.swift
+    var statusAskedAt: [String: Date] = [:], resumedAt: [String: Date] = [:]   // see SessionActions.swift
     @Published var toast: String?
     @Published private(set) var handledToday = 0
     @Published var focusTick = 0   // bumped whenever the panel opens
@@ -116,7 +116,7 @@ final class Store: ObservableObject {
             }
             if ev.ended == true || !alive {
                 if now - ev.at > 3 * 86_400_000 { cleanup(sid) }
-                else if TodayRules.isListedWhenEnded(ev, summary: summaries[sid], now: now) {
+                else if TodayRules.isListedWhenEnded(ev, summary: summaries[sid], isOpen: reg != nil, now: now) {
                     over.append(SessionItem(id: sid, event: ev, summary: summaries[sid], tty: ev.tty, phase: .done,
                                             summarizing: false, summaryFailed: false, sortKey: ev.at))
                 }

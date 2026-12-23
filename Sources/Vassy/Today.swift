@@ -26,7 +26,7 @@ final class Today: ObservableObject {
     private let store: Store
     private var repos: [KnownRepo] = []
     private var checked: Set<String> = []   // folders git was asked about since the app started
-    private var retries = 0
+    private var retries = 0, triedAt: Date?
     private var isReadingGit = false
     private var timer: Timer?
     private var wakeObserver: NSObjectProtocol?
@@ -61,12 +61,24 @@ final class Today: ObservableObject {
     }
 
     private var isDue: Bool {
-        TodayRules.isDue(last: briefing, today: TodayRules.day(Date()), githubEnabled: githubEnabled, retries: retries)
+        TodayRules.isDue(last: briefing, today: TodayRules.day(Date()), githubEnabled: githubEnabled, retries: retries,
+                         triedAt: triedAt, now: Date())
+    }
+
+    /// Yesterday's recommendations are not shown as today's.
+    var isFromToday: Bool { briefing?.day == TodayRules.day(Date()) }
+
+    /// The tab is on screen: make the day's briefing if it is missing, and look at git again.
+    func appear() {
+        if isDue { collect(byUser: false) } else { readGit() }
     }
 
     /// Live sessions, those that wait first and in queue order, then the ended ones.
     var sessions: [WorkSession] {
-        let live = (store.queue + store.running + store.done).map { WorkSession(item: $0, git: state(of: $0), ended: false) }
+        let live = (store.queue + store.running + store.done).map {
+            WorkSession(item: $0, git: state(of: $0), ended: false,
+                        isReporting: TodayRules.isReporting($0, askedAt: store.statusAskedAt[$0.id]))
+        }
         return live + store.ended.map { WorkSession(item: $0, git: state(of: $0), ended: true) }
     }
     private func state(of item: SessionItem) -> GitState? { item.folder.flatMap { git[$0] } }
@@ -84,15 +96,19 @@ final class Today: ObservableObject {
         let last = briefing, list = sessions, known = repos, gitHub = githubEnabled
         let isRetry = !byUser && last?.day == day
         if last?.day != day { retries = 0 }
+        triedAt = now
+        // Read directly, so that switching it off also stops a collection that is under way.
+        let isWanted: @Sendable () -> Bool = { UserDefaults.standard.bool(forKey: "githubEnabled") }
         Task.detached(priority: .utility) { [weak self] in
             let git = GitState.read(folders: list.compactMap(\.item.folder))
             let work = list.map { WorkSession(item: $0.item, git: $0.item.folder.flatMap { git[$0] }, ended: $0.ended) }
             let repos = TodayRules.remember(known, seen: Today.seen(work), now: now)
-            let result = gitHub ? GitHubFacts.load(repos: repos.map(\.slug)) : nil
+            let loaded = gitHub ? GitHubFacts.load(repos: repos.map(\.slug), isWanted: isWanted) : nil
+            let result = isWanted() ? loaded : nil
             // Still offline: what is there stays, and the model is not asked a second time.
             let made = isRetry && result?.problem == .unreachable ? nil
                 : TodayRules.brief(last: last, day: day, now: now, sessions: work, github: result, pick: Recommender.pick)
-            await self?.finish(made, git: git, hadGitHub: gitHub, byUser: byUser)
+            await self?.finish(made, git: git, hadGitHub: result != nil, byUser: byUser)
         }
     }
 
@@ -168,7 +184,7 @@ final class Today: ObservableObject {
 
     /// One notification a day, once nothing more is expected; none for someone who has already looked.
     private func announce(silently: Bool) {
-        guard let b = briefing, !isDue, UserDefaults.standard.string(forKey: "todayNotifiedAt") != b.day else { return }
+        guard let b = briefing, !TodayRules.isWorthWaiting(b, githubEnabled: githubEnabled, retries: retries), UserDefaults.standard.string(forKey: "todayNotifiedAt") != b.day else { return }
         UserDefaults.standard.set(b.day, forKey: "todayNotifiedAt")
         guard !silently, notifies, !b.picks.isEmpty, UserDefaults.standard.string(forKey: "todayLookedAt") != b.day else { return }
         let c = UNMutableNotificationContent()

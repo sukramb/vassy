@@ -39,7 +39,7 @@ def pick(i, kind, target, project, title, reason): return dict(candidate=dict(id
 picks = [pick(1, "waiting", {"session": {"_0": a}}, "Atlas API", "Zahlungsablauf mit Wiederholung absichern", "Der Agent wartet seit gestern auf dein Okay und kann ohne die Entscheidung nicht weiterarbeiten."),
          pick(2, "pull", {"pull": {"_0": "acme/atlas-api#12"}}, "Atlas API", "PR #12 Rate limits per customer", "Alle Checks sind grün und es gibt keine Konflikte, der Pull Request kann also gemergt werden."),
          pick(3, "unfinished", {"session": {"_0": b}}, "Storefront", "Suchfilter nach Preis und Verfügbarkeit", "Der Agent ist fertig, aber zwei Dateien sind noch nicht committet.")]
-full = dict(day="2026-12-23", madeAt=ref, picks=picks, pulls=pulls, issues=issues, githubAt=ref, failedRepos=[])
+full = dict(day=time.strftime("%Y-%m-%d", time.localtime(now - 4 * 3600)), madeAt=ref, picks=picks, pulls=pulls, issues=issues, githubAt=ref, failedRepos=[], hasMorePulls=False, hasMoreIssues=False)
 variants = dict(full=full, empty=dict(full, picks=[], pulls=[], issues=[]), offline=dict(full, picks=picks[1:], problem="unreachable", githubAt=ref - 90000, failedRepos=["acme/legacy"]))
 for name, v in variants.items(): json.dump(v, open(f"{base}/{name}.json", "w"))
 json.dump(dict(language="German"), open(f"{base}/config.json", "w"))

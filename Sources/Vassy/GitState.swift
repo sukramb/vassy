@@ -9,7 +9,7 @@ struct GitState: Codable, Equatable {
     var branch: String?
     var changed: Int       // tracked files with changes
     var untracked: Int     // new files git does not know
-    var unpushed: Int?     // commits on no remote; nil without a remote
+    var unpushed: Int?     // commits on no remote; nil when that cannot be told
 
     /// New files alone do not count: many folders have some lying around for good.
     var isUnfinished: Bool { changed > 0 || (unpushed ?? 0) > 0 }
@@ -44,6 +44,12 @@ struct GitState: Codable, Equatable {
         return (branch, changed, untracked)
     }
 
+    /// The branch was pushed once and is gone from the remote. That is what a merged pull request leaves
+    /// behind, and after a squash merge its commits are on no remote although nothing is missing there.
+    static func isUpstreamGone(_ porcelainV2: String) -> Bool {
+        porcelainV2.contains("# branch.upstream ") && !porcelainV2.contains("# branch.ab ")
+    }
+
     private static let binary: String? = {
         guard let path = Command.find("git") else { return nil }
         #if os(macOS)
@@ -76,6 +82,6 @@ struct GitState: Codable, Equatable {
         let s = parseStatus(status)
         let remote = look(["config", "--get", "remote.origin.url"])
         return GitState(root: root, slug: remote.flatMap(slug(remote:)), branch: s.branch, changed: s.changed, untracked: s.untracked,
-                        unpushed: remote == nil ? nil : look(["rev-list", "--count", "HEAD", "--not", "--remotes"]).flatMap { Int($0) })
+                        unpushed: remote == nil || isUpstreamGone(status) ? nil : look(["rev-list", "--count", "HEAD", "--not", "--remotes"]).flatMap { Int($0) })
     }
 }

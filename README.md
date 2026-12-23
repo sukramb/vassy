@@ -49,13 +49,13 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 ## Today
 
 The first time you open Vassy each day, it shows the Today tab. It is made once a day, after 4:00,
-as soon as your Mac is awake, and a notification tells you when it is ready.
+as soon as your Mac is awake (offline, Vassy keeps trying to reach GitHub), and a notification tells you when it is ready.
 
 | You see | Where it comes from |
 | --- | --- |
 | Sessions that wait for you, and work left uncommitted or unpushed | Vassy's own state and `git status` in the session's folder |
 | Your pull requests that can be merged, fail their checks or have conflicts, and reviews you were asked for | [`gh`](https://cli.github.com), only with GitHub switched on |
-| Issues assigned to you | `gh`, only with GitHub switched on |
+| Your drafts, issues assigned to you, and other issues updated in the last two weeks | `gh`, only with GitHub switched on |
 
 Fixed rules rank up to 12 candidates ([`Shortlist.swift`](Sources/Vassy/Shortlist.swift)). The
 summarizer CLI picks up to three of them and writes the reason. It can only name candidates from
@@ -176,10 +176,12 @@ Vassy has no account and no analytics. A transcript is only ever handed to an ag
 that is already on your Mac (Claude Code, or Codex if that is the one you have), on the
 login you already use. All state lives in `~/.vassy`.
 
-For Today, that same CLI gets a short list once a day: project names, session titles and their git
+For Today, that same CLI gets a list of up to 12 candidates, once a day and whenever you refresh or
+switch GitHub on. For a session it holds the project, title, open question, current state and git
 state. With GitHub switched on, Vassy also runs `gh`, which asks GitHub for the open pull requests
-and issues of your recent repositories under your own login, and their titles join the list. Vassy
-never sees or stores a token.
+and issues of your recent repositories under your own login. Their titles and status, such as
+failing checks, then join the list. Vassy never sees or stores a token. It reads your GitHub
+username to tell which pull requests and issues are yours, and keeps the last result in `~/.vassy`.
 
 The only requests the app makes itself are for updates: every few hours it reads
 `https://www.vassy.app/appcast.xml`, without cookies or any identifier. When a newer version

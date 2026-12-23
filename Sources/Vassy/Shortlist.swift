@@ -5,6 +5,7 @@ struct WorkSession {
     var item: SessionItem
     var git: GitState?
     var ended: Bool
+    var isReporting = false   // works, but only on an answer to "Ask for status"
 }
 
 /// Something that could be done next.

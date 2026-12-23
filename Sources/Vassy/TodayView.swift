@@ -22,7 +22,7 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let b = today.briefing {
-                    recommendations(b, sessions)
+                    if today.isFromToday { recommendations(b, sessions) } else { collecting }
                     notice(b)
                     lists(b, sessions)
                     updated(b)
@@ -33,8 +33,8 @@ struct TodayView: View {
             .padding(16).padding(.bottom, 30)
             .reportsContentHeight()
         }
-        .onAppear { today.readGit() }
-        .onChange(of: store.focusTick) { today.readGit() }
+        .onAppear { today.appear() }
+        .onChange(of: store.focusTick) { today.appear() }
     }
 
     // MARK: Recommendations
@@ -154,12 +154,12 @@ struct TodayView: View {
                 }
             }
             if !b.pulls.isEmpty {
-                header(.pulls, "Pull requests · \(people.count)", extra: botCount == 0 ? nil : "+ \(botCount) from bots")
+                header(.pulls, "Pull requests · \(people.count)\(b.hasMorePulls ? "+" : "")", extra: botCount == 0 ? nil : "+ \(botCount) from bots")
                 if open.contains(.pulls) {
                     ForEach(people.prefix(Self.rowLimit)) { p in
                         TodayRow(project: p.repo, title: "#\(p.number) \(p.title)", detail: detail(p)) { gitHubButtons(p, .links) }
                     }
-                    rest(people.count)
+                    rest(people.count, b.hasMorePulls)
                     ForEach(bots, id: \.key) { repo, list in
                         TodayRow(project: repo, title: "\(list.count) from bots", detail: nil) {
                             if let url = GitHubFacts.link("https://github.com/\(repo)/pulls") {
@@ -170,13 +170,13 @@ struct TodayView: View {
                 }
             }
             if !issues.isEmpty {
-                header(.issues, "Issues · \(issues.count)")
+                header(.issues, "Issues · \(issues.count)\(b.hasMoreIssues ? "+" : "")")
                 if open.contains(.issues) {
                     ForEach(issues.prefix(Self.rowLimit)) { i in
                         TodayRow(project: i.repo, title: "#\(i.number) \(i.title)",
                                  detail: (i.assignedToMe ? "Assigned to you, updated " : "Updated ") + Shortlist.ago(i.updatedAt, Date())) { gitHubButtons(i, .links) }
                     }
-                    rest(issues.count)
+                    rest(issues.count, b.hasMoreIssues)
                 }
             }
         }
@@ -187,8 +187,8 @@ struct TodayView: View {
         return "\(who) · \(Shortlist.pullReason(p)), updated \(Shortlist.ago(p.updatedAt, Date()))"
     }
 
-    @ViewBuilder private func rest(_ count: Int) -> some View {
-        if count > Self.rowLimit { note("and \(count - Self.rowLimit) more on GitHub").padding(.horizontal, 10).padding(.vertical, 4) }
+    @ViewBuilder private func rest(_ count: Int, _ isMore: Bool) -> some View {
+        if count > Self.rowLimit { note("and \(count - Self.rowLimit)\(isMore ? "+" : "") more on GitHub").padding(.horizontal, 10).padding(.vertical, 4) }
     }
 
     private func header(_ section: Section, _ title: String, extra: String? = nil) -> some View {
@@ -219,7 +219,8 @@ struct TodayView: View {
 
     private func updated(_ b: Briefing) -> some View {
         HStack(spacing: 8) {
-            Text(today.isCollecting ? "Looking at your sessions …" : "Updated \(Self.time(b.madeAt))")
+            // While a new briefing is made, the lists are still the ones from this time.
+            Text("Updated \(Self.time(b.madeAt))")
             Spacer()
             if today.isCollecting {
                 ProgressView().controlSize(.mini)

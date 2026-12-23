@@ -35,12 +35,15 @@ struct GitHubResult {
     var pulls: [PullRequest] = []
     var issues: [Issue] = []
     var failedRepos: [String] = []
+    var hasMorePulls = false, hasMoreIssues = false   // some repository has more than were read
     var problem: GitHubProblem?
 }
 
 /// Open pull requests and issues, read through the user's own signed-in `gh`. Vassy only ever
 /// asks `gh api user`, `gh pr list` and `gh issue list`; it holds no token and writes nothing.
 enum GitHubFacts {
+    static let listLimit = 50
+
     private struct RawUser: Decodable { var login: String?; var is_bot: Bool? }
     private struct RawCheck: Decodable { var status, conclusion, state: String? }
     private struct RawPull: Decodable {
@@ -113,12 +116,14 @@ enum GitHubFacts {
         return url
     }
 
-    /// Blocking; call off the main thread.
-    static func load(repos: [String], gh: String? = Command.find("gh")) -> GitHubResult {
+    /// Blocking; call off the main thread. `isWanted` is asked before every call, so switching GitHub
+    /// off stops a load that is under way.
+    static func load(repos: [String], gh: String? = Command.find("gh"), isWanted: @escaping @Sendable () -> Bool = { true }) -> GitHubResult {
         guard let gh else { return GitHubResult(problem: .notInstalled) }
         let ask = { @Sendable (args: [String]) in
             Command.run(gh, args, timeout: 20, extraEnv: ["GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "GH_HOST": "github.com"])
         }
+        guard isWanted() else { return GitHubResult() }
         let user = ask(["api", "user", "--jq", ".login"])
         guard let user, user.status == 0, !user.text.isEmpty else { return GitHubResult(problem: problem(of: user) ?? .unreachable) }
         let me = user.text
@@ -129,19 +134,37 @@ enum GitHubFacts {
         work.maxConcurrentOperationCount = 3
         for repo in repos {
             work.addOperation {
-                let list = { (kind: String, fields: String) in
-                    ask([kind, "list", "--repo", repo, "--state", "open", "--limit", "50", "--json", fields])
+                guard isWanted() else { return }
+                let list = { (kind: String, fields: String, filter: [String]) in
+                    ask([kind, "list", "--repo", repo, "--state", "open", "--limit", "\(listLimit)", "--json", fields] + filter)
                 }
+                let pullList = { (filter: [String]) in
+                    list("pr", "number,title,url,isDraft,author,updatedAt,headRefName,isCrossRepository,mergeable,reviewDecision,reviewRequests,statusCheckRollup", filter)
+                }
+                let issueList = { (filter: [String]) in list("issue", "number,title,url,assignees,updatedAt", filter) }
                 var r = GitHubResult()
-                let pulls = list("pr", "number,title,url,isDraft,author,updatedAt,headRefName,isCrossRepository,mergeable,reviewDecision,reviewRequests,statusCheckRollup")
+                let pulls = pullList([])
                 if let pulls, pulls.status == 0, let parsed = parsePulls(pulls.out, repo: repo, me: me) { r.pulls = parsed } else {
                     r.problem = problem(of: pulls)
                     r.failedRepos = [repo]
                 }
-                if r.failedRepos.isEmpty {
-                    let issues = list("issue", "number,title,url,assignees,updatedAt")
+                if r.failedRepos.isEmpty, isWanted() {
+                    let issues = issueList([])
                     if let issues, issues.status == 0, let parsed = parseIssues(issues.out, repo: repo, me: me) { r.issues = parsed }
                     else if issues.map(issuesDisabled) != true { r.failedRepos = [repo] }
+                }
+                // The lists hold the newest only. Where one is full, the user's own older work is asked for by name.
+                r.hasMorePulls = r.pulls.count >= listLimit
+                r.hasMoreIssues = r.issues.count >= listLimit
+                for filter in r.hasMorePulls ? [["--author", "@me"], ["--search", "review-requested:@me"]] : [] where isWanted() {
+                    if let own = pullList(filter), own.status == 0, let parsed = parsePulls(own.out, repo: repo, me: me) {
+                        r.pulls += parsed.filter { p in !r.pulls.contains { $0.id == p.id } }
+                    } else { r.failedRepos = [repo] }
+                }
+                if r.hasMoreIssues, isWanted() {
+                    if let own = issueList(["--assignee", "@me"]), own.status == 0, let parsed = parseIssues(own.out, repo: repo, me: me) {
+                        r.issues += parsed.filter { i in !r.issues.contains { $0.id == i.id } }
+                    } else { r.failedRepos = [repo] }
                 }
                 loaded.withLock { $0[repo] = r }
             }
@@ -151,6 +174,7 @@ enum GitHubFacts {
         let all = loaded.withLock { l in repos.compactMap { l[$0] } }
         // The network went away or the sign-in ended meanwhile: that is one problem, not many bad repositories.
         if !all.isEmpty, all.allSatisfy({ $0.problem != nil }) { return GitHubResult(problem: all[0].problem) }
-        return GitHubResult(pulls: all.flatMap(\.pulls), issues: all.flatMap(\.issues), failedRepos: all.flatMap(\.failedRepos))
+        return GitHubResult(pulls: all.flatMap(\.pulls), issues: all.flatMap(\.issues), failedRepos: all.flatMap(\.failedRepos),
+                            hasMorePulls: all.contains(where: \.hasMorePulls), hasMoreIssues: all.contains(where: \.hasMoreIssues))
     }
 }
