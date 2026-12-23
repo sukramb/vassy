@@ -7,7 +7,7 @@ import SwiftUI
 /// time in full. It acts through the Store with the panel's guards (see NotchLogic, NotchSend).
 @MainActor
 final class Notch: ObservableObject {
-    @Published var enabled: Bool = UserDefaults.standard.bool(forKey: "notch") {
+    @Published var enabled: Bool = NotchLogic.isEnabled(stored: UserDefaults.standard.object(forKey: "notch") as? Bool) {
         didSet { UserDefaults.standard.set(enabled, forKey: "notch"); rebuild() }
     }
     @Published private(set) var available = Notch.screen() != nil

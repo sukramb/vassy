@@ -78,7 +78,8 @@ already.
 ## Notch
 
 On a MacBook with a notch, gear menu › Show in notch extends the notch into a small black panel. It
-is off by default and only offered while such a display is connected.
+is on by default there and can be switched off in the same place; on other Macs it does not
+appear.
 
 - When a session waits, its recommendation and buttons hang right below the notch, so the
   recommended answer is one click away. `1/3 ›` pages through the queue.
