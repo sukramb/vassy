@@ -84,9 +84,11 @@ appear.
 - When a session starts to wait, its recommendation and buttons hang right below the notch, so
   the recommended answer is one click away. After 8 seconds, or with Later, the strip folds back
   and the waiting sessions stay counted beside the notch. A new reply opens it again.
-- Moving the pointer onto the notch, or More in the strip, opens one session at a time: its
-  state, the recommendation and every action, with the projects as tabs on top. Its gear opens
-  the Vassy window, switches the notch off or quits.
+- Moving the pointer onto the notch, or More in the strip, opens one session at a time with the
+  projects as tabs on top. It offers what the window's card offers, except typing: every
+  ready-made answer, the options of Claude Code's own question, Retry, Later, Open tab and Hide.
+- Notch and window are one choice: turning the notch on puts the window away, and the notch's
+  gear switches back to the window.
 - While agents work, Vassy's mark runs as a small dot-matrix animation beside the notch.
 
 ## Requirements
