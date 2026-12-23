@@ -4,8 +4,9 @@ import SwiftUI
 
 /// The notch view: an opt-in black extension of the MacBook notch that takes the place of the menu
 /// bar icon. Closed, it says how many sessions wait and run. When one waits, the strip below the
-/// notch shows its recommendation and buttons; hovering the notch opens one session at a time in
-/// full, with the way to the panel and the settings. It acts through the Store with the panel's guards (see NotchLogic, NotchSend).
+/// notch shows its recommendation and buttons; hovering the notch opens a session that
+/// needs an answer in full, else the list of sessions at work, with the way to the panel and the
+/// settings. It acts through the Store with the panel's guards (see NotchLogic, NotchSend).
 @MainActor
 final class Notch: ObservableObject {
     @Published var enabled: Bool = UserDefaults.standard.bool(forKey: "notch") {
@@ -63,9 +64,12 @@ final class Notch: ObservableObject {
     var home: VassyHome { NotchLogic.home(wantsNotch: enabled, hasNotch: available) }
 
     var queue: [SessionItem] { store.queue }
-    var running: [SessionItem] { store.items.filter { $0.phase == .running } }
+    var running: [SessionItem] { store.running }
     var shown: SessionItem? { isCovered ? nil : NotchLogic.shown(queue: queue, page: page) }
     var tabs: [SessionItem] { NotchLogic.tabs(queue: queue, running: running) }
+    var hoverView: NotchLogic.HoverView { NotchLogic.hoverView(queue: queue, running: running) }
+    var rows: [SessionItem] { NotchLogic.rows(queue: queue, running: running) }
+    var more: Int { NotchLogic.more(queue: queue, running: running) }
     var focused: SessionItem? { tabs.isEmpty ? nil : tabs[focus % tabs.count] }
     var mark: PixelMarkView.Mode { !queue.isEmpty ? .waiting : !running.isEmpty ? .working : .idle }
 
@@ -77,7 +81,13 @@ final class Notch: ObservableObject {
     /// The black shape's size. Idle, it is a little wider than the notch and shows the mark.
     func size(open: Bool) -> CGSize {
         let w = notchSize.width, h = notchSize.height
-        if open { return CGSize(width: 480, height: h + (tabs.isEmpty ? NotchLayout.idleBody : 360)) }
+        if open {
+            switch hoverView {
+            case .session: return CGSize(width: 480, height: h + 360)
+            case .overview: return CGSize(width: 480, height: h + NotchLayout.overview(rows: rows.count, more: more > 0))
+            case .idle: return CGSize(width: 480, height: h + NotchLayout.idleBody)
+            }
+        }
         if shown != nil { return CGSize(width: 720, height: h + NotchLayout.stripBody) }
         let ear = !queue.isEmpty ? NotchLayout.waitingEar : !running.isEmpty ? NotchLayout.runningEar : NotchLayout.idleEar
         return CGSize(width: w + 2 * ear + 2 * Self.shoulder, height: h)
@@ -143,7 +153,7 @@ final class Notch: ObservableObject {
             if enteredAt == nil { enteredAt = Date() }
             // With no session to show, a pointer on its way through the menu bar opens nothing.
             if !hover, !isCovered, !tabs.isEmpty || Date().timeIntervalSince(enteredAt!) > 0.25 {
-                if let s = shown, let i = tabs.firstIndex(where: { $0.id == s.id }) { focus = i }
+                focus = shown.flatMap { s in NotchLogic.needsYou(s) ? tabs.firstIndex { $0.id == s.id } : nil } ?? 0
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = true }
             }
         } else if hover {
@@ -448,7 +458,12 @@ private struct NotchActions: View {
 enum NotchLayout {
     static let stripColumn: CGFloat = 270     // the strip's button column
     static let stripBody: CGFloat = 124       // the strip's height below the notch
-    static let idleBody: CGFloat = 92         // the focus view without any session
+    static let idleBody: CGFloat = 92         // the hover view without any session
+    static let row: CGFloat = 52, rowSpacing: CGFloat = 6, moreRow: CGFloat = 26, listTop: CGFloat = 10
+    /// The overview's height below the notch.
+    static func overview(rows: Int, more: Bool) -> CGFloat {
+        listTop + CGFloat(rows) * (row + rowSpacing) + (more ? moreRow + rowSpacing : 0) + 10
+    }
     // The black parts beside the notch: the mark alone, with the running count, with both counts.
     static let idleEar: CGFloat = 48, runningEar: CGFloat = 96, waitingEar: CGFloat = 122
     static let earPadding: CGFloat = 12, earSpacing: CGFloat = 8
@@ -479,12 +494,58 @@ struct NotchReply: View {
     }
 }
 
-/// Hovering the notch: one session at a time, its state, the recommendation and every action.
+/// One session at work in the overview. A click brings its terminal forward.
+struct NotchRow: View {
+    var item: SessionItem
+    var open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 10) {
+                Circle().fill(Ink.phase(item.phase)).frame(width: 7, height: 7)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(item.project.name.uppercased()).font(.system(size: 9.5, weight: .heavy)).tracking(0.8)
+                            .foregroundStyle(Ink.phase(item.phase))
+                        Text(item.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    }
+                    Text(NotchLogic.line(for: item)).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.55))
+                }
+                .lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "terminal").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8).frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.07)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help("Open its terminal")
+    }
+}
+
+/// Hovering the notch: the session that needs an answer in full, else the sessions at work.
 private struct NotchFocus: View {
     @ObservedObject var notch: Notch
 
     var body: some View {
-        if notch.tabs.isEmpty { idle } else { sessions }
+        switch notch.hoverView {
+        case .session: sessions
+        case .overview: overview
+        case .idle: idle
+        }
+    }
+
+    private var overview: some View {
+        VStack(spacing: NotchLayout.rowSpacing) {
+            ForEach(notch.rows) { item in
+                NotchRow(item: item) { notch.perform(.openTerminal, on: item) }.frame(height: NotchLayout.row)
+            }
+            if notch.more > 0 {
+                Button("\(notch.more) more in Vassy") { notch.openPanel() }
+                    .buttonStyle(NotchButtonStyle(primary: false, wide: false)).frame(height: NotchLayout.moreRow)
+            }
+        }
+        .padding(.horizontal, 18).padding(.top, NotchLayout.listTop)
     }
 
     private var idle: some View {

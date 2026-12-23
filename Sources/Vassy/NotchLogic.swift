@@ -72,8 +72,40 @@ enum NotchLogic {
         }
     }
 
+    /// The sessions that need the user come first, then those still being summarized, then the working ones.
     static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
-        Array((queue + running).prefix(maxTabs))
+        Array((queue.filter(needsYou) + rows(queue: queue, running: running, max: .max)).prefix(maxTabs))
+    }
+
+    // MARK: Hover
+
+    enum HoverView { case session, overview, idle }
+    static let maxRows = 3
+
+    /// A session that just stopped waits too, but only its summary tells whether it asks something.
+    static func needsYou(_ item: SessionItem) -> Bool {
+        item.question != nil || item.event.needsPermission || !item.summarizing
+    }
+
+    /// A session that needs an answer gets the whole view, so its agent can go on quickly.
+    /// Otherwise the notch lists who is at work.
+    static func hoverView(queue: [SessionItem], running: [SessionItem]) -> HoverView {
+        queue.contains(where: needsYou) ? .session : queue.isEmpty && running.isEmpty ? .idle : .overview
+    }
+
+    static func rows(queue: [SessionItem], running: [SessionItem], max: Int = maxRows) -> [SessionItem] {
+        Array((queue.filter { !needsYou($0) } + running).prefix(max))
+    }
+
+    /// How many sessions the overview does not show.
+    static func more(queue: [SessionItem], running: [SessionItem]) -> Int {
+        max(0, rows(queue: queue, running: running, max: .max).count - maxRows)
+    }
+
+    /// The summary of a working session is from its last turn, so the row says so.
+    static func line(for item: SessionItem) -> String {
+        if item.phase == .waiting { return "Summarizing …" }
+        return state(for: item).map { "Working · last: \($0)" } ?? "Working …"
     }
 }
 

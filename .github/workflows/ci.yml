@@ -38,9 +38,11 @@ jobs:
           "$app" --snapshot "$out/waiting.png" notch
           "$app" --snapshot "$out/waiting-open.png" notch open
           rm "$VASSY_TEST_BASE/events/snapshot-0001.json"
+          "$app" --snapshot "$out/many-open.png" notch open
+          rm "$VASSY_TEST_BASE"/events/snapshot-000[78].json
           "$app" --snapshot "$out/running.png" notch
           "$app" --snapshot "$out/running-open.png" notch open
-          rm "$VASSY_TEST_BASE/events/snapshot-0004.json"
+          rm "$VASSY_TEST_BASE"/events/snapshot-000[456].json
           "$app" --snapshot "$out/idle.png" notch
           "$app" --snapshot "$out/idle-open.png" notch open
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

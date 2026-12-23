@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
 enum NotchChecks {
-    static var all: [(String, Bool)] { home + strip + guards + mark + star + MainActor.assumeIsolated { layout } }
+    static var all: [(String, Bool)] { home + hover + strip + guards + mark + star + MainActor.assumeIsolated { layout } }
 
     /// Measures the real SwiftUI layout: a reply is never cut, and the strip holds the longest one.
     @MainActor private static var layout: [(String, Bool)] {
@@ -32,6 +32,10 @@ enum NotchChecks {
              width(NotchCount(count: 99, word: "running")) + 2 * NotchLayout.earPadding <= NotchLayout.runningEar
                 && NotchLayout.markWidth + NotchLayout.earSpacing + width(NotchCount(count: 99, word: "waiting")) + NotchLayout.earPadding + 4 <= NotchLayout.waitingEar),
             ("the closed notch always shows the mark, so it can be found", NotchLayout.markWidth + 2 * NotchLayout.earPadding <= NotchLayout.idleEar),
+            ("a row of the overview fits its height", {
+                let i = item("a", state: String(repeating: "A long state that must stay on one line. ", count: 6))
+                return height(NotchRow(item: i) {}, width: 444) <= NotchLayout.row
+            }()),
             ("the strip holds the longest reply in wide characters too", {
                 let wide = SessionAction(label: "続行", text: String(repeating: "続", count: NotchLogic.maxReply))
                 return height(column(wide), width: NotchLayout.stripColumn) <= NotchLayout.stripBody
@@ -49,6 +53,37 @@ enum NotchChecks {
             ("the closed notch says how many wait and how many run",
              NotchLogic.count(1, "waiting") == "1 waiting" && NotchLogic.count(12, "running") == "12 running"),
             ("it names no zeros", NotchLogic.count(0, "waiting") == nil && NotchLogic.count(0, "running") == nil),
+        ]
+    }
+
+    /// Hovering: who needs an answer gets the whole view, else everyone at work is listed.
+    private static var hover: [(String, Bool)] {
+        let run = { (id: String) in var i = item(id, state: "Tests pass"); i.phase = .running; return i }
+        let fresh = { (id: String) in var i = item(id); i.summarizing = true; return i }
+        return [
+            ("hovering lists the sessions at work", NotchLogic.hoverView(queue: [], running: [run("r")]) == .overview),
+            ("a session with a question takes the whole view", NotchLogic.hoverView(queue: [item("w")], running: [run("a"), run("b"), run("c")]) == .session),
+            ("so does a permission dialog, before any summary", {
+                var i = item("p", event: "PermissionRequest", summary: false); i.summarizing = true
+                return NotchLogic.hoverView(queue: [i], running: [run("r")]) == .session
+            }()),
+            ("a held question too, while it is summarized", {
+                var i = item("q", held: true); i.summarizing = true
+                return NotchLogic.hoverView(queue: [i], running: []) == .session
+            }()),
+            ("a session that just stopped does not, until it is known what it needs",
+             NotchLogic.hoverView(queue: [fresh("f")], running: [run("r")]) == .overview
+                && NotchLogic.rows(queue: [fresh("f")], running: [run("r")]).map(\.id) == ["f", "r"]),
+            ("nothing at work and nothing waiting", NotchLogic.hoverView(queue: [], running: []) == .idle),
+            ("three rows, the rest is counted", {
+                let four = ["a", "b", "c", "d"].map(run), three = Array(four.prefix(3))
+                return NotchLogic.rows(queue: [], running: four).map(\.id) == ["a", "b", "c"] && NotchLogic.more(queue: [], running: four) == 1
+                    && NotchLogic.rows(queue: [], running: three).count == 3 && NotchLogic.more(queue: [], running: three) == 0
+            }()),
+            ("the first tab is one that needs an answer", NotchLogic.tabs(queue: [fresh("f"), item("w")], running: [run("r")]).map(\.id) == ["w", "f", "r"]),
+            ("a row says what is known, and that it is from the last turn", NotchLogic.line(for: run("r")) == "Working · last: Tests pass"
+                && NotchLogic.line(for: { var i = item("r", summary: false); i.phase = .running; return i }()) == "Working …"
+                && NotchLogic.line(for: fresh("f")) == "Summarizing …"),
         ]
     }
 
