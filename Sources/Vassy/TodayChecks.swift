@@ -3,7 +3,7 @@ import Foundation
 
 /// Self-tests of the Today briefing, run by `Vassy --selftest` together with the older ones.
 enum TodayChecks {
-    static var all: [(String, Bool)] { gitState + gitHub + shortlist }
+    static var all: [(String, Bool)] { gitState + gitHub + shortlist + picker }
 
     private static var gitState: [(String, Bool)] {
         [
@@ -218,6 +218,40 @@ enum TodayChecks {
                 (1...6).map { pr($0) }, (1...6).map { issue($0) }).count == 12),
             ("a pull request carries the project name of its sessions", list([session("runs", .running, root: "/a")], [pr(1)]).first?.project == "Shop"
                 && list([], [pr(1)]).first?.project == "shop"),
+        ]
+    }
+
+    // MARK: Picker
+
+    private static var picker: [(String, Bool)] {
+        let some = (1...6).map { n in
+            Candidate(id: "c\(n)", kind: .issue, target: .issue("acme/shop#\(n)"), project: "Shop", title: "Bug \(n)", facts: "fact \(n)", reason: "Rule \(n)")
+        }
+        let reply = { (picks: [(String, String)]) in
+            let list = picks.map { ["id": $0.0, "reason": $0.1] }
+            return String(decoding: (try? JSONSerialization.data(withJSONObject: ["picks": list])) ?? Data(), as: UTF8.self)
+        }
+        return [
+            ("unknown and repeated picks are dropped", {
+                let r = Picker.parse(#"Sure: {"picks":[{"id":"c2","reason":"Quick win"},{"id":"c9","reason":"x"},{"id":"c2","reason":"again"}]}"#, from: Array(some.prefix(3)))
+                return r.map(\.id) == ["c2"] && r.first?.reason == "Quick win"
+            }()),
+            ("three picks at most", Picker.parse(reply([("c5", "a"), ("c4", "b"), ("c3", "c"), ("c2", "d"), ("c1", "e")]), from: some).map(\.id) == ["c5", "c4", "c3"]),
+            ("reasons are short, clean and never empty", {
+                let r = Picker.parse(reply([("c1", "A\u{1B}[2J\nB"), ("c2", String(repeating: "x", count: 400)), ("c3", " \n ")]), from: some).map(\.reason)
+                return r == ["A [2J B", String(repeating: "x", count: 140), "Rule 3"]
+            }()),
+            ("no picks from other text", Picker.parse("no json", from: some).isEmpty && Picker.parse("} {", from: some).isEmpty),
+            ("the rules pick the first three", Picker.fallback(some).map(\.id) == ["c1", "c2", "c3"] && Picker.fallback(some)[0].reason == "Rule 1"),
+            ("nothing to do, nothing to ask", Picker.pick([]).isEmpty),
+            ("candidates stay inside a fence that is new each time", {
+                let fence = { (p: String) in p.range(of: "<today-data-[a-z0-9-]+>", options: .regularExpression).map { String(p[$0]) } }
+                let a = Picker.prompt(some, language: "German"), b = Picker.prompt(some, language: "German")
+                guard let open = fence(a), let other = fence(b), open != other,
+                      let from = a.range(of: open), let to = a.range(of: open.replacingOccurrences(of: "<", with: "</")) else { return false }
+                let inside = a[from.upperBound..<to.lowerBound], outside = a[..<from.lowerBound] + a[to.upperBound...]
+                return some.allSatisfy { inside.contains($0.id) && inside.contains($0.title) && !outside.contains($0.title) } && a.contains("in German")
+            }()),
         ]
     }
 
