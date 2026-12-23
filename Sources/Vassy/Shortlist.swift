@@ -143,7 +143,7 @@ enum Shortlist {
         let summary = item.summary
         return Candidate(id: "", kind: kind, target: .session(item.id), project: item.project.name, title: item.title, facts: facts([
             "\(item.agentName) session, \(reason), last active \(ago(Date(timeIntervalSince1970: item.event.at / 1000), now))",
-            item.ask.flatMap { $0.isEmpty ? nil : "question: \($0)" }, summary.flatMap { $0.state.isEmpty ? nil : "state: \($0)" },
+            item.ask.flatMap { $0.isEmpty ? nil : "question: \($0)" }, summary.flatMap { $0.state.isEmpty ? nil : "state: \($0.state)" },
             kind == .waiting && !item.urgency.reasons.isEmpty ? item.urgency.reasons.joined(separator: ", ") : nil,
             kind == .waiting ? left : nil,
             pull.map { "on its branch: pull request #\($0.number), \($0.isDraft ? "draft, " : "")\(pullReason($0))" },
