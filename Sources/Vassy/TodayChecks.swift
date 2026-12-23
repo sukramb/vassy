@@ -3,7 +3,7 @@ import Foundation
 
 /// Self-tests of the Today briefing, run by `Vassy --selftest` together with the older ones.
 enum TodayChecks {
-    static var all: [(String, Bool)] { gitState + gitHub }
+    static var all: [(String, Bool)] { gitState + gitHub + shortlist }
 
     private static var gitState: [(String, Bool)] {
         [
@@ -69,7 +69,7 @@ enum TodayChecks {
         var o: [String: Any] = [
             "number": 12, "title": "Rate limits", "url": "https://github.com/acme/shop/pull/12", "isDraft": false,
             "author": ["login": "ada", "is_bot": false], "updatedAt": "2026-12-20T08:00:00Z", "headRefName": "limits",
-            "mergeable": "MERGEABLE", "reviewDecision": "", "reviewRequests": [], "statusCheckRollup": checks,
+            "mergeable": "MERGEABLE", "isCrossRepository": false, "reviewDecision": "", "reviewRequests": [], "statusCheckRollup": checks,
         ]
         o.merge(changes) { $1 }
         guard let d = try? JSONSerialization.data(withJSONObject: [o]) else { return nil }
@@ -89,6 +89,7 @@ enum TodayChecks {
                 && pull(checks: [context("PENDING")])?.checks == .running && pull(checks: [context("SUCCESS")])?.checks == .green),
             ("only a known conflict is one", pull(["mergeable": "CONFLICTING"])?.hasConflict == true
                 && pull(["mergeable": "UNKNOWN"])?.hasConflict == false),
+            ("no word on conflicts is not a promise", pull()?.isMergeable == true && pull(["mergeable": "UNKNOWN"])?.isMergeable == false),
             ("bots and own pull requests", pull(["author": ["login": "app/dependabot", "is_bot": true]])?.isBot == true
                 && pull()?.isBot == false && pull()?.isMine == true && pull(["author": ["login": "bob"]])?.isMine == false),
             ("a deleted author breaks nothing", pull(["author": NSNull()])?.author == ""),
@@ -129,6 +130,94 @@ enum TodayChecks {
                 [ "$1" = api ] && echo ada && exit; echo "error connecting to api.github.com" >&2; exit 1
                 """) { let r = GitHubFacts.load(repos: ["acme/shop"], gh: $0); return r.problem == .unreachable && r.failedRepos.isEmpty }),
             ("no gh, no GitHub", GitHubFacts.load(repos: ["acme/shop"], gh: nil).problem == .notInstalled),
+        ]
+    }
+
+    // MARK: Shortlist
+
+    private static let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    static func session(_ id: String, _ phase: Phase = .waiting, ended: Bool = false, root: String? = nil, changed: Int = 0,
+                        unpushed: Int = 0, branch: String = "main", hoursAgo: Double = 1, blocks: Bool = true) -> WorkSession {
+        let at = (now.timeIntervalSince1970 - hoursAgo * 3600) * 1000
+        let summary = Summary(project: "Shop", title: id, context: "", state: "", kind: "decision", question: "Ship it?",
+                              recommendation: "", actions: [], blocks: blocks)
+        let item = SessionItem(id: id, event: HookEvent(sessionId: id, cwd: root, event: "Stop", at: at, waitingSince: at),
+                               summary: summary, phase: phase, summarizing: false, summaryFailed: false, sortKey: at)
+        let git = root.map { GitState(root: $0, slug: "acme/shop", branch: branch, changed: changed, untracked: 0, unpushed: unpushed) }
+        return WorkSession(item: item, git: git, ended: ended)
+    }
+
+    static func pr(_ n: Int, daysAgo: Double = 1, _ change: (inout PullRequest) -> Void = { _ in }) -> PullRequest {
+        var p = PullRequest(repo: "acme/shop", number: n, title: "Change \(n)", url: "https://github.com/acme/shop/pull/\(n)", author: "ada",
+                            isBot: false, isDraft: false, isMine: true, reviewRequestedFromMe: false, hasConflict: false, isMergeable: true,
+                            isFork: false, branch: "b\(n)", checks: .green, review: "", updatedAt: now.addingTimeInterval(-daysAgo * 86_400))
+        change(&p)
+        return p
+    }
+
+    static func issue(_ n: Int, daysAgo: Double = 1, mine: Bool = false) -> Issue {
+        Issue(repo: "acme/shop", number: n, title: "Bug \(n)", url: "https://github.com/acme/shop/issues/\(n)", assignedToMe: mine,
+              updatedAt: now.addingTimeInterval(-daysAgo * 86_400))
+    }
+
+    private static func list(_ s: [WorkSession] = [], _ p: [PullRequest] = [], _ i: [Issue] = []) -> [Candidate] {
+        Shortlist.make(sessions: s, pulls: p, issues: i, now: now)
+    }
+
+    private static var shortlist: [(String, Bool)] {
+        let theirs = { (p: inout PullRequest) in p.isMine = false }
+        return [
+            ("every kind, in order of rank", {
+                let all = list([session("done", .done, root: "/a", changed: 2), session("waits")],
+                               [pr(3) { $0.isDraft = true }, pr(2) { theirs(&$0); $0.reviewRequestedFromMe = true }, pr(1)], [issue(9)])
+                return all.map(\.kind) == [.waiting, .unfinished, .pull, .review, .draft, .issue]
+                    && all.map(\.id) == ["c1", "c2", "c3", "c4", "c5", "c6"]
+                    && all.map(\.target) == [.session("waits"), .session("done"), .pull("acme/shop#1"), .pull("acme/shop#2"),
+                                             .pull("acme/shop#3"), .issue("acme/shop#9")]
+            }()),
+            ("reasons say what is known", {
+                let r = { (p: PullRequest) in list([], [p]).first?.reason }
+                return list([session("a", .done, root: "/a", changed: 2)]).first?.reason == "Agent is done, 2 files not committed"
+                    && list([session("a", .done, ended: true, root: "/a", changed: 1, unpushed: 3)]).first?.reason
+                        == "Session ended, 1 file not committed, 3 commits not pushed"
+                    && list([session("a")]).first?.reason == "Waits for you and blocks the agent"
+                    && list([session("a", blocks: false)]).first?.reason == "Waits for your answer"
+                    && r(pr(1)) == "Checks are green, no conflicts" && r(pr(1) { $0.isMergeable = false }) == "Checks are green"
+                    && r(pr(1) { $0.checks = .none; $0.review = "APPROVED" }) == "Approved, no conflicts"
+                    && r(pr(1) { $0.checks = .failing; $0.hasConflict = true; $0.isMergeable = false }) == "Has merge conflicts, checks are failing"
+                    && r(pr(1, daysAgo: 2) { $0.isDraft = true }) == "Your draft, updated 2 days ago"
+            }()),
+            ("one folder, one recommendation", list([session("old", .done, ended: true, root: "/a", changed: 1, hoursAgo: 9),
+                session("new", .done, ended: true, root: "/a", changed: 1, hoursAgo: 2)]).map(\.target) == [.session("new")]),
+            ("a folder someone works in is not left behind", list([session("runs", .running, root: "/a", changed: 1),
+                session("old", .done, ended: true, root: "/a", changed: 1)]).isEmpty
+                && list([session("waits", root: "/a", changed: 1), session("old", .done, root: "/a", changed: 1)]).map(\.target) == [.session("waits")]),
+            ("a pull request belongs to the session on its branch", {
+                let all = list([session("waits", root: "/a", branch: "b12")], [pr(12), pr(13)])
+                return all.map(\.target) == [.session("waits"), .pull("acme/shop#13")] && all[0].facts.contains("pull request #12")
+            }()),
+            ("a fork's branch of the same name is something else", list([session("waits", root: "/a", branch: "main")],
+                [pr(12) { $0.branch = "main"; $0.isFork = true }]).count == 2),
+            ("a pull request an agent is working on is left alone", list([session("runs", .running, root: "/a", branch: "b12")], [pr(12)]).isEmpty),
+            ("bots and dust are left out", list([], [pr(1) { $0.isBot = true }, pr(2, daysAgo: 31), pr(3, daysAgo: 31) { $0.isDraft = true }],
+                                               [issue(4, daysAgo: 31, mine: true), issue(5, daysAgo: 15)]).isEmpty),
+            ("waiting for others is not work", list([], [pr(1) { $0.review = "REVIEW_REQUIRED" }, pr(2) { $0.checks = .running }, pr(3, theirs)]).isEmpty),
+            ("ready before stopped, assigned before new", {
+                let all = list([], [pr(1) { $0.checks = .failing }, pr(2, daysAgo: 3)], [issue(3), issue(4, daysAgo: 20, mine: true)])
+                return all.map(\.target) == [.pull("acme/shop#2"), .pull("acme/shop#1"), .issue("acme/shop#4"), .issue("acme/shop#3")]
+                    && all[2].reason == "Assigned to you"
+            }()),
+            ("the oldest review request comes first", list([], [pr(1) { theirs(&$0); $0.reviewRequestedFromMe = true },
+                pr(2, daysAgo: 5) { theirs(&$0); $0.reviewRequestedFromMe = true }]).map(\.target) == [.pull("acme/shop#2"), .pull("acme/shop#1")]),
+            ("no kind crowds out the others", {
+                let all = list([], (1...30).map { pr($0) }, [issue(90), issue(91)])
+                return all.filter { $0.kind == .pull }.count == 4 && all.filter { $0.kind == .issue }.count == 2
+            }()),
+            ("never more than twelve", list((1...6).map { session("w\($0)") } + (1...6).map { session("d\($0)", .done, root: "/\($0)", changed: 1) },
+                (1...6).map { pr($0) }, (1...6).map { issue($0) }).count == 12),
+            ("a pull request carries the project name of its sessions", list([session("runs", .running, root: "/a")], [pr(1)]).first?.project == "Shop"
+                && list([], [pr(1)]).first?.project == "shop"),
         ]
     }
 

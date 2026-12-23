@@ -8,7 +8,10 @@ struct PullRequest: Codable, Equatable, Identifiable {
     var title: String
     var url: String
     var author: String
-    var isBot, isDraft, isMine, reviewRequestedFromMe, hasConflict: Bool
+    var isBot, isDraft, isMine, reviewRequestedFromMe: Bool
+    var hasConflict: Bool
+    var isMergeable: Bool     // false also when GitHub has not worked it out yet
+    var isFork: Bool          // comes from a fork, so its branch name says nothing about branches here
     var branch: String
     var checks: Checks
     var review: String        // "APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED" or ""
@@ -42,7 +45,7 @@ enum GitHubFacts {
     private struct RawCheck: Decodable { var status, conclusion, state: String? }
     private struct RawPull: Decodable {
         var number: Int, title: String, url: String, updatedAt: Date
-        var isDraft: Bool?, author: RawUser?, headRefName: String?, mergeable: String?, reviewDecision: String?
+        var isDraft: Bool?, isCrossRepository: Bool?, author: RawUser?, headRefName: String?, mergeable: String?, reviewDecision: String?
         var reviewRequests: [RawUser]?, statusCheckRollup: [RawCheck]?
     }
     private struct RawIssue: Decodable { var number: Int, title: String, url: String, updatedAt: Date, assignees: [RawUser]? }
@@ -65,7 +68,8 @@ enum GitHubFacts {
             PullRequest(repo: repo, number: p.number, title: title(p.title), url: p.url, author: p.author?.login ?? "",
                         isBot: p.author?.is_bot == true, isDraft: p.isDraft == true, isMine: isMe(p.author, me),
                         reviewRequestedFromMe: (p.reviewRequests ?? []).contains { isMe($0, me) },
-                        hasConflict: p.mergeable == "CONFLICTING", branch: p.headRefName ?? "",
+                        hasConflict: p.mergeable == "CONFLICTING", isMergeable: p.mergeable == "MERGEABLE",
+                        isFork: p.isCrossRepository == true, branch: p.headRefName ?? "",
                         checks: sum(p.statusCheckRollup ?? []), review: p.reviewDecision ?? "", updatedAt: p.updatedAt)
         }
     }
@@ -129,7 +133,7 @@ enum GitHubFacts {
                     ask([kind, "list", "--repo", repo, "--state", "open", "--limit", "50", "--json", fields])
                 }
                 var r = GitHubResult()
-                let pulls = list("pr", "number,title,url,isDraft,author,updatedAt,headRefName,mergeable,reviewDecision,reviewRequests,statusCheckRollup")
+                let pulls = list("pr", "number,title,url,isDraft,author,updatedAt,headRefName,isCrossRepository,mergeable,reviewDecision,reviewRequests,statusCheckRollup")
                 if let pulls, pulls.status == 0, let parsed = parsePulls(pulls.out, repo: repo, me: me) { r.pulls = parsed } else {
                     r.problem = problem(of: pulls)
                     r.failedRepos = [repo]
