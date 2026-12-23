@@ -1,7 +1,16 @@
 import SwiftUI
 import ServiceManagement
 
-enum Tab { case queue, all }
+enum Tab {
+    case queue, today, all
+    var title: String {
+        switch self {
+        case .queue: return "Queue"
+        case .today: return "Today"
+        case .all: return "All sessions"
+        }
+    }
+}
 
 /// How tall the panel may get, and who to tell when its content wants another height.
 /// The panel grows with its content so everything is visible at a glance, and only
@@ -10,6 +19,8 @@ enum Tab { case queue, all }
 final class PanelLayout: ObservableObject {
     static let width: CGFloat = 520
     @Published var maxHeight: CGFloat = 780
+    @Published var tab: Tab = .queue
+    var expandsLists = false   // snapshots show the Today tab with its lists open
     var onHeight: (CGFloat) -> Void = { _ in }
 }
 
@@ -32,18 +43,20 @@ extension View {
 
 struct RootView: View {
     @ObservedObject var store: Store
+    @ObservedObject var today: Today
     @ObservedObject var layout: PanelLayout
     @ObservedObject private var updates = Updates.shared
     @ObservedObject private var support = Support.shared
-    @State private var tab: Tab
     @State private var contentHeight: CGFloat = 400
     @State private var headerHeight: CGFloat = 80
     @State private var footerHeight: CGFloat = 40
 
-    init(store: Store, layout: PanelLayout, initialTab: Tab = .queue) {
+    private var tab: Tab { layout.tab }
+
+    init(store: Store, today: Today, layout: PanelLayout) {
         self.store = store
+        self.today = today
         self.layout = layout
-        _tab = State(initialValue: initialTab)
     }
 
     /// Height of the scrolling part: all of its content, unless that would not fit on screen.
@@ -61,6 +74,7 @@ struct RootView: View {
             Group {
                 switch tab {
                 case .queue: QueueView(store: store)
+                case .today: TodayView(store: store, today: today, expanded: layout.expandsLists)
                 case .all: OverviewView(store: store)
                 }
             }
@@ -82,13 +96,14 @@ struct RootView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(tab == .queue ? "Queue" : "All sessions").font(.system(size: 17, weight: .bold))
+                Text(tab.title).font(.system(size: 17, weight: .bold))
                 Spacer()
-                Picker("", selection: $tab) {
+                Picker("", selection: $layout.tab) {
                     Text("Queue").tag(Tab.queue)
+                    Text("Today").tag(Tab.today)
                     Text("All").tag(Tab.all)
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 150)
+                .pickerStyle(.segmented).labelsHidden().frame(width: 220)
             }
             if tab == .queue { ProgressBar(done: store.handledToday, open: store.queue.count, urgentFirst: $store.urgentFirst) }
             if tab == .queue, !store.closable.isEmpty { tidyHint }
@@ -104,7 +119,7 @@ struct RootView: View {
             Image(systemName: "checkmark.circle").foregroundStyle(Color.good)
             Text("\(n) finished session\(n == 1 ? " is" : "s are") still open in your terminal")
             Spacer()
-            Button("Tidy up") { tab = .all }.buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Color.accentColor)
+            Button("Tidy up") { layout.tab = .all }.buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Color.accentColor)
         }
         .font(.system(size: 12)).foregroundStyle(.secondary)
     }
@@ -130,6 +145,8 @@ struct RootView: View {
                     get: { SMAppService.mainApp.status == .enabled },
                     set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
                 Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
+                Toggle("GitHub", isOn: $today.githubEnabled)
+                Toggle("Morning notification", isOn: $today.notifies)
                 Button("Check for updates…") { updates.check() }
                 Button("Agents…") { SetupWindow.show() }
                 Text("Vassy \(Updates.current)")
@@ -547,6 +564,13 @@ struct CurrentCard: View {
                 .keyboardShortcut("o", modifiers: .command)
             Button { store.dismiss(item) } label: { KeyLabel(title: "Hide", key: "⌘D") }
                 .keyboardShortcut("d", modifiers: .command)
+            if item.canAskStatus {
+                Button { store.askStatus(item) } label: {
+                    Text("Ask for status").font(.system(size: 12.5, weight: .semibold)).lineLimit(1).fixedSize()
+                        .frame(maxWidth: .infinity).frame(height: 32)
+                }
+                .help("Types into the session: \(Messages.status(language: Summarizer.language)) Your question stays open.")
+            }
         }
         .buttonStyle(ActionStyle(kind: .secondary))
         .padding(.top, 4)
@@ -948,6 +972,12 @@ struct OverviewRow: View {
                         .help("Ends this session with /exit and closes its terminal tab. The conversation stays on disk: claude --resume \(item.id)")
                         .accessibilityLabel("Close this session")
                 }
+            }
+            if item.canAskStatus {
+                Button { store.askStatus(item) } label: { Image(systemName: "text.bubble") }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                    .help("Ask for status: \(Messages.status(language: Summarizer.language))")
+                    .accessibilityLabel("Ask for status")
             }
             Button { store.open(item) } label: { Image(systemName: "arrow.up.forward.square") }
                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Open the terminal tab")
