@@ -29,21 +29,3 @@ jobs:
           echo "$out"
           # every line must start with "ok", and there must be some
           [ -n "$out" ] && ! echo "$out" | grep -qv '^ok'
-      # Temporary, for the review of this pull request; removed before the merge.
-      - name: Snapshots
-        run: |
-          app="$(swift build --show-bin-path)/Vassy"; export VASSY_TEST_BASE="$RUNNER_TEMP/base"; out="$RUNNER_TEMP/shots"
-          mkdir -p "$VASSY_TEST_BASE" "$out"; sleep 600 & python3 .github/tmp/fixture.py "$VASSY_TEST_BASE" $!
-          shot() { cp "$VASSY_TEST_BASE/$1.json" "$VASSY_TEST_BASE/today.json"; "$app" --snapshot "$out/$2.png" "${@:3}"; }
-          shot full today-light today -githubEnabled YES
-          shot full today-dark today dark -githubEnabled YES
-          shot full today-open today open -githubEnabled YES
-          shot full today-github-off today -githubEnabled NO
-          shot empty today-nothing today -githubEnabled YES
-          shot offline today-offline today -githubEnabled YES
-          shot full queue queue -githubEnabled YES
-          shot full all all -githubEnabled YES
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: snapshots
-          path: ${{ runner.temp }}/shots
