@@ -43,15 +43,15 @@ enum Tmux {
     }
 
     /// Opens a new tmux window in `folder` (checked by Terminal.shellFolder first), in the same
-    /// tmux session, and starts the agent there. The window stays when the agent exits.
-    static func startAgent(_ agent: Agent, in folder: String, nextTo pane: Pane) -> Result<Void, TerminalError> {
+    /// tmux session, and runs `command` there. The window stays when it exits.
+    static func start(_ command: String, in folder: String, nextTo pane: Pane) -> Result<Void, TerminalError> {
         guard let out = run(["new-window", "-t", pane.session + ":", "-c", literal(folder), "-P", "-F", "#{pane_id}"]),
               let id = out.split(separator: "\n").first.map(String.init),
               id.range(of: #"^%[0-9]{1,6}\z"#, options: .regularExpression) != nil else {
             return .failure(TerminalError(message: "tmux could not open a new window."))
         }
         let new = Pane(id: id, session: pane.session)
-        guard type(agent.rawValue, into: new), submit(new) else { return .failure(TerminalError(message: "tmux did not respond.")) }
+        guard type(command, into: new), submit(new) else { return .failure(TerminalError(message: "tmux did not respond.")) }
         _ = showClient(of: pane.session)
         return .success(())
     }

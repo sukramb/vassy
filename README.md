@@ -40,12 +40,41 @@ https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 - Tells you when a Claude Code session has grown long, and compacts it or starts a fresh one in the same folder with one click.
 - Keeps your terminal tidy: finished Claude Code sessions can be closed one by one or all at once
   (`/exit`, then the window closes; `claude --resume` brings a conversation back).
+- Starts your day with **Today**: up to three things to do next, each with a reason (or up to 5 or 8, if you like). It looks at
+  your sessions, at work that was never committed or pushed and, if you switch GitHub on, at open
+  pull requests and issues. See [Today](#today).
+- Asks a session where it stands: what is done, what is missing, what comes next.
 - Opens from anywhere with `⌥⌘C`.
+
+## Today
+
+The first time you open Vassy each day, it shows the Today tab. It is made once a day, after 4:00,
+as soon as your Mac is awake (offline, Vassy keeps trying to reach GitHub), and a notification tells you when it is ready.
+
+| You see | Where it comes from |
+| --- | --- |
+| Sessions that wait for you, and work left uncommitted or unpushed | Vassy's own state and `git status` in the session's folder |
+| Your pull requests that can be merged, fail their checks or have conflicts, and reviews you were asked for | [`gh`](https://cli.github.com), only with GitHub switched on |
+| Your drafts, issues assigned to you, and other issues updated in the last two weeks | `gh`, only with GitHub switched on |
+
+Fixed rules rank up to 12 candidates ([`Shortlist.swift`](Sources/Vassy/Shortlist.swift)). The
+summarizer CLI picks up to three of them (5 or 8 under gear menu › Recommendations) and writes the reason. It can only name candidates from
+that list, and without an answer from it the rules decide alone.
+
+From there you open the session or the page, ask a session for its status, resume a Claude Code
+session that ended in the last three days, or start a new session on a pull request or issue.
+Vassy shows the exact message before it starts one, and that message asks the agent not to
+change anything yet.
+
+**GitHub is off by default.** Switch it on in the Today tab or under gear menu › GitHub. Vassy only
+reads: it never merges, closes or comments. It asks about at most 20 repositories, those you had a
+session in during the last two weeks. The notification can be switched off in the gear menu.
 
 ## Requirements
 
 - macOS 15 or later, with Terminal, iTerm2 or Ghostty (1.3 or later); tmux inside any of them works too
 - Claude Code, Codex CLI and/or Grok Build, signed in (Codex and Grok support are in beta)
+- Optional: the [GitHub CLI](https://cli.github.com), signed in, for pull requests and issues in Today
 
 ## Install
 
@@ -132,6 +161,9 @@ ready-made answers as untrusted:
 - Nothing is typed unless the agent is the program in the foreground of that tab, so a
   reply can never land at a shell prompt.
 - While an agent shows a permission dialog, Vassy sends nothing and only opens the tab.
+- The messages Vassy writes itself (asking for a status, starting a session on a pull request or
+  issue) are fixed texts. Only a number and your language are filled in, never a title or
+  anything else read from GitHub.
 - Answers to Claude Code's multiple-choice questions are handed to Claude Code as answers,
   never typed into the terminal. Grok Build's questions are answered in its tab: Grok
   takes no answers from a hook.
@@ -144,7 +176,18 @@ Vassy has no account and no analytics. A transcript is only ever handed to an ag
 that is already on your Mac (Claude Code, or Codex if that is the one you have), on the
 login you already use. All state lives in `~/.vassy`.
 
-The app's only requests of its own are for updates: every few hours it reads
+For Today, that same CLI gets a list of up to 12 candidates, once a day and whenever you refresh or
+switch GitHub on. For a session it holds the project, title, open question, current state and git
+state. With GitHub switched on, Vassy also runs `gh`, which asks GitHub for the open pull requests
+and issues of your recent repositories under your own login. Their titles and status, such as
+failing checks, then join the list. Vassy never sees or stores a token. It reads your GitHub
+username to tell which pull requests and issues are yours, and keeps the last result in `~/.vassy`.
+
+To read the git state, Vassy runs `git status` in the folders your sessions run in. If one of them is
+on an external drive or in Documents, Desktop or Downloads, macOS asks once whether Vassy may open
+files there. Without that permission, Today simply shows no git state for those folders.
+
+The only requests the app makes itself are for updates: every few hours it reads
 `https://www.vassy.app/appcast.xml`, without cookies or any identifier. When a newer version
 exists it downloads it from this repository's GitHub releases, checks its signature and installs it while the panel
 is closed, using [Sparkle](https://sparkle-project.org). Switch it off under gear menu › Update automatically.
@@ -187,11 +230,13 @@ summarizer assign sessions that run elsewhere.
 - Claude Code's list of live sessions is read from an undocumented folder
   (`~/.claude/sessions`); if that format changes, liveness falls back to a time limit.
 
+- Today reads repositories on github.com only, and resumes Claude Code sessions only.
+
 ## Development
 
 ```sh
 ./build.sh                 # build and install for this Mac (ad-hoc signed)
-swift build && "$(swift build --show-bin-path)/Vassy" --selftest   # safety guards and the support nudge
+swift build && "$(swift build --show-bin-path)/Vassy" --selftest   # safety guards, the rules behind Today, the support nudge
 scripts/release.sh         # signed, notarized build, GitHub release and update-feed pull request
 ```
 
@@ -200,6 +245,10 @@ config files it edits under that folder, so hooks and setup can be tried without
 your real `~/.vassy` or `~/.claude`. Release builds ignore the variable.
 
 The website is the static page in `site/`.
+
+Issues and pull requests are welcome. The rules behind Today are plain functions with their checks
+next to them in [`TodayChecks.swift`](Sources/Vassy/TodayChecks.swift), so a better ranking is a
+good first contribution.
 
 ## Support
 

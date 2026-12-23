@@ -439,6 +439,27 @@ html[data-dark] .works { background: rgba(255,255,255,.07); }
 @media (max-width: 980px) { .f, .f.wide { grid-column: span 6; } .f.full { grid-column: span 12; } }
 @media (max-width: 640px) { .f, .f.wide, .f.full { grid-column: span 12; min-height: 0; } }
 
+/* ── today ──────────────────────────────────────────────── */
+.today { padding: 0 0 var(--sec); }
+.today .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); gap: 70px; align-items: center; }
+.tpoints { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; color: var(--ink-2); }
+.tpoints b { color: var(--ink); font-weight: 600; }
+.tsrc { margin: 26px 0 0; color: var(--ink-2); }
+.tcard { box-sizing: border-box; padding: 16px; border-radius: 22px; border: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 70%, white 30%); box-shadow: 0 30px 60px -34px rgba(23,21,15,.45); font-size: 14px; }
+html[data-dark] .tcard { background: color-mix(in srgb, var(--paper) 90%, white 10%); }
+.tc-h { display: flex; align-items: baseline; justify-content: space-between; padding: 2px 4px 12px; color: var(--ink-2); font-size: 12.5px; }
+.tc-h strong { font-size: 18px; color: var(--ink); }
+.tc-i { display: flex; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); }
+.tc-i + .tc-i { margin-top: 8px; }
+.tc-i > i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); font: 700 12px var(--sans); }
+.tc-i > div { min-width: 0; }
+.tc-i small { display: block; font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
+.tc-i b { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; }
+.tc-i p { margin: 3px 0 10px; color: var(--ink-2); line-height: 1.4; }
+.tc-i span { display: inline-block; margin-right: 6px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; }
+.tc-i span.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+@media (max-width: 900px) { .today .wrap { grid-template-columns: 1fr; gap: 44px; } }
+
 /* ── privacy ────────────────────────────────────────────── */
 .privacy { padding: calc(var(--sec) * .5) 0 var(--sec); }
 .privacy .wrap { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 70px; align-items: start; }
@@ -739,6 +760,28 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   </div>
 </section>
 
+<section class="today" id="today">
+  <div class="wrap">
+    <div>
+      <p class="kicker reveal">Today</p>
+      <h2 class="reveal">Open your Mac. <em>Know what is next.</em></h2>
+      <p class="big reveal">Once a day, Vassy picks up to three things to do next and says why. It looks at your sessions, at work that was never pushed and, if you want, at your open pull requests and issues.</p>
+      <ul class="tpoints reveal">
+        <li><b>Ask for status.</b> One click asks a session what is done, what is missing and what comes next.</li>
+        <li><b>Start from an issue.</b> Vassy opens an agent in the right folder and shows you the message first.</li>
+        <li><b>GitHub is off until you turn it on.</b> It uses your own <code>gh</code> login, stores no token and only reads.</li>
+      </ul>
+      <p class="tsrc reveal">The rules that rank your work are open source. <a href="https://github.com/sukramb/vassy/blob/main/Sources/Vassy/Shortlist.swift" target="_blank" rel="noopener" data-track="GitHub" data-place="today">Read them, or improve them</a>.</p>
+    </div>
+    <div class="tcard reveal" role="img" aria-label="Example of the Today tab with three suggestions: answer a waiting session in Atlas API, merge pull request 12, and commit two files in Storefront">
+      <div class="tc-h"><strong>Today</strong><span>Updated 08:12</span></div>
+      <div class="tc-i"><i>1</i><div><small style="--c:var(--c2)">Atlas API</small><b>Make payment retries safe</b><p>Has waited for your okay since yesterday and cannot go on without it.</p><span class="on">Open</span><span>Ask for status</span></div></div>
+      <div class="tc-i"><i>2</i><div><small style="--c:var(--c2)">Atlas API</small><b>PR #12 Rate limits per customer</b><p>Checks are green and there are no conflicts.</p><span class="on">Open PR</span><span>Start session</span></div></div>
+      <div class="tc-i"><i>3</i><div><small style="--c:var(--c1)">Storefront</small><b>Search filters</b><p>The agent is done, but 2 files are not committed.</p><span class="on">Open</span><span>Ask for status</span></div></div>
+    </div>
+  </div>
+</section>
+
 <section class="features" id="features">
   <div class="wrap">
     <p class="kicker reveal">What you get</p>
@@ -792,7 +835,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       <article class="f full reveal">
         <div class="art"><span class="keycap">⌥⌘C</span><span class="keycap">⌘→ Later</span><span class="keycap">⌘O Open tab</span><span class="keycap">⌘D Hide</span></div>
         <h3>A queue, not a dashboard</h3>
-        <p>Open it from anywhere. The session that has waited longest comes first. Push one to the back, jump into its tab when you need the full picture, or hide it for good. A notification tells you when a new one starts waiting.</p>
+        <p>Open it from anywhere. What blocks an agent and takes one click comes first. Push one to the back, jump into its tab when you need the full picture, or hide it for good. A notification tells you when a new one starts waiting.</p>
       </article>
     </div>
   </div>
@@ -806,7 +849,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
     </div>
     <ul class="plist">
       <li class="reveal"><span class="no">01</span><div><h3>No account, no tracking in the app</h3><p>Vassy is a single local app without a backend. Its only request to us is a look at one small file every few hours to see whether a newer version exists, and you can switch that off.</p></div></li>
-      <li class="reveal"><span class="no">02</span><div><h3>Summaries run through your own agent</h3><p>The only place a transcript is sent is an agent CLI already on your Mac: Claude Code, or Codex if that is the one you have. It runs on the login you already use.</p></div></li>
+      <li class="reveal"><span class="no">02</span><div><h3>Summaries run through your own agent</h3><p>The only place a transcript is sent is an agent CLI already on your Mac: Claude Code, or Codex if that is the one you have. It runs on the login you already use. For Today it also gets a short list of your sessions and, only if you turn GitHub on, the titles and status of open pull requests and issues.</p></div></li>
       <li class="reveal"><span class="no">03</span><div><h3>Answers are checked before they are typed</h3><p>The summarizer treats your session as data, not instructions. Every ready-made answer shows its exact text; anything that looks like a command is dropped, and nothing is typed unless your agent is the program in that tab.</p></div></li>
       <li class="reveal"><span class="no">04</span><div><h3>Open source</h3><p>Every line is <a href="https://github.com/sukramb/vassy" target="_blank" rel="noopener">on GitHub</a> under the MIT license. Read what the hook and the summarizer do before you install.</p></div></li>
       <li class="reveal"><span class="no">05</span><div><h3>Everything stays in one folder</h3><p>Queue state lives in <code>~/.vassy</code>. Delete the folder and it is gone.</p></div></li>

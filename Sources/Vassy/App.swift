@@ -148,8 +148,9 @@ enum Main {
                     return ttys.allSatisfy { Terminal.agentInForeground(tty: $0, agent: .claude) }
                 }()),
             ]
-            for (name, ok) in checks { print(ok ? "ok   " : "FAIL ", name) }
-            exit(checks.allSatisfy { $0.1 } ? 0 : 1)
+            let all = checks + TodayChecks.all
+            for (name, ok) in all { print(ok ? "ok   " : "FAIL ", name) }
+            exit(all.allSatisfy { $0.1 } ? 0 : 1)
         }
         // Debug: Vassy --summarize <transcript.jsonl> [cwd] [claude|codex|grok]
         if args.count >= 3, args[1] == "--summarize" {
@@ -207,19 +208,23 @@ enum Main {
             }
             exit(0)
         }
-        // Debug: Vassy --snapshot <out.png> [all|setup] [dark]
+        // Debug: Vassy --snapshot <out.png> [all|today|setup] [open] [dark]
         if args.count >= 3, args[1] == "--snapshot" {
             MainActor.assumeIsolated {
                 _ = NSApplication.shared
                 let store = Store()
                 RunLoop.main.run(until: Date().addingTimeInterval(2))
                 let setup = args.contains("setup")
+                let today = Today(store: store, isSnapshot: true)
                 let layout = PanelLayout()
+                layout.tab = args.contains("all") ? .all : args.contains("today") ? .today : .queue
+                layout.expandsLists = args.contains("open")
+                layout.isSnapshot = true
                 layout.maxHeight = 1000
                 var win: NSWindow?
                 layout.onHeight = { h in win?.setContentSize(NSSize(width: PanelLayout.width, height: h)) }
                 let host = setup ? NSHostingView(rootView: AnyView(SetupView {}))
-                                 : NSHostingView(rootView: AnyView(RootView(store: store, layout: layout, initialTab: args.contains("all") ? .all : .queue)))
+                                 : NSHostingView(rootView: AnyView(RootView(store: store, today: today, layout: layout)))
                 host.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua)
                 let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: setup ? 460 : PanelLayout.width, height: setup ? 500 : 780),
                                  styleMask: [.borderless], backing: .buffered, defer: false)
@@ -290,6 +295,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
     private var panel: KeyPanel!
     private let layout = PanelLayout()
     private var store: Store!
+    private var today: Today!
     private var bag = Set<AnyCancellable>()
     private var hotKey: HotKey?
 
@@ -297,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         Setup.refreshHookLink()
         Setup.upgradeIfNeeded()
         store = Store()
+        today = Today(store: store)
         setUpStatusItem()
         setUpPanel()
         store.$items.receive(on: RunLoop.main).sink { [weak self] _ in
@@ -312,6 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
         Updates.shared.panelIsOpen = { [weak self] in self?.panel.isVisible == true }
         Updates.shared.start()
+        today.start()
         // First run: nothing is registered yet, so ask which agents to watch.
         if Agent.allCases.allSatisfy({ !Setup.isRegistered($0) }) { SetupWindow.show() }
     }
@@ -363,7 +371,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
             let top = panel.frame.maxY
             panel.setFrame(NSRect(x: panel.frame.minX, y: top - height, width: PanelLayout.width, height: height), display: true)
         }
-        let host = NSHostingView(rootView: RootView(store: store, layout: layout))
+        let host = NSHostingView(rootView: RootView(store: store, today: today, layout: layout))
         host.sizingOptions = []
         host.wantsLayer = true
         host.layer?.cornerRadius = 22
@@ -387,8 +395,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         if panel.isVisible { hide() } else { show() }
     }
 
-    @MainActor private func show() {
+    /// The day begins on Today; after that the panel opens on the queue, or on All if that was left open.
+    @MainActor private func show(_ wanted: Tab? = nil) {
         guard let button = statusItem.button, let win = button.window else { return }
+        let firstLook = today.takeFirstLook()
+        if let wanted { layout.tab = wanted } else if firstLook { layout.tab = .today } else if layout.tab == .today { layout.tab = .queue }
         let b = win.convertToScreen(button.convert(button.bounds, to: nil))
         let screen = win.screen ?? NSScreen.main
         let vf = screen?.visibleFrame ?? .zero
@@ -413,7 +424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        self.show()
+        self.show(response.notification.request.identifier == Today.notificationId ? .today : nil)
         completionHandler()
     }
 

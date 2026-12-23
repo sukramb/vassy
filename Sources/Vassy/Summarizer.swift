@@ -222,22 +222,26 @@ enum Summarizer {
         return String(s[r]).replacingOccurrences(of: "\"gitBranch\":\"", with: "").replacingOccurrences(of: "\"", with: "")
     }
 
+    /// One headless call to the user's own CLI. Blocking; call off the main thread.
+    /// Nil without a CLI or when it failed.
+    static func ask(_ text: String, system: String) -> String? {
+        switch backend {
+        case .claude(let path): return askClaude(path, text, system)
+        case .codex(let path): return askCodex(path, text, system)
+        case nil: return nil
+        }
+    }
+
     /// Blocking; call off the main thread.
     static func run(event: HookEvent) -> Summary? {
-        guard let backend else { return nil }
         let agent = event.agentKind
         let transcript = TranscriptReader.excerpt(path: event.transcriptPath, agent: agent)
-        guard !transcript.isEmpty else { return nil }
+        guard backend != nil, !transcript.isEmpty else { return nil }
         let text = prompt(agent: agent.name, cwd: event.cwd,
                           branch: agent == .claude ? gitBranch(transcriptPath: event.transcriptPath) : nil,
                           notification: event.notification, transcript: transcript)
 
-        let reply: String?
-        switch backend {
-        case .claude(let path): reply = askClaude(path, text)
-        case .codex(let path): reply = askCodex(path, text)
-        }
-        guard let reply, let start = reply.firstIndex(of: "{"), let end = reply.lastIndex(of: "}"), start < end,
+        guard let reply = ask(text, system: systemPrompt), let start = reply.firstIndex(of: "{"), let end = reply.lastIndex(of: "}"), start < end,
               var s = try? JSONDecoder().decode(Summary.self, from: Data(reply[start...end].utf8))
         else { return nil }
 
@@ -294,10 +298,10 @@ enum Summarizer {
         return env
     }
 
-    private static func askClaude(_ path: String, _ text: String) -> String? {
+    private static func askClaude(_ path: String, _ text: String, _ system: String) -> String? {
         let args = ["-p", "--model", "haiku", "--output-format", "json", "--no-session-persistence",
                     "--tools", "", "--strict-mcp-config", "--mcp-config", #"{"mcpServers":{}}"#,
-                    "--setting-sources", "", "--disable-slash-commands", "--system-prompt", systemPrompt]
+                    "--setting-sources", "", "--disable-slash-commands", "--system-prompt", system]
         guard let data = launch(path, args, stdin: text),
               let outer = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               outer["is_error"] as? Bool != true else { return nil }
@@ -306,14 +310,14 @@ enum Summarizer {
 
     /// `codex exec` without the user's config (so no MCP servers or plugins start), in a
     /// read-only sandbox and without saving the session. The reply is read from a file.
-    private static func askCodex(_ path: String, _ text: String) -> String? {
+    private static func askCodex(_ path: String, _ text: String, _ system: String) -> String? {
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("vassy-\(UUID().uuidString).txt")
         defer { try? FileManager.default.removeItem(at: out) }
         var args = ["exec", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config",
                     "--sandbox", "read-only", "--color", "never", "--output-last-message", out.path]
         if let model = Config.current.codexModel, !model.isEmpty { args += ["--model", model] }
         args.append("-")
-        guard launch(path, args, stdin: systemPrompt + "\n\n" + text) != nil else { return nil }
+        guard launch(path, args, stdin: system + "\n\n" + text) != nil else { return nil }
         return try? String(contentsOf: out, encoding: .utf8)
     }
 

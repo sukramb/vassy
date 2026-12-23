@@ -5,6 +5,8 @@ import UserNotifications
 @MainActor
 final class Store: ObservableObject {
     @Published private(set) var items: [SessionItem] = []
+    @Published private(set) var ended: [SessionItem] = []   // sessions of the last days that are over, newest first
+    var statusAskedAt: [String: Date] = [:], resumedAt: [String: Date] = [:]   // see SessionActions.swift
     @Published var toast: String?
     @Published private(set) var handledToday = 0
     @Published var focusTick = 0   // bumped whenever the panel opens
@@ -97,7 +99,7 @@ final class Store: ObservableObject {
         let registry = readRegistry()
         let registryAvailable = fm.fileExists(atPath: registryDir.path)
         seedFromRegistry(registry)
-        var next: [SessionItem] = []
+        var next: [SessionItem] = [], over: [SessionItem] = []
 
         for url in (try? fm.contentsOfDirectory(at: eventsDir, includingPropertiesForKeys: nil)) ?? []
         where url.pathExtension == "json" {
@@ -114,6 +116,10 @@ final class Store: ObservableObject {
             }
             if ev.ended == true || !alive {
                 if now - ev.at > 3 * 86_400_000 { cleanup(sid) }
+                else if TodayRules.isListedWhenEnded(ev, summary: summaries[sid], isOpen: reg != nil, now: now) {
+                    over.append(SessionItem(id: sid, event: ev, summary: summaries[sid], tty: ev.tty, phase: .done,
+                                            summarizing: false, summaryFailed: false, sortKey: ev.at))
+                }
                 continue
             }
 
@@ -162,6 +168,7 @@ final class Store: ObservableObject {
             handledDay = Calendar.current.startOfDay(for: Date()); handledToday = 0
         }
         items = next
+        ended = Array(over.sorted { $0.event.at > $1.event.at }.prefix(15))
         firstRun = false
     }
 
@@ -356,7 +363,7 @@ final class Store: ObservableObject {
     /// Starts the same agent in a new Terminal window in the session's folder. The old
     /// session is left as it is: its question stays on the card until it is answered or dismissed.
     func freshSession(_ item: SessionItem) {
-        switch Terminal.startAgent(item.event.agentKind, in: item.registry?.cwd ?? item.event.cwd, nextTo: item.tty) {
+        switch Terminal.startAgent(item.event.agentKind, in: item.folder, nextTo: item.tty) {
         case .success: show("New \(item.event.agentKind.name) session opened")
         case .failure(let err):
             show(err.message)
@@ -423,7 +430,7 @@ final class Store: ObservableObject {
     }
 
     /// A short local log of failures (never message contents), to make rare problems traceable.
-    private func log(_ line: String) {
+    func log(_ line: String) {
         let file = base.appendingPathComponent("vassy.log")
         let stamp = ISO8601DateFormatter().string(from: Date())
         let old = (try? Data(contentsOf: file)).map { $0.suffix(100_000) } ?? Data()
