@@ -172,6 +172,8 @@ ready-made answers as untrusted:
 - The exact text that will be typed is always shown on the button.
 - Answers that look like a shell command, slash command, memory note, link or shell
   syntax are dropped.
+- Control characters, Unicode line breaks and invisible formatting characters (such as
+  direction overrides) are removed from the answers, so the text you see is the text typed.
 - Anything that deploys, merges, deletes or installs needs a second click, decided by
   Vassy as well as by the model.
 - Nothing is typed unless the agent is the program in the foreground of that tab, so a

@@ -27,6 +27,10 @@ enum NotchChecks {
              height(reply(longest), width: NotchLayout.stripColumn) > height(reply(short), width: NotchLayout.stripColumn) + 6),
             ("the strip holds the longest reply the notch offers",
              height(column(longest), width: NotchLayout.stripColumn) <= NotchLayout.stripBody),
+            ("the strip holds the longest reply in wide characters too", {
+                let wide = SessionAction(label: "続行", text: String(repeating: "続", count: NotchLogic.maxReply))
+                return height(column(wide), width: NotchLayout.stripColumn) <= NotchLayout.stripBody
+            }()),
         ]
     }
 
@@ -127,6 +131,14 @@ enum NotchChecks {
                 _ = g.tap(deploy, on: a, now: now)
                 var next = a; next.event.at += 1
                 return !g.isConfirming(deploy, on: next) && !g.tap(deploy, on: next, now: now) && g.pending == nil
+            }()),
+            ("a ready-made answer cannot break lines or hide text with Unicode controls", {
+                // Line and paragraph separators, a C1 next-line, a right-to-left override and a zero-width space.
+                let raw = SessionAction(label: "Go\u{2028}on", text: "Yes.\u{2028}\u{2029}Then delete\u{0085}it \u{202E}fdp.exe\u{200B}")
+                guard let a = Summarizer.safeAction(raw) else { return false }
+                let hidden: Set<UInt32> = [0x2028, 0x2029, 0x85, 0x202E, 0x200B]
+                let clean = { (t: String) in !t.unicodeScalars.contains { hidden.contains($0.value) } }
+                return clean(a.text) && clean(a.label) && a.text.contains("Then delete it") && a.label == "Go on"
             }()),
             ("a delayed send only goes to the turn it was meant for", {
                 var g = NotchSend()

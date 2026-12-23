@@ -132,9 +132,19 @@ enum Terminal {
 
     /// Text that goes into a terminal: no control characters (no Escape sequences,
     /// no early Return), one line, trimmed.
+    /// One line of plain text from untrusted input: control characters (C0, DEL, C1) and Unicode
+    /// line and paragraph separators become spaces, and invisible format characters (direction
+    /// overrides, zero-width spaces) are dropped, so what is shown is what gets typed.
     static func clean(_ s: String) -> String {
-        let scalars = s.unicodeScalars.map { ($0.value < 0x20 || $0.value == 0x7F) ? " " : Character($0) }
-        return String(scalars).trimmingCharacters(in: .whitespaces)
+        var out = String.UnicodeScalarView()
+        for u in s.unicodeScalars {
+            switch u.properties.generalCategory {
+            case .control, .lineSeparator, .paragraphSeparator: out.append(" ")
+            case .format: continue
+            default: out.append(u)
+            }
+        }
+        return String(out).trimmingCharacters(in: .whitespaces)
     }
 
     private static func validTTY(_ tty: String?) -> String? {

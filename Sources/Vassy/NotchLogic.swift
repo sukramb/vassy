@@ -40,7 +40,7 @@ enum NotchLogic {
         guard let summary = item.summary else { return [.openVassy] }
         // Ready-made answers belong to the question they were written for, as in the panel.
         if item.summarizing || !item.hasCurrentSummary { return [.openVassy, .later] }
-        let actions = summary.actions.filter { $0.text.count <= maxReply }.prefix(2)
+        let actions = summary.actions.filter { $0.text.count <= maxReply && !$0.text.contains(where: \.isNewline) }.prefix(2)
         if actions.isEmpty { return [.openVassy, .later] }
         return actions.enumerated().map { .send($1, primary: $0 == 0) } + [.later]
     }
