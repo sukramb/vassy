@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
 enum NotchChecks {
-    static var all: [(String, Bool)] { strip + guards + mark + star + MainActor.assumeIsolated { layout } }
+    static var all: [(String, Bool)] { strip + peek + guards + mark + star + MainActor.assumeIsolated { layout } }
 
     /// Measures the real SwiftUI layout: a reply is never cut, and the strip holds the longest one.
     @MainActor private static var layout: [(String, Bool)] {
@@ -96,6 +96,50 @@ enum NotchChecks {
                 return tabs.count == 5 && tabs.first?.id == "w1"
                     && NotchLogic.tabs(queue: [item("w")], running: [run]).map(\.id) == ["w", "r"]
             }()),
+        ]
+    }
+
+    /// The strip opens for a new wait only, and folds back into the notch after a while or "Later".
+    private static var peek: [(String, Bool)] {
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        func later(_ s: TimeInterval) -> Date { t0.addingTimeInterval(s) }
+        func turn(_ id: String, at: Double) -> SessionItem {
+            var i = item(id); i.event = HookEvent(sessionId: id, cwd: "/a", event: "Stop", at: at, waitingSince: at); return i
+        }
+        let a = turn("a", at: 1), b = turn("b", at: 2)
+        return [
+            ("a new wait opens the strip", {
+                var p = NotchPeek(); p.update(queue: [a], now: t0, holding: false)
+                return p.strip(queue: [a]).map { $0.id } == ["a"]
+            }()),
+            ("the strip folds back after a few seconds, and stays folded", {
+                var p = NotchPeek(); p.update(queue: [a], now: t0, holding: false)
+                p.update(queue: [a], now: later(NotchPeek.linger), holding: false)
+                p.update(queue: [a], now: later(60), holding: false)
+                return p.strip(queue: [a]).isEmpty
+            }()),
+            ("the strip stays open while the mouse is on it", {
+                var p = NotchPeek(); p.update(queue: [a], now: t0, holding: false)
+                p.update(queue: [a], now: later(NotchPeek.linger - 1), holding: true)
+                p.update(queue: [a], now: later(NotchPeek.linger + 2), holding: false)
+                return p.strip(queue: [a]).map { $0.id } == ["a"]
+            }()),
+            ("Later folds that wait away and shows the next new one", {
+                var p = NotchPeek(); p.update(queue: [a, b], now: t0, holding: false)
+                p.dismiss(a)
+                p.update(queue: [a, b], now: later(1), holding: false)
+                return p.strip(queue: [a, b]).map { $0.id } == ["b"]
+            }()),
+            ("a new turn of a folded session opens the strip again", {
+                var p = NotchPeek(); p.dismiss(a)
+                let next = turn("a", at: 5)
+                p.update(queue: [next], now: t0, holding: false)
+                return p.strip(queue: [next]).map { $0.id } == ["a"]
+            }()),
+            ("sessions already waiting at launch do not pop up",
+             NotchPeek(seen: [a, b]).strip(queue: [a, b]).isEmpty),
+            ("More expands the notch; only the open notch hands over to the Vassy window",
+             NotchLogic.openVassy(open: false) == .expand && NotchLogic.openVassy(open: true) == .panel),
         ]
     }
 

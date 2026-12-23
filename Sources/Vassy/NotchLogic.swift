@@ -66,9 +66,44 @@ enum NotchLogic {
     /// On by default on a Mac with a notch; only the user's own choice in the gear menu turns it off.
     static func isEnabled(stored: Bool?) -> Bool { stored ?? true }
 
+    enum OpenVassy: Equatable { case expand, panel }
+    /// "More" in the strip opens the notch itself; only the open notch hands over to the Vassy
+    /// window, for what the notch cannot answer (held questions, long replies).
+    static func openVassy(open: Bool) -> OpenVassy { open ? .panel : .expand }
+
     static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
         Array((queue + running).prefix(maxTabs))
     }
+}
+
+/// When the strip below the notch is open. It opens for a new wait (a session's new turn), stays
+/// while the mouse is on it, and folds back into the notch after `linger` seconds or "Later".
+/// Folded waits stay counted beside the notch, and hovering it opens them all.
+struct NotchPeek: Equatable {
+    static let linger: TimeInterval = 8
+    private var seen: Set<String> = []
+    private var since: Date?
+
+    /// `seen`: the sessions already waiting when Vassy starts, so a launch does not pop them all up.
+    init(seen: [SessionItem] = []) { self.seen = Set(seen.map(Self.key)) }
+
+    private static func key(_ item: SessionItem) -> String { "\(item.id)@\(item.event.at)" }
+
+    /// The waits the strip still shows, in queue order.
+    func strip(queue: [SessionItem]) -> [SessionItem] { queue.filter { !seen.contains(Self.key($0)) } }
+
+    mutating func update(queue: [SessionItem], now: Date, holding: Bool) {
+        let open = strip(queue: queue)
+        guard !open.isEmpty else { since = nil; return }
+        if since == nil || holding { since = now }
+        if let since, now.timeIntervalSince(since) >= Self.linger {
+            seen.formUnion(open.map(Self.key))
+            self.since = nil
+        }
+    }
+
+    /// "Later": this wait folds away; the next new one gets its own few seconds.
+    mutating func dismiss(_ item: SessionItem) { seen.insert(Self.key(item)); since = nil }
 }
 
 /// A click in the notch: a production action first asks for a second click, then every send waits

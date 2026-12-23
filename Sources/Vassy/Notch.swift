@@ -16,6 +16,7 @@ final class Notch: ObservableObject {
     @Published var focus = 0
     @Published var send = NotchSend()
     @Published var note: String?
+    @Published private(set) var peek = NotchPeek()
 
     let store: Store
     var openPanel: () -> Void = {}
@@ -24,12 +25,15 @@ final class Notch: ObservableObject {
     private var screen: NSScreen?
     private var timer: Timer?
     private var leftAt: Date?
+    /// Set when "More" opens the notch by a click: it stays open until the mouse has been inside.
+    private var expandedAt: Date?
     private var bag = Set<AnyCancellable>()
 
     /// `live: false` for snapshots: no window, no observers.
     init(store: Store, live: Bool = true) {
         self.store = store
         guard live else { return }
+        peek = NotchPeek(seen: store.queue)
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.rebuild() } }
@@ -48,7 +52,8 @@ final class Notch: ObservableObject {
 
     var queue: [SessionItem] { store.queue }
     var running: [SessionItem] { store.items.filter { $0.phase == .running } }
-    var shown: SessionItem? { NotchLogic.shown(queue: queue, page: page) }
+    var shown: SessionItem? { NotchLogic.shown(queue: peek.strip(queue: queue), page: page) }
+    var stripCount: Int { peek.strip(queue: queue).count }
     var tabs: [SessionItem] { NotchLogic.tabs(queue: queue, running: running) }
     var focused: SessionItem? { tabs.isEmpty ? nil : tabs[focus % tabs.count] }
     var mark: PixelMarkView.Mode { !queue.isEmpty ? .waiting : !running.isEmpty ? .working : .idle }
@@ -63,7 +68,7 @@ final class Notch: ObservableObject {
         let w = notchSize.width, h = notchSize.height
         if open && !tabs.isEmpty { return CGSize(width: 480, height: h + 360) }
         if shown != nil { return CGSize(width: 720, height: h + NotchLayout.stripBody) }
-        if !running.isEmpty { return CGSize(width: w + 2 * 66 + 2 * Self.shoulder, height: h) }
+        if !running.isEmpty || !queue.isEmpty { return CGSize(width: w + 2 * 66 + 2 * Self.shoulder, height: h) }
         return CGSize(width: w + 2 * Self.shoulder, height: h)
     }
 
@@ -124,17 +129,23 @@ final class Notch: ObservableObject {
         let inside = hover ? rect(size(open: true)).insetBy(dx: -10, dy: -10).contains(p) : band.contains(p)
         if inside {
             leftAt = nil
+            expandedAt = nil
             if !hover && !tabs.isEmpty {
                 if let s = shown, let i = tabs.firstIndex(where: { $0.id == s.id }) { focus = i }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = true }
             }
-        } else if hover {
+        } else if hover, expandedAt.map({ Date().timeIntervalSince($0) > 4 }) ?? true {
             if leftAt == nil { leftAt = Date() }
             if Date().timeIntervalSince(leftAt!) > 0.3 {
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = false }
                 leftAt = nil
+                expandedAt = nil
             }
         }
+        // The strip folds back after a few seconds unless the mouse is on it.
+        var next = peek
+        next.update(queue: queue, now: Date(), holding: hover || (shown != nil && rect(size).contains(p)))
+        if next != peek { withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { peek = next; page = 0 } }
         panel.ignoresMouseEvents = !rect(size).contains(p)
         if let due = send.due(now: Date()) {
             let item = store.items.first(where: { $0.id == due.item })
@@ -152,10 +163,27 @@ final class Notch: ObservableObject {
     func perform(_ button: NotchButton, on item: SessionItem) {
         switch button {
         case .send(let action, _): _ = send.tap(action, on: item, now: Date())
-        case .later: store.snooze(item); page = 0
+        case .later: peek.dismiss(item); store.snooze(item); page = 0
         case .openTerminal: store.open(item)
-        case .openVassy: openPanel()
+        case .openVassy:
+            switch NotchLogic.openVassy(open: hover) {
+            case .expand: expand(on: item)
+            case .panel: openPanel()
+            }
         }
+    }
+
+    /// Opens the notch on this session, as hovering does.
+    func expand(on item: SessionItem) {
+        if let i = tabs.firstIndex(where: { $0.id == item.id }) { focus = i }
+        expandedAt = Date()
+        leftAt = nil
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = true }
+    }
+
+    func openClassic() {
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = false }
+        openPanel()
     }
 
     func undo() { send.undo(); say("Not sent") }
@@ -333,10 +361,10 @@ private struct NotchStrip: View {
                     HStack(spacing: 6) {
                         Text(item.project.name.uppercased()).font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(Ink.accent)
                         Text("waiting \(since(item.waitingDate))").font(.system(size: 10.5, weight: .medium)).foregroundStyle(.white.opacity(0.45))
-                        if notch.queue.count > 1 {
+                        if notch.stripCount > 1 {
                             Button { notch.page += 1 } label: {
                                 HStack(spacing: 3) {
-                                    Text("\(notch.page % notch.queue.count + 1)/\(notch.queue.count)").monospacedDigit()
+                                    Text("\(notch.page % notch.stripCount + 1)/\(notch.stripCount)").monospacedDigit()
                                     Image(systemName: "chevron.right")
                                 }.font(.system(size: 10.5, weight: .bold)).foregroundStyle(.white.opacity(0.6))
                             }.buttonStyle(.plain).accessibilityLabel("Next waiting session")
@@ -395,7 +423,7 @@ private struct NotchActions: View {
         case .openTerminal:
             Button("Open terminal") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: true, wide: wide))
         case .openVassy:
-            Button("Open Vassy") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: false, wide: wide))
+            Button(notch.hover ? "Answer in Vassy" : "More") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: false, wide: wide))
         }
     }
 }
@@ -449,6 +477,7 @@ private struct NotchFocus: View {
                     }.buttonStyle(.plain)
                 }
                 Spacer(minLength: 0)
+                NotchSettings(notch: notch)
             }
             if let s = notch.focused {
                 VStack(alignment: .leading, spacing: 3) {
@@ -485,5 +514,24 @@ private struct NotchFocus: View {
         }
         .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 18)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: notch.focus)
+    }
+}
+
+/// The open notch's own settings, so it can be used without the classic window.
+private struct NotchSettings: View {
+    @ObservedObject var notch: Notch
+
+    var body: some View {
+        Menu {
+            Button("Open Vassy window") { notch.openClassic() }
+            Toggle("Show in notch", isOn: $notch.enabled)
+            Divider()
+            Button("Quit Vassy") { NSApp.terminate(nil) }
+        } label: {
+            Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                .frame(width: 26, height: 26).background(Circle().fill(Color.white.opacity(0.08)))
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel("Notch settings")
     }
 }

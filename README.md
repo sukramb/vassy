@@ -81,10 +81,12 @@ On a MacBook with a notch, gear menu › Show in notch extends the notch into a 
 is on by default there and can be switched off in the same place; on other Macs it does not
 appear.
 
-- When a session waits, its recommendation and buttons hang right below the notch, so the
-  recommended answer is one click away. `1/3 ›` pages through the queue.
-- Moving the pointer onto the notch opens one session at a time: its state, the recommendation
-  and every action, with the projects as tabs on top.
+- When a session starts to wait, its recommendation and buttons hang right below the notch, so
+  the recommended answer is one click away. After 8 seconds, or with Later, the strip folds back
+  and the waiting sessions stay counted beside the notch. A new reply opens it again.
+- Moving the pointer onto the notch, or More in the strip, opens one session at a time: its
+  state, the recommendation and every action, with the projects as tabs on top. Its gear opens
+  the Vassy window, switches the notch off or quits.
 - While agents work, Vassy's mark runs as a small dot-matrix animation beside the notch.
 
 ## Requirements
