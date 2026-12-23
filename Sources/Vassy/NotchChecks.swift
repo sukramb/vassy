@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
 enum NotchChecks {
-    static var all: [(String, Bool)] { strip + guards + mark + star + MainActor.assumeIsolated { layout } }
+    static var all: [(String, Bool)] { home + strip + guards + mark + star + MainActor.assumeIsolated { layout } }
 
     /// Measures the real SwiftUI layout: a reply is never cut, and the strip holds the longest one.
     @MainActor private static var layout: [(String, Bool)] {
@@ -12,6 +12,7 @@ enum NotchChecks {
             let host = NSHostingView(rootView: v.frame(width: width))
             return host.fittingSize.height
         }
+        func width(_ v: some View) -> CGFloat { NSHostingView(rootView: v).fittingSize.width }
         // Worst case: the longest reply the notch offers, in short words that wrap late.
         let longest = SessionAction(label: "Approve and continue", text: String(String(repeating: "go on, ", count: 10).prefix(NotchLogic.maxReply)))
         let short = SessionAction(label: "Approve and continue", text: "Yes.")
@@ -27,10 +28,27 @@ enum NotchChecks {
              height(reply(longest), width: NotchLayout.stripColumn) > height(reply(short), width: NotchLayout.stripColumn) + 6),
             ("the strip holds the longest reply the notch offers",
              height(column(longest), width: NotchLayout.stripColumn) <= NotchLayout.stripBody),
+            ("the closed notch has room for its counts",
+             width(NotchCount(count: 99, word: "running")) + 2 * NotchLayout.earPadding <= NotchLayout.runningEar
+                && NotchLayout.markWidth + NotchLayout.earSpacing + width(NotchCount(count: 99, word: "waiting")) + NotchLayout.earPadding + 4 <= NotchLayout.waitingEar),
+            ("the closed notch always shows the mark, so it can be found", NotchLayout.markWidth + 2 * NotchLayout.earPadding <= NotchLayout.idleEar),
             ("the strip holds the longest reply in wide characters too", {
                 let wide = SessionAction(label: "続行", text: String(repeating: "続", count: NotchLogic.maxReply))
                 return height(column(wide), width: NotchLayout.stripColumn) <= NotchLayout.stripBody
             }()),
+        ]
+    }
+
+    /// Menu bar icon or notch, never both and never neither.
+    private static var home: [(String, Bool)] {
+        [
+            ("Vassy is in the notch or in the menu bar, never in both",
+             NotchLogic.home(wantsNotch: true, hasNotch: true) == .notch && NotchLogic.home(wantsNotch: false, hasNotch: true) == .menuBar),
+            ("without a notch the menu bar icon comes back",
+             NotchLogic.home(wantsNotch: true, hasNotch: false) == .menuBar && NotchLogic.home(wantsNotch: false, hasNotch: false) == .menuBar),
+            ("the closed notch says how many wait and how many run",
+             NotchLogic.count(1, "waiting") == "1 waiting" && NotchLogic.count(12, "running") == "12 running"),
+            ("it names no zeros", NotchLogic.count(0, "waiting") == nil && NotchLogic.count(0, "running") == nil),
         ]
     }
 

@@ -8,7 +8,16 @@ enum NotchButton: Equatable {
     case openVassy
 }
 
+/// Where Vassy sits: one place at a time.
+enum VassyHome { case menuBar, notch }
+
 enum NotchLogic {
+    /// Without a display that has a notch (lid closed, other Mac) the icon is the only way in.
+    static func home(wantsNotch: Bool, hasNotch: Bool) -> VassyHome { wantsNotch && hasNotch ? .notch : .menuBar }
+
+    /// What the closed notch says beside the mark, e.g. "2 running".
+    static func count(_ n: Int, _ word: String) -> String? { n > 0 ? "\(n) \(word)" : nil }
+
     static let maxTabs = 5
     /// Longest reply the notch offers. It always shows the whole text on the button; anything
     /// longer is answered in the panel, so no clause can hide in a cut-off line.

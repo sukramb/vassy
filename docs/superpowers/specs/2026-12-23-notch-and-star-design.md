@@ -3,6 +3,12 @@
 Status: design chosen by the owner on 2026-12-23 from a local prototype (variant "Fokus" with
 the pixel mark). The prototype stays on the local branch `prototype/notch`; it is not merged.
 
+**Changed on 2026-12-23, after 1.11.0:** the notch takes the place of the menu bar icon instead of
+adding to it. The owner's rule: one or the other, never both. So the notch also has what only the
+icon offered: closed it shows the mark and the counts ("1 waiting", "2 running") even when idle, on
+hover the gear and a button that opens the panel. Without a notch display the icon comes back. Where
+the text below differs ("Show in notch", "Nothing" when idle, settings only in the panel), this holds.
+
 ## Why
 
 Vassy's job is to show that an agent waits for you. The menu bar icon does that quietly; the

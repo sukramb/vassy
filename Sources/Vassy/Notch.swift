@@ -2,9 +2,10 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// The notch view: an opt-in black extension of the MacBook notch. When a session waits, the strip
-/// below the notch shows its recommendation and buttons; hovering the notch opens one session at a
-/// time in full. It acts through the Store with the panel's guards (see NotchLogic, NotchSend).
+/// The notch view: an opt-in black extension of the MacBook notch that takes the place of the menu
+/// bar icon. Closed, it says how many sessions wait and run. When one waits, the strip below the
+/// notch shows its recommendation and buttons; hovering the notch opens one session at a time in
+/// full, with the way to the panel and the settings. It acts through the Store with the panel's guards (see NotchLogic, NotchSend).
 @MainActor
 final class Notch: ObservableObject {
     @Published var enabled: Bool = UserDefaults.standard.bool(forKey: "notch") {
@@ -17,18 +18,30 @@ final class Notch: ObservableObject {
     @Published var send = NotchSend()
     @Published var note: String?
 
+    /// The panel is open: it hangs where the strip and the focus view would be, so only the counts
+    /// stay. With the strip goes its Undo, so a send that still waits is not sent.
+    @Published var isCovered = false {
+        didSet {
+            guard isCovered else { return }
+            hover = false
+            if send.pending != nil { undo() }
+        }
+    }
+
     let store: Store
+    let today: Today
     var openPanel: () -> Void = {}
     private(set) var notchSize = CGSize(width: 180, height: 32)
     private var panel: NSPanel?
     private var screen: NSScreen?
     private var timer: Timer?
-    private var leftAt: Date?
+    private var leftAt: Date?, enteredAt: Date?
     private var bag = Set<AnyCancellable>()
 
     /// `live: false` for snapshots: no window, no observers.
-    init(store: Store, live: Bool = true) {
+    init(store: Store, today: Today, live: Bool = true) {
         self.store = store
+        self.today = today
         guard live else { return }
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .receive(on: RunLoop.main)
@@ -46,9 +59,12 @@ final class Notch: ObservableObject {
         NSScreen.screens.first { $0.safeAreaInsets.top > 0 && $0.auxiliaryTopLeftArea != nil && $0.auxiliaryTopRightArea != nil }
     }
 
+    /// The menu bar icon is shown exactly when this says so.
+    var home: VassyHome { NotchLogic.home(wantsNotch: enabled, hasNotch: available) }
+
     var queue: [SessionItem] { store.queue }
     var running: [SessionItem] { store.items.filter { $0.phase == .running } }
-    var shown: SessionItem? { NotchLogic.shown(queue: queue, page: page) }
+    var shown: SessionItem? { isCovered ? nil : NotchLogic.shown(queue: queue, page: page) }
     var tabs: [SessionItem] { NotchLogic.tabs(queue: queue, running: running) }
     var focused: SessionItem? { tabs.isEmpty ? nil : tabs[focus % tabs.count] }
     var mark: PixelMarkView.Mode { !queue.isEmpty ? .waiting : !running.isEmpty ? .working : .idle }
@@ -58,13 +74,13 @@ final class Notch: ObservableObject {
     static let shoulder: CGFloat = 7
     var shoulder: CGFloat { hover ? 14 : Self.shoulder }
 
-    /// The black shape's size. Idle, it is the notch itself and so invisible.
+    /// The black shape's size. Idle, it is a little wider than the notch and shows the mark.
     func size(open: Bool) -> CGSize {
         let w = notchSize.width, h = notchSize.height
-        if open && !tabs.isEmpty { return CGSize(width: 480, height: h + 360) }
+        if open { return CGSize(width: 480, height: h + (tabs.isEmpty ? NotchLayout.idleBody : 360)) }
         if shown != nil { return CGSize(width: 720, height: h + NotchLayout.stripBody) }
-        if !running.isEmpty { return CGSize(width: w + 2 * 66 + 2 * Self.shoulder, height: h) }
-        return CGSize(width: w + 2 * Self.shoulder, height: h)
+        let ear = !queue.isEmpty ? NotchLayout.waitingEar : !running.isEmpty ? NotchLayout.runningEar : NotchLayout.idleEar
+        return CGSize(width: w + 2 * ear + 2 * Self.shoulder, height: h)
     }
 
     var size: CGSize { size(open: hover) }
@@ -124,18 +140,24 @@ final class Notch: ObservableObject {
         let inside = hover ? rect(size(open: true)).insetBy(dx: -10, dy: -10).contains(p) : band.contains(p)
         if inside {
             leftAt = nil
-            if !hover && !tabs.isEmpty {
+            if enteredAt == nil { enteredAt = Date() }
+            // With no session to show, a pointer on its way through the menu bar opens nothing.
+            if !hover, !isCovered, !tabs.isEmpty || Date().timeIntervalSince(enteredAt!) > 0.25 {
                 if let s = shown, let i = tabs.firstIndex(where: { $0.id == s.id }) { focus = i }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = true }
             }
         } else if hover {
+            enteredAt = nil
             if leftAt == nil { leftAt = Date() }
             if Date().timeIntervalSince(leftAt!) > 0.3 {
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = false }
                 leftAt = nil
             }
+        } else {
+            enteredAt = nil
         }
-        panel.ignoresMouseEvents = !rect(size).contains(p)
+        // While the panel is open, a click here passes through and closes it like any click outside.
+        panel.ignoresMouseEvents = isCovered || !rect(size).contains(p)
         if let due = send.due(now: Date()) {
             let item = store.items.first(where: { $0.id == due.item })
             if let item, NotchLogic.deliverable(due, to: item) {
@@ -284,24 +306,21 @@ struct NotchView: View {
         let bottom: CGFloat = notch.hover ? 26 : (sz.height > notch.notchSize.height + 1 ? 22 : 10)
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                HStack(spacing: 9) {
-                    if ear > 30 { PixelMarkView(mode: notch.mark) }
-                    if !notch.queue.isEmpty {
-                        Text("\(notch.queue.count)").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white)
-                    } else if !notch.running.isEmpty {
-                        Text("\(notch.running.count)").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.7))
-                    }
+                HStack(spacing: NotchLayout.earSpacing) {
+                    PixelMarkView(mode: notch.mark)
+                    NotchCount(count: notch.queue.count, word: "waiting")
                 }
-                .padding(.leading, 12).frame(width: ear, height: notch.notchSize.height, alignment: .leading).clipped()
+                .padding(.leading, NotchLayout.earPadding).frame(width: ear, height: notch.notchSize.height, alignment: .leading).clipped()
                 Color.clear.frame(width: notch.notchSize.width, height: notch.notchSize.height)
-                Group {
+                HStack(spacing: 10) {
                     if let note = notch.note {
                         Text(note).font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.good).lineLimit(1)
-                    } else if !notch.queue.isEmpty {
-                        Image(systemName: notch.hover ? "chevron.up" : "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.4))
+                    } else if !notch.hover {
+                        NotchCount(count: notch.running.count, word: "running")
                     }
+                    if notch.hover { NotchTools(notch: notch).layoutPriority(1) }
                 }
-                .padding(.trailing, 12).frame(width: ear, height: notch.notchSize.height, alignment: .trailing).clipped()
+                .padding(.trailing, NotchLayout.earPadding).frame(width: ear, height: notch.notchSize.height, alignment: .trailing).clipped()
             }
             if notch.hover {
                 NotchFocus(notch: notch).transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
@@ -319,6 +338,31 @@ struct NotchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.42, dampingFraction: 0.82), value: sz)
         .environment(\.colorScheme, .dark)
+    }
+}
+
+/// "2 running" beside the notch; nothing for zero.
+struct NotchCount: View {
+    var count: Int
+    var word: String
+    var body: some View {
+        if let text = NotchLogic.count(count, word) {
+            Text(text).font(.system(size: 11.5, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).fixedSize()
+                .foregroundStyle(word == "waiting" ? Ink.accent : Color.white.opacity(0.75))
+        }
+    }
+}
+
+/// What the menu bar icon would offer: the panel and the settings.
+private struct NotchTools: View {
+    @ObservedObject var notch: Notch
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { notch.openPanel() } label: { Image(systemName: "rectangle.stack").contentShape(Rectangle()) }
+                .buttonStyle(.plain).help("Open Vassy (⌥⌘C)").accessibilityLabel("Open Vassy")
+            SettingsMenu(today: notch.today, notch: notch)
+        }
+        .font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.85)).tint(.white)
     }
 }
 
@@ -404,6 +448,11 @@ private struct NotchActions: View {
 enum NotchLayout {
     static let stripColumn: CGFloat = 270     // the strip's button column
     static let stripBody: CGFloat = 124       // the strip's height below the notch
+    static let idleBody: CGFloat = 92         // the focus view without any session
+    // The black parts beside the notch: the mark alone, with the running count, with both counts.
+    static let idleEar: CGFloat = 48, runningEar: CGFloat = 96, waitingEar: CGFloat = 122
+    static let earPadding: CGFloat = 12, earSpacing: CGFloat = 8
+    static let markWidth = 15 * CGFloat(PixelMark.cols) / CGFloat(PixelMark.rows)
 }
 
 /// One ready-made answer. The exact text that will be typed is on the button, never only behind
@@ -435,6 +484,19 @@ private struct NotchFocus: View {
     @ObservedObject var notch: Notch
 
     var body: some View {
+        if notch.tabs.isEmpty { idle } else { sessions }
+    }
+
+    private var idle: some View {
+        HStack {
+            Text("No session is waiting or working.").font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+            Spacer()
+            Button("Open Vassy") { notch.openPanel() }.buttonStyle(NotchButtonStyle(primary: false, wide: false))
+        }
+        .padding(.horizontal, 18).frame(height: NotchLayout.idleBody - 8)
+    }
+
+    private var sessions: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 6) {
                 ForEach(Array(notch.tabs.enumerated()), id: \.element.id) { i, s in
