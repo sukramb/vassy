@@ -62,7 +62,7 @@ final class Notch: ObservableObject {
     func size(open: Bool) -> CGSize {
         let w = notchSize.width, h = notchSize.height
         if open && !tabs.isEmpty { return CGSize(width: 480, height: h + 360) }
-        if shown != nil { return CGSize(width: 700, height: h + 100) }
+        if shown != nil { return CGSize(width: 720, height: h + 124) }
         if !running.isEmpty { return CGSize(width: w + 2 * 66 + 2 * Self.shoulder, height: h) }
         return CGSize(width: w + 2 * Self.shoulder, height: h)
     }
@@ -137,11 +137,12 @@ final class Notch: ObservableObject {
         }
         panel.ignoresMouseEvents = !rect(size).contains(p)
         if let due = send.due(now: Date()) {
-            if let item = store.items.first(where: { $0.id == due.item }) {
+            let item = store.items.first(where: { $0.id == due.item })
+            if let item, NotchLogic.deliverable(due, to: item) {
                 store.send(due.text, to: item)
                 say(store.toast ?? "Sent")
             } else {
-                say("The session is gone; nothing was sent")
+                say("The session moved on; nothing was sent")
             }
         }
     }
@@ -150,7 +151,7 @@ final class Notch: ObservableObject {
 
     func perform(_ button: NotchButton, on item: SessionItem) {
         switch button {
-        case .send(let action, _): _ = send.tap(action, item: item.id, now: Date())
+        case .send(let action, _): _ = send.tap(action, on: item, now: Date())
         case .later: store.snooze(item); page = 0
         case .openTerminal: store.open(item)
         case .openVassy: openPanel()
@@ -259,11 +260,12 @@ private struct NotchButtonStyle: ButtonStyle {
     var primary: Bool
     var danger = false
     var wide = true
+    var tall = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: wide ? 13 : 11.5, weight: .bold)).lineLimit(1)
             .foregroundStyle(primary || danger ? Color.black : Color.white.opacity(0.92))
-            .padding(.horizontal, 11).frame(maxWidth: wide ? .infinity : nil).frame(height: wide ? 34 : 26)
+            .padding(.horizontal, 11).frame(maxWidth: wide ? .infinity : nil).frame(minHeight: wide ? 34 : 26).padding(.vertical, tall ? 5 : 0)
             .background(RoundedRectangle(cornerRadius: wide ? 11 : 9, style: .continuous)
                 .fill(danger ? Color(red: 0.98, green: 0.55, blue: 0.5) : primary ? Ink.accent : Color.white.opacity(configuration.isPressed ? 0.2 : 0.1)))
             .opacity(configuration.isPressed ? 0.85 : 1)
@@ -365,8 +367,10 @@ private struct NotchActions: View {
             VStack(spacing: 6) {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("Sending “\(p.label)” …").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text("Sending …").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                 }
+                Text("“\(p.text)”").font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 Button("Undo") { notch.undo() }.buttonStyle(NotchButtonStyle(primary: false, wide: true))
             }
         } else {
@@ -384,15 +388,21 @@ private struct NotchActions: View {
     @ViewBuilder private func button(_ b: NotchButton, wide: Bool) -> some View {
         switch b {
         case .send(let a, let primary):
-            let confirming = notch.send.confirming == a.text
+            let confirming = notch.send.isConfirming(a, on: item)
+            // The exact text that will be typed is on the button, never only behind a hover:
+            // the label is written by the summarizer.
             Button { notch.perform(b, on: item) } label: {
-                HStack(spacing: 5) {
-                    if a.prod == true { Image(systemName: "arrow.up.circle.fill") }
-                    Text(confirming ? "Really send? Click again" : a.label)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        if a.prod == true { Image(systemName: "arrow.up.circle.fill") }
+                        Text(confirming ? "Really send? Click again" : a.label)
+                    }
+                    Text("“\(a.text)”").font(.system(size: 10.5, weight: .regular, design: .monospaced)).opacity(0.75)
+                        .lineLimit(2).truncationMode(.middle)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(NotchButtonStyle(primary: primary && !confirming, danger: confirming, wide: wide))
-            .help(a.text)
+            .buttonStyle(NotchButtonStyle(primary: primary && !confirming, danger: confirming, wide: wide, tall: true))
         case .later:
             Button("Later") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: false, wide: wide))
         case .openTerminal:

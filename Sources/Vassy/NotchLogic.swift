@@ -35,9 +35,18 @@ enum NotchLogic {
         if item.event.needsPermission { return [.openTerminal] }
         if item.question != nil { return [.openVassy] }
         guard let summary = item.summary else { return [.openVassy] }
+        // Ready-made answers belong to the question they were written for, as in the panel.
+        if item.summarizing { return [.openVassy, .later] }
         let actions = summary.actions.prefix(2)
         if actions.isEmpty { return [.openVassy, .later] }
         return actions.enumerated().map { .send($1, primary: $0 == 0) } + [.later]
+    }
+
+    /// A delayed send still goes out only to the turn it was clicked for, while that turn's
+    /// summary still offers the same text: a newer question never inherits an older approval.
+    static func deliverable(_ p: NotchSend.Pending, to item: SessionItem?) -> Bool {
+        guard let item, item.id == p.item, item.event.at == p.turn, !item.summarizing else { return false }
+        return item.summary?.actions.contains { $0.text == p.text } == true
     }
 
     static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
@@ -48,38 +57,24 @@ enum NotchLogic {
 /// A click in the notch: a production action first asks for a second click, then every send waits
 /// a few seconds so it can be undone, as the notch shows less context than the panel.
 struct NotchSend {
-    struct Pending: Equatable {
-        var item: String
-        var text: String
-        var label: String
-        var due: Date
-    }
+    struct Pending: Equatable { var item: String; var turn: Double; var text: String; var label: String; var due: Date }
     static let delay: TimeInterval = 3
-    private(set) var confirming: String?
+    private var confirming: (text: String, item: String, turn: Double)?
     private(set) var pending: Pending?
-
-    /// True when the send is now pending; false while a production action waits for its second click.
-    mutating func tap(_ action: SessionAction, item: String, now: Date) -> Bool {
-        if action.prod == true && confirming != action.text {
-            confirming = action.text
-            return false
-        }
+    func isConfirming(_ action: SessionAction, on item: SessionItem) -> Bool {
+        confirming.map { $0.text == action.text && $0.item == item.id && $0.turn == item.event.at } ?? false
+    }
+    /// A production action needs a second click on the same answer for the same turn.
+    mutating func tap(_ action: SessionAction, on item: SessionItem, now: Date) -> Bool {
+        if action.prod == true && !isConfirming(action, on: item) { confirming = (action.text, item.id, item.event.at); return false }
         confirming = nil
-        pending = Pending(item: item, text: action.text, label: action.label, due: now.addingTimeInterval(Self.delay))
+        pending = Pending(item: item.id, turn: item.event.at, text: action.text, label: action.label, due: now.addingTimeInterval(Self.delay))
         return true
     }
-
     mutating func undo() { pending = nil }
-
-    /// The pending send once its time has come; it is handed out once.
-    mutating func due(now: Date) -> Pending? {
-        guard let p = pending, now >= p.due else { return nil }
-        pending = nil
-        return p
-    }
+    mutating func due(now: Date) -> Pending? { guard let p = pending, now >= p.due else { return nil }; pending = nil; return p }
 }
 
-/// The brand mark (brand/logo/mark-on-ink.svg) as an LED dot matrix: three bars of 9, 5 and 3 dots.
 enum PixelMark {
     static let cols = 11, rows = 7
     static func bar(col: Int, row: Int) -> Int? {

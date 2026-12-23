@@ -39,6 +39,10 @@ enum NotchChecks {
             ("a permission dialog only opens the terminal", NotchLogic.buttons(for: item("a", actions: [ship], event: "PermissionRequest"))
                 == [.openTerminal]),
             ("a held question is answered in the panel", NotchLogic.buttons(for: item("a", actions: [ship], held: true)) == [.openVassy]),
+            ("no ready-made answers while a newer turn is being summarized", {
+                var i = item("a", actions: [ship, wait]); i.summarizing = true
+                return NotchLogic.buttons(for: i) == [.openVassy, .later]
+            }()),
             ("no summary or no actions: open Vassy", NotchLogic.buttons(for: item("a", summary: false)) == [.openVassy]
                 && NotchLogic.buttons(for: item("a")) == [.openVassy, .later]),
             ("tabs: waiting first, then working, at most five", {
@@ -52,31 +56,49 @@ enum NotchChecks {
 
     private static var guards: [(String, Bool)] {
         let now = Date()
+        let a = item("a", actions: [ship, wait, deploy])
         return [
             ("a click waits three seconds before it sends", {
                 var g = NotchSend()
-                let started = g.tap(ship, item: "a", now: now)
+                let started = g.tap(ship, on: a, now: now)
                 return started && g.due(now: now.addingTimeInterval(2.9)) == nil
                     && g.due(now: now.addingTimeInterval(3))?.text == "Ship it." && g.pending == nil
             }()),
             ("undo cancels the send", {
                 var g = NotchSend()
-                _ = g.tap(ship, item: "a", now: now)
+                _ = g.tap(ship, on: a, now: now)
                 g.undo()
                 return g.pending == nil && g.due(now: now.addingTimeInterval(10)) == nil
             }()),
             ("a production action needs a second click", {
                 var g = NotchSend()
-                let first = g.tap(deploy, item: "a", now: now)
-                let wasConfirming = g.confirming == deploy.text && g.pending == nil
-                let second = g.tap(deploy, item: "a", now: now)
-                return !first && wasConfirming && second && g.pending?.text == deploy.text && g.confirming == nil
+                let first = g.tap(deploy, on: a, now: now)
+                let wasConfirming = g.isConfirming(deploy, on: a) && g.pending == nil
+                let second = g.tap(deploy, on: a, now: now)
+                return !first && wasConfirming && second && g.pending?.text == deploy.text && !g.isConfirming(deploy, on: a)
             }()),
             ("another click ends the confirmation", {
                 var g = NotchSend()
-                _ = g.tap(deploy, item: "a", now: now)
-                _ = g.tap(ship, item: "a", now: now)
-                return g.confirming == nil && g.pending?.text == ship.text
+                _ = g.tap(deploy, on: a, now: now)
+                _ = g.tap(ship, on: a, now: now)
+                return !g.isConfirming(deploy, on: a) && g.pending?.text == ship.text
+            }()),
+            ("a production confirmation belongs to its turn", {
+                var g = NotchSend()
+                _ = g.tap(deploy, on: a, now: now)
+                var next = a; next.event.at += 1
+                return !g.isConfirming(deploy, on: next) && !g.tap(deploy, on: next, now: now) && g.pending == nil
+            }()),
+            ("a delayed send only goes to the turn it was meant for", {
+                var g = NotchSend()
+                _ = g.tap(ship, on: a, now: now)
+                guard let p = g.due(now: now.addingTimeInterval(3)) else { return false }
+                var newer = a; newer.event.at += 1
+                var busy = a; busy.summarizing = true
+                let other = item("a", actions: [wait])
+                return NotchLogic.deliverable(p, to: a) && !NotchLogic.deliverable(p, to: newer)
+                    && !NotchLogic.deliverable(p, to: busy) && !NotchLogic.deliverable(p, to: nil)
+                    && !NotchLogic.deliverable(p, to: other)
             }()),
         ]
     }
