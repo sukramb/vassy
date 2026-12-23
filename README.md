@@ -66,7 +66,7 @@ session that ended in the last three days, or start a new session on a pull requ
 Vassy shows the exact message before it starts one, and that message asks the agent not to
 change anything yet.
 
-**GitHub is off by default.** Switch it on in the Today tab or under gear menu › GitHub. Vassy only
+**GitHub is off by default.** Switch it on in the Today tab or under gear menu › Pull requests and issues from GitHub. Vassy only
 reads: it never merges, closes or comments. It asks about at most 20 repositories, those you had a
 session in during the last two weeks. The notification can be switched off in the gear menu.
 
