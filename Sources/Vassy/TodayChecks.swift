@@ -232,7 +232,7 @@ enum TodayChecks {
         ]
     }
 
-    // MARK: Picker
+    // MARK: Recommender
 
     private static var picker: [(String, Bool)] {
         let some = (1...6).map { n in
@@ -244,20 +244,20 @@ enum TodayChecks {
         }
         return [
             ("unknown and repeated picks are dropped", {
-                let r = Picker.parse(#"Sure: {"picks":[{"id":"c2","reason":"Quick win"},{"id":"c9","reason":"x"},{"id":"c2","reason":"again"}]}"#, from: Array(some.prefix(3)))
+                let r = Recommender.parse(#"Sure: {"picks":[{"id":"c2","reason":"Quick win"},{"id":"c9","reason":"x"},{"id":"c2","reason":"again"}]}"#, from: Array(some.prefix(3)))
                 return r.map(\.id) == ["c2"] && r.first?.reason == "Quick win"
             }()),
-            ("three picks at most", Picker.parse(reply([("c5", "a"), ("c4", "b"), ("c3", "c"), ("c2", "d"), ("c1", "e")]), from: some).map(\.id) == ["c5", "c4", "c3"]),
+            ("three picks at most", Recommender.parse(reply([("c5", "a"), ("c4", "b"), ("c3", "c"), ("c2", "d"), ("c1", "e")]), from: some).map(\.id) == ["c5", "c4", "c3"]),
             ("reasons are short, clean and never empty", {
-                let r = Picker.parse(reply([("c1", "A\u{1B}[2J\nB"), ("c2", String(repeating: "x", count: 400)), ("c3", " \n ")]), from: some).map(\.reason)
+                let r = Recommender.parse(reply([("c1", "A\u{1B}[2J\nB"), ("c2", String(repeating: "x", count: 400)), ("c3", " \n ")]), from: some).map(\.reason)
                 return r == ["A [2J B", String(repeating: "x", count: 140), "Rule 3"]
             }()),
-            ("no picks from other text", Picker.parse("no json", from: some).isEmpty && Picker.parse("} {", from: some).isEmpty),
-            ("the rules pick the first three", Picker.fallback(some).map(\.id) == ["c1", "c2", "c3"] && Picker.fallback(some)[0].reason == "Rule 1"),
-            ("nothing to do, nothing to ask", Picker.pick([]).isEmpty),
+            ("no picks from other text", Recommender.parse("no json", from: some).isEmpty && Recommender.parse("} {", from: some).isEmpty),
+            ("the rules pick the first three", Recommender.fallback(some).map(\.id) == ["c1", "c2", "c3"] && Recommender.fallback(some)[0].reason == "Rule 1"),
+            ("nothing to do, nothing to ask", Recommender.pick([]).isEmpty),
             ("candidates stay inside a fence that is new each time", {
                 let fence = { (p: String) in p.range(of: "<today-data-[a-z0-9-]+>", options: .regularExpression).map { String(p[$0]) } }
-                let a = Picker.prompt(some, language: "German"), b = Picker.prompt(some, language: "German")
+                let a = Recommender.prompt(some, language: "German"), b = Recommender.prompt(some, language: "German")
                 guard let open = fence(a), let other = fence(b), open != other,
                       let from = a.range(of: open), let to = a.range(of: open.replacingOccurrences(of: "<", with: "</")) else { return false }
                 let inside = a[from.upperBound..<to.lowerBound], outside = a[..<from.lowerBound] + a[to.upperBound...]
@@ -277,7 +277,7 @@ enum TodayChecks {
         let repo = { (slug: String, folder: String, daysAgo: Double) in
             KnownRepo(slug: slug, folder: folder, agent: "claude", lastSeen: now.addingTimeInterval(-daysAgo * 86_400))
         }
-        let first = { (c: [Candidate]) in Picker.fallback(c) }
+        let first = { (c: [Candidate]) in Recommender.fallback(c) }
         let brief = { (last: Briefing?, gitHub: GitHubResult?, sessions: [WorkSession]) in
             TodayRules.brief(last: last, day: "2026-03-02", now: now, sessions: sessions, github: gitHub, pick: first)
         }

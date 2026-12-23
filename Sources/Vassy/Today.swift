@@ -2,7 +2,7 @@ import AppKit
 import UserNotifications
 
 /// Makes the daily briefing: collects what sessions, git and, if switched on, GitHub say, lets
-/// `Picker` choose, and keeps the result in ~/.vassy. The rules are in `TodayRules`.
+/// `Recommender` choose, and keeps the result in ~/.vassy. The rules are in `TodayRules`.
 @MainActor
 final class Today: ObservableObject {
     nonisolated static let notificationId = "vassy-today"
@@ -91,7 +91,7 @@ final class Today: ObservableObject {
             let result = gitHub ? GitHubFacts.load(repos: repos.map(\.slug)) : nil
             // Still offline: what is there stays, and the model is not asked a second time.
             let made = isRetry && result?.problem == .unreachable ? nil
-                : TodayRules.brief(last: last, day: day, now: now, sessions: work, github: result, pick: Picker.pick)
+                : TodayRules.brief(last: last, day: day, now: now, sessions: work, github: result, pick: Recommender.pick)
             await self?.finish(made, git: git, hadGitHub: gitHub, byUser: byUser)
         }
     }

@@ -9,7 +9,7 @@ struct Recommendation: Codable, Equatable, Identifiable {
 
 /// Lets the summarizer CLI choose from the shortlist and say why. It answers with ids only:
 /// titles, links and buttons always come from the facts Vassy collected itself.
-enum Picker {
+enum Recommender {
     static let most = 3
 
     static let systemPrompt = """
