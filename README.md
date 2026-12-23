@@ -70,6 +70,22 @@ change anything yet.
 reads: it never merges, closes or comments. It asks about at most 20 repositories, those you had a
 session in during the last two weeks. The notification can be switched off in the gear menu.
 
+After you have sent 30 answers through Vassy, Today suggests once to star Vassy on GitHub. With a
+signed-in `gh`, "Star on GitHub" stars it right there; otherwise it opens the page. "Not now" hides
+the suggestion for 30 days, a second "Not now" for good, and it never shows if you starred Vassy
+already.
+
+## Notch
+
+On a MacBook with a notch, gear menu › Show in notch extends the notch into a small black panel. It
+is off by default and only offered while such a display is connected.
+
+- When a session waits, its recommendation and buttons hang right below the notch, so the
+  recommended answer is one click away. `1/3 ›` pages through the queue.
+- Moving the pointer onto the notch opens one session at a time: its state, the recommendation
+  and every action, with the projects as tabs on top.
+- While agents work, Vassy's mark runs as a small dot-matrix animation beside the notch.
+
 ## Requirements
 
 - macOS 15 or later, with Terminal, iTerm2 or Ghostty (1.3 or later); tmux inside any of them works too
@@ -161,6 +177,8 @@ ready-made answers as untrusted:
 - Nothing is typed unless the agent is the program in the foreground of that tab, so a
   reply can never land at a shell prompt.
 - While an agent shows a permission dialog, Vassy sends nothing and only opens the tab.
+- In the notch, which shows less than the panel, every answer waits three seconds and can be
+  undone. Held multiple-choice questions are answered in the panel only.
 - The messages Vassy writes itself (asking for a status, starting a session on a pull request or
   issue) are fixed texts. Only a number and your language are filled in, never a title or
   anything else read from GitHub.
@@ -182,6 +200,9 @@ state. With GitHub switched on, Vassy also runs `gh`, which asks GitHub for the 
 and issues of your recent repositories under your own login. Their titles and status, such as
 failing checks, then join the list. Vassy never sees or stores a token. It reads your GitHub
 username to tell which pull requests and issues are yours, and keeps the last result in `~/.vassy`.
+
+The star suggestion asks `gh` at most once a day whether you starred `sukramb/vassy`. Starring it from
+the card is the only thing Vassy ever writes to GitHub, and only when you click that button.
 
 To read the git state, Vassy runs `git status` in the folders your sessions run in. If one of them is
 on an external drive or in Documents, Desktop or Downloads, macOS asks once whether Vassy may open

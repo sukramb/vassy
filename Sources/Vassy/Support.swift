@@ -11,6 +11,11 @@ final class Support: ObservableObject {
 
     /// True while the panel should show the nudge. Reloaded when the panel opens.
     @Published private(set) var nudgeVisible = false
+    /// True while Today should suggest starring Vassy on GitHub.
+    @Published private(set) var starVisible = false
+    /// Set for a moment after the star went through, so the card can say thanks.
+    @Published private(set) var starThanks = false
+    private var starChecking = false
 
     private init() { refresh() }
 
@@ -24,6 +29,54 @@ final class Support: ObservableObject {
     func refresh() {
         let s = SupportState.load()
         nudgeVisible = Self.shouldNudge(answered: s.answered, nudgeClosed: s.nudgeClosed)
+        starVisible = Self.shouldSuggestStar(s, now: Date(), coffeeVisible: nudgeVisible)
+        if Self.needsStarCheck(s, now: Date()) && !starChecking { checkStar() }
+    }
+
+    /// Asks gh once a day whether the user starred Vassy already, so the card never asks them twice.
+    private func checkStar() {
+        starChecking = true
+        Task.detached {
+            let starred = GitHubStar.isStarred()
+            await MainActor.run {
+                var s = SupportState.load()
+                s.starCheckedAt = Date().timeIntervalSince1970
+                if let starred { s.starred = starred }
+                s.save()
+                self.starChecking = false
+                self.starVisible = Self.shouldSuggestStar(s, now: Date(), coffeeVisible: self.nudgeVisible)
+            }
+        }
+    }
+
+    /// The card's star button: star through gh, or open the page when that is not possible.
+    /// Either way the card does not come back.
+    func starFromCard() {
+        var s = SupportState.load()
+        s.starDone = true
+        s.save()
+        Task.detached {
+            let ok = GitHubStar.star()
+            await MainActor.run {
+                if ok {
+                    var s = SupportState.load()
+                    s.starred = true
+                    s.save()
+                    self.starThanks = true
+                    Task { try? await Task.sleep(for: .seconds(3)); self.starThanks = false; self.starVisible = false }
+                } else {
+                    NSWorkspace.shared.open(GitHubStar.page)
+                    self.starVisible = false
+                }
+            }
+        }
+    }
+
+    func starNotNow() {
+        var s = SupportState.load()
+        Self.notNow(&s, now: Date())
+        s.save()
+        starVisible = false
     }
 
     /// One answer that Terminal accepted.
@@ -98,6 +151,38 @@ struct SupportState: Codable {
     func save() {
         Paths.secure()
         if let d = try? JSONEncoder().encode(self) { try? d.write(to: Self.file, options: .atomic) }
+    }
+}
+
+/// Today's suggestion to star Vassy on GitHub, shown once after real use (see Support.shouldSuggestStar).
+struct StarCard: View {
+    @ObservedObject var support: Support
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: support.starThanks ? "star.fill" : "star").font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.waiting)
+            if support.starThanks {
+                Text("Thanks for the star!").fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Enjoying Vassy?").fontWeight(.semibold)
+                    Text("Vassy is free and open source. A star on GitHub helps other developers find it.")
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 6) {
+                    Button("Star on GitHub") { support.starFromCard() }
+                        .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Color.waiting).fixedSize()
+                        .help("Stars sukramb/vassy with your GitHub CLI, or opens the page on GitHub")
+                    Button("Not now") { support.starNotNow() }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).fixedSize()
+                }
+            }
+        }
+        .font(.system(size: 12))
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(Color.waiting.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

@@ -116,6 +116,12 @@ enum NotchChecks {
                 let gone = !Support.shouldSuggestStar(s, now: now.addingTimeInterval(400 * day), coffeeVisible: false)
                 return hidden && back && gone
             }()),
+            ("gh's answer says whether Vassy is starred", {
+                func r(_ status: Int32, _ err: String) -> CommandResult { CommandResult(status: status, out: Data(), err: err) }
+                return GitHubStar.starred(from: r(0, "")) == true && GitHubStar.starred(from: r(1, "gh: Not Found (HTTP 404)")) == false
+                    && GitHubStar.starred(from: r(4, "To get started with GitHub CLI, please run:  gh auth login")) == nil
+                    && GitHubStar.starred(from: nil) == nil
+            }()),
             ("an older support.json still loads", (try? JSONDecoder().decode(SupportState.self, from: Data(#"{"answered":3,"nudgeClosed":false}"#.utf8)))?.answered == 3),
             ("the starred check runs at most once a day", Support.needsStarCheck(state(80), now: now)
                 && !Support.needsStarCheck(state(80) { $0.starCheckedAt = now.timeIntervalSince1970 - 3600 }, now: now)

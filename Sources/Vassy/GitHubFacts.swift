@@ -41,6 +41,7 @@ struct GitHubResult {
 
 /// Open pull requests and issues, read through the user's own signed-in `gh`. Vassy only ever
 /// asks `gh api user`, `gh pr list` and `gh issue list`; it holds no token and writes nothing.
+/// (The one write, starring Vassy on the user's click, lives in GitHubStar.)
 enum GitHubFacts {
     static let listLimit = 50
 
