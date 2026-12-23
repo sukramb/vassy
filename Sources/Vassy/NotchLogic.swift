@@ -63,6 +63,9 @@ enum NotchLogic {
         }
     }
 
+    /// On by default on a Mac with a notch; only the user's own choice in the gear menu turns it off.
+    static func isEnabled(stored: Bool?) -> Bool { stored ?? true }
+
     static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
         Array((queue + running).prefix(maxTabs))
     }

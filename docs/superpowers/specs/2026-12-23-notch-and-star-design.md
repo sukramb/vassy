@@ -15,7 +15,8 @@ GitHub ranks it. Asking once, politely, at the right moment, is fair. Asking oft
 
 ## Goals
 
-- Opt-in "Show in notch" setting on Macs with a notch. Off by default.
+- "Show in notch" setting on Macs with a notch. On by default there (changed after 1.11.0 at the
+  owner's request); switching it off in the gear menu is remembered.
 - When a session waits: below the notch, without a click, the recommendation and its buttons.
 - Hovering the notch opens a focused view: one session at a time with its state, the
   recommendation and every action; projects as tabs on top.

@@ -86,6 +86,8 @@ enum NotchChecks {
                 return NotchLogic.stripButtons(for: i) == [.send(ship, primary: true), .later]
                     && NotchLogic.buttons(for: i).count == 3
             }()),
+            ("the notch is on unless the user switched it off", NotchLogic.isEnabled(stored: nil)
+                && NotchLogic.isEnabled(stored: true) && !NotchLogic.isEnabled(stored: false)),
             ("no summary or no actions: open Vassy", NotchLogic.buttons(for: item("a", summary: false)) == [.openVassy]
                 && NotchLogic.buttons(for: item("a")) == [.openVassy, .later]),
             ("tabs: waiting first, then working, at most five", {
