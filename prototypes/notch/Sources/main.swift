@@ -154,14 +154,14 @@ final class Model: ObservableObject {
             if !working.isEmpty { return CGSize(width: w + 2 * 36 + 14, height: h) }
             return CGSize(width: w + 14, height: h)
         case 2, 3:
-            if variant == 3 && !open && current != nil { return CGSize(width: 660, height: h + 96) }
+            if variant == 3 && !open && current != nil { return CGSize(width: 700, height: h + 96) }
             if open { return variant == 2 ? CGSize(width: 720, height: h + 168) : CGSize(width: 800, height: h + 300) }
             if sessions.isEmpty { return CGSize(width: w + 14, height: h) }
             let dots = CGFloat(min(sessions.count, 6)) * 13 + 20
             return CGSize(width: w + 2 * max(dots, waiting.isEmpty ? 40 : 70) + 14, height: h)
         case 4:
             if open { return CGSize(width: 470, height: h + 352) }
-            if current != nil { return CGSize(width: 660, height: h + 96) }
+            if current != nil { return CGSize(width: 700, height: h + 96) }
             if !waiting.isEmpty { return CGSize(width: w + 2 * 56 + 14, height: h) }
             if !working.isEmpty { return CGSize(width: w + 2 * 36 + 14, height: h) }
             return CGSize(width: w + 14, height: h)
@@ -774,7 +774,7 @@ struct WaitStrip: View {
                         }
                         Button("Rückgängig") { sent = nil; print("PROTOTYPE would cancel", a) }
                             .buttonStyle(.plain).font(.system(size: 11.5, weight: .bold)).foregroundStyle(Color.amber)
-                    }.frame(width: 210)
+                    }.frame(width: 250)
                 } else {
                     VStack(spacing: 6) {
                         if let a = s.actions.first {
@@ -786,7 +786,7 @@ struct WaitStrip: View {
                             if s.actions.count > 1 { ActionButton(text: s.actions[1], primary: false, wide: true) { send(s, s.actions[1]) } }
                             ActionButton(text: "Später", primary: false, wide: true) { print("PROTOTYPE would snooze", s.id); m.page += 1 }
                         }
-                    }.frame(width: 210)
+                    }.frame(width: 250)
                 }
             }
             .padding(.horizontal, 18).padding(.top, 8)
