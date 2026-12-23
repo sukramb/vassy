@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// What git says about the folder a session works in: which repository it is, and what is not
 /// committed or pushed yet. An agent can say "done" while its work exists only on this Mac.
@@ -51,6 +52,15 @@ struct GitState: Codable, Equatable {
         #endif
         return path
     }()
+
+    /// Several folders at once. Blocking; call off the main thread. Folders without a repository are left out.
+    static func read(folders: [String]) -> [String: GitState] {
+        let list = Array(Set(folders)), found = Mutex<[String: GitState]>([:])
+        DispatchQueue.concurrentPerform(iterations: list.count) { i in
+            if let state = read(folder: list[i]) { found.withLock { $0[list[i]] = state } }
+        }
+        return found.withLock { $0 }
+    }
 
     /// Blocking; call off the main thread. Nil when the folder is in no git repository.
     static func read(folder: String) -> GitState? {

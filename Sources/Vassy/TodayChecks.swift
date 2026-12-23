@@ -3,7 +3,7 @@ import Foundation
 
 /// Self-tests of the Today briefing, run by `Vassy --selftest` together with the older ones.
 enum TodayChecks {
-    static var all: [(String, Bool)] { gitState + gitHub + shortlist + picker }
+    static var all: [(String, Bool)] { gitState + gitHub + shortlist + picker + rules + actions }
 
     private static var gitState: [(String, Bool)] {
         [
@@ -188,6 +188,17 @@ enum TodayChecks {
                     && r(pr(1) { $0.checks = .failing; $0.hasConflict = true; $0.isMergeable = false }) == "Has merge conflicts, checks are failing"
                     && r(pr(1, daysAgo: 2) { $0.isDraft = true }) == "Your draft, updated 2 days ago"
             }()),
+            ("where a session stands is checked against git", {
+                let says = { (s: WorkSession) in Shortlist.standing(s, now: now) }
+                var new = session("a", .done, root: "/a")
+                new.git?.untracked = 1
+                var local = session("a", .done, root: "/a")
+                local.git?.unpushed = nil
+                return says(session("a", .done, root: "/a", changed: 2)) == "Done · 2 files not committed"
+                    && says(session("a", .done, root: "/a")) == "Done · everything pushed" && says(local) == "Done · everything committed"
+                    && says(new) == "Done · 1 new file" && says(session("a", .running)) == "Working" && says(session("a")) == "Waits for you"
+                    && says(session("a", .done, ended: true, hoursAgo: 30)) == "Ended yesterday"
+            }()),
             ("one folder, one recommendation", list([session("old", .done, ended: true, root: "/a", changed: 1, hoursAgo: 9),
                 session("new", .done, ended: true, root: "/a", changed: 1, hoursAgo: 2)]).map(\.target) == [.session("new")]),
             ("a folder someone works in is not left behind", list([session("runs", .running, root: "/a", changed: 1),
@@ -251,6 +262,112 @@ enum TodayChecks {
                       let from = a.range(of: open), let to = a.range(of: open.replacingOccurrences(of: "<", with: "</")) else { return false }
                 let inside = a[from.upperBound..<to.lowerBound], outside = a[..<from.lowerBound] + a[to.upperBound...]
                 return some.allSatisfy { inside.contains($0.id) && inside.contains($0.title) && !outside.contains($0.title) } && a.contains("in German")
+            }()),
+        ]
+    }
+
+    // MARK: Once a day
+
+    private static var rules: [(String, Bool)] {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let at = { (day: Int, hour: Int, minute: Int) in berlin.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour, minute: minute))! }
+        let made = { (day: String, problem: GitHubProblem?) in Briefing(day: day, madeAt: now, picks: [], pulls: [], issues: [], problem: problem, failedRepos: []) }
+        let due = { (last: Briefing?, gitHub: Bool, retries: Int) in TodayRules.isDue(last: last, today: "2026-03-02", githubEnabled: gitHub, retries: retries) }
+        let repo = { (slug: String, folder: String, daysAgo: Double) in
+            KnownRepo(slug: slug, folder: folder, agent: "claude", lastSeen: now.addingTimeInterval(-daysAgo * 86_400))
+        }
+        let first = { (c: [Candidate]) in Picker.fallback(c) }
+        let brief = { (last: Briefing?, gitHub: GitHubResult?, sessions: [WorkSession]) in
+            TodayRules.brief(last: last, day: "2026-03-02", now: now, sessions: sessions, github: gitHub, pick: first)
+        }
+        return [
+            ("the day starts at four", TodayRules.day(at(2, 3, 59), calendar: berlin) == "2026-03-01" && TodayRules.day(at(2, 4, 0), calendar: berlin) == "2026-03-02"
+                && TodayRules.day(at(1, 1, 0), calendar: berlin) == "2026-02-28"),
+            ("the clock change does not move the start", TodayRules.day(at(29, 3, 59), calendar: berlin) == "2026-03-28"
+                && TodayRules.day(at(29, 4, 0), calendar: berlin) == "2026-03-29"),
+            ("due once a day", due(nil, false, 0) && due(made("2026-03-01", nil), false, 0) && !due(made("2026-03-02", nil), true, 0)),
+            ("GitHub out of reach is tried again, not forever", due(made("2026-03-02", .unreachable), true, 4) && !due(made("2026-03-02", .unreachable), true, 5)
+                && !due(made("2026-03-02", .unreachable), false, 0) && !due(made("2026-03-02", .notSignedIn), true, 0)),
+            ("repositories are remembered for two weeks", {
+                let r = TodayRules.remember([repo("a/a", "/old", 3), repo("b/b", "/b", 15), repo("c/c", "/c", 5)],
+                                            seen: [repo("a/a", "/new", 1), repo("a/a", "/older", 2), repo("c/c", "/stale", 9)], now: now)
+                return r.map(\.slug) == ["a/a", "c/c"] && r.map(\.folder) == ["/new", "/c"]
+            }()),
+            ("ended sessions are listed for three days", {
+                let ms = now.timeIntervalSince1970 * 1000
+                let ev = { (tty: String?, days: Double) in HookEvent(sessionId: "abcdefgh", event: "Stop", at: ms - days * 86_400_000, ended: true, tty: tty) }
+                let s = session("x").item.summary
+                return TodayRules.isListedWhenEnded(ev("/dev/ttys001", 2.9), summary: s, now: ms)
+                    && !TodayRules.isListedWhenEnded(ev(nil, 1), summary: s, now: ms)               // headless
+                    && !TodayRules.isListedWhenEnded(ev("/dev/ttys001", 1), summary: nil, now: ms)
+                    && !TodayRules.isListedWhenEnded(ev("/dev/ttys001", 3.1), summary: s, now: ms)
+            }()),
+            ("a briefing holds what was found", {
+                let b = brief(nil, GitHubResult(pulls: [pr(1)], issues: [issue(2)], failedRepos: ["a/b"]), [session("waits")])
+                return b.picks.map(\.candidate.target) == [.session("waits"), .pull("acme/shop#1"), .issue("acme/shop#2")]
+                    && b.githubAt == now && b.failedRepos == ["a/b"] && b.problem == nil && b.day == "2026-03-02"
+            }()),
+            ("offline keeps the last state and says from when", {
+                var last = made("2026-03-01", nil)
+                last.pulls = [pr(1)]; last.githubAt = now.addingTimeInterval(-86_400)
+                let b = brief(last, GitHubResult(problem: .unreachable), [])
+                let out = brief(last, GitHubResult(problem: .notSignedIn), [])
+                return b.pulls == [pr(1)] && b.githubAt == last.githubAt && b.problem == .unreachable && b.picks.count == 1
+                    && out.pulls.isEmpty && out.picks.isEmpty && out.problem == .notSignedIn
+            }()),
+            ("GitHub switched off leaves nothing of it", {
+                let b = brief(nil, GitHubResult(pulls: [pr(1)], issues: [issue(2)]), [session("waits")])
+                let off = TodayRules.withoutGitHub(b), never = brief(b, nil, [session("waits")])
+                return [off, never].allSatisfy { $0.picks.map(\.candidate.target) == [.session("waits")] && $0.pulls.isEmpty && $0.issues.isEmpty && $0.githubAt == nil }
+            }()),
+            ("what was dealt with is not asked again", {
+                let pick = { (s: WorkSession) in Recommendation(candidate: list([s])[0], reason: "") }
+                let waits = pick(session("a")), left = pick(session("b", .done, root: "/b", changed: 1))
+                return !TodayRules.isSettled(waits, sessions: [session("a")]) && TodayRules.isSettled(waits, sessions: [session("a", .running)])
+                    && TodayRules.isSettled(waits, sessions: [])
+                    && !TodayRules.isSettled(left, sessions: [session("b", .done, root: "/b", changed: 1)])
+                    && TodayRules.isSettled(left, sessions: [session("b", .done, root: "/b")])
+                    && !TodayRules.isSettled(left, sessions: [session("b", .done)])          // git not read yet
+                    && !TodayRules.isSettled(Recommendation(candidate: list([], [pr(1)])[0], reason: ""), sessions: [])
+            }()),
+            ("many folders are read at once", withRepository { dir, _ in
+                let all = GitState.read(folders: [dir, dir, "/", "relative"])
+                return all.count == 1 && all[dir]?.branch == "work"
+            }),
+        ]
+    }
+
+    // MARK: Actions
+
+    private static var actions: [(String, Bool)] {
+        let id = "01a17713-d095-7ef2-bbcf"
+        let start = "Look at pull request #12 in this repository and tell me what is missing before it can be merged. Do not change anything yet."
+        return [
+            ("status question names the language, and only a language", Messages.status(language: "German").hasSuffix("do not change anything. Answer in German.")
+                && Messages.status(language: "Português (Brasil)").hasSuffix("Answer in Português (Brasil).")
+                && ["x; rm -rf ~", "a\nb", "", "it's"].allSatisfy { Messages.status(language: $0).hasSuffix("do not change anything.") }),
+            ("start messages are fixed but for the number", Messages.start(pull: 12) == start
+                && Messages.start(issue: 34) == "Look at issue #34 in this repository and suggest how to solve it. Do not change anything yet."),
+            ("claude and codex take the message as one word", Terminal.agentLine(.claude, .message(start)) == "claude '\(start)'"
+                && Terminal.agentLine(.codex, .message(start)) == "codex '\(start)'"),
+            ("grok starts without it", Terminal.agentLine(.grok, .message(start)) == "grok" && Terminal.agentLine(.grok, .fresh) == "grok"),
+            ("a message cannot leave its quotes", Terminal.agentLine(.claude, .message("a' ; rm -rf ~ '")) == nil
+                && Terminal.agentLine(.claude, .message("a\nb")) == nil && Terminal.agentLine(.claude, .message("--help")) == nil
+                && Terminal.agentLine(.claude, .message("")) == nil),
+            ("only claude sessions with a sound id resume", Terminal.agentLine(.claude, .resume(id)) == "claude --resume \(id)"
+                && Terminal.agentLine(.claude, .resume("../../x")) == nil && Terminal.agentLine(.claude, .resume("-x-abcdefgh")) == nil
+                && Terminal.agentLine(.codex, .resume(id)) == nil),
+            ("status is only asked where it can be answered", {
+                func item(_ phase: Phase = .waiting, tty: String? = "/dev/ttys001", event: String = "Stop", asks: Bool = false) -> SessionItem {
+                    var i = session("a", phase).item
+                    i.tty = tty
+                    i.event.event = event
+                    if asks { i.question = PendingQuestion(sessionId: "a", toolUseId: "t", questions: [], at: 0, pid: 1) }
+                    return i
+                }
+                return item().canAskStatus && item(.done).canAskStatus && !item(.running).canAskStatus && !item(tty: nil).canAskStatus
+                    && !item(event: "PermissionRequest").canAskStatus && !item(asks: true).canAskStatus
             }()),
         ]
     }

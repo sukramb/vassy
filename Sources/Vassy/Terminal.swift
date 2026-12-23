@@ -287,13 +287,14 @@ enum Terminal {
     }
 
     /// Opens a new window in that folder, in the same terminal app as the session on `tty`
-    /// (Terminal if that is unknown), and starts the agent there, with nothing carried over
-    /// from the old session.
-    static func startAgent(_ agent: Agent, in folder: String?, nextTo tty: String?) -> Result<Void, TerminalError> {
+    /// (Terminal if that is unknown), and starts the agent there: with nothing carried over,
+    /// with a first message, or with an earlier conversation.
+    static func startAgent(_ agent: Agent, _ launch: AgentLaunch = .fresh, in folder: String?, nextTo tty: String?) -> Result<Void, TerminalError> {
+        guard let command = agentLine(agent, launch) else { return .failure(TerminalError(message: "\(agent.name) cannot be started like this.")) }
         guard let dir = shellFolder(folder), let path = folder else { return .failure(TerminalError(message: "The folder of this session is not known.")) }
-        if let tty = validTTY(tty), let pane = Tmux.pane(of: tty) { return Tmux.startAgent(agent, in: path, nextTo: pane) }
+        if let tty = validTTY(tty), let pane = Tmux.pane(of: tty) { return Tmux.start(command, in: path, nextTo: pane) }
         let app = app(of: tty) ?? .terminal
-        let line = appleScriptString("cd -- \(dir) && \(agent.rawValue)")
+        let line = appleScriptString("cd -- \(dir) && \(command)")
         let src: String
         switch app {
         case .terminal: src = """
@@ -314,7 +315,7 @@ enum Terminal {
               activate
               set cfg to new surface configuration
               set initial working directory of cfg to \(appleScriptString(path))
-              set initial input of cfg to \(appleScriptString(agent.rawValue)) & linefeed
+              set initial input of cfg to \(appleScriptString(command)) & linefeed
               new window with configuration cfg
             end tell
             """

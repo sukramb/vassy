@@ -100,6 +100,22 @@ enum Shortlist {
         return parts.joined(separator: ", ")
     }
 
+    /// One line on where a session stands: its phase, then what git says. An agent can call its
+    /// work done while it was never committed.
+    static func standing(_ s: WorkSession, now: Date) -> String {
+        let phase: String
+        switch s.item.phase {
+        case _ where s.ended: phase = "Ended \(ago(Date(timeIntervalSince1970: s.item.event.at / 1000), now))"
+        case .waiting: phase = "Waits for you"
+        case .running: phase = "Working"
+        case .done: phase = "Done"
+        }
+        guard let git = s.git else { return phase }
+        if let left = leftBehind(git) { return "\(phase) · \(left)" }
+        if git.untracked > 0 { return "\(phase) · \(git.untracked) new file\(git.untracked == 1 ? "" : "s")" }
+        return "\(phase) · everything \(git.unpushed == nil ? "committed" : "pushed")"
+    }
+
     static func ago(_ date: Date, _ now: Date) -> String {
         switch Int(now.timeIntervalSince(date) / 86_400) {
         case ..<1: return "today"
