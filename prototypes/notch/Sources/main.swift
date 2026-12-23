@@ -95,14 +95,14 @@ final class Model: ObservableObject {
     static let variants = ["Ohren", "Insel", "Regal", "Regal+", "Fokus", "Zeile", "Pfad"]
     static let letters = ["A", "B", "C", "D", "E", "F", "G"]
     static let sources = ["Live", "Ruhig", "1 wartet", "3 warten"]
-    @Published var variant = 0
+    @Published var variant = 4      // chosen: E "Fokus"
     @Published var source = 0
     @Published var hover = false
     @Published var pinned = false
     @Published var live: [Sess] = []
     @Published var page = 0
     @Published var focus = 0
-    @Published var pixel = false
+    @Published var pixel = true     // chosen: the pixel mark
     let notchW: CGFloat
     let notchH: CGFloat
 
@@ -161,6 +161,7 @@ final class Model: ObservableObject {
             return CGSize(width: w + 2 * max(dots, waiting.isEmpty ? 40 : 70) + 14, height: h)
         case 4:
             if open { return CGSize(width: 470, height: h + 352) }
+            if current != nil { return CGSize(width: 660, height: h + 96) }
             if !waiting.isEmpty { return CGSize(width: w + 2 * 56 + 14, height: h) }
             if !working.isEmpty { return CGSize(width: w + 2 * 36 + 14, height: h) }
             return CGSize(width: w + 14, height: h)
@@ -508,7 +509,7 @@ struct Notch: View {
         case 1: CardDetail(m: m)
         case 2: ShelfDetail(m: m)
         case 3: if m.open { ShelfPlus(m: m) } else { WaitStrip(m: m) }
-        case 4: FocusDetail(m: m)
+        case 4: if m.open { FocusDetail(m: m) } else { WaitStrip(m: m) }
         case 5: LineDetail(m: m)
         default: PathDetail(m: m)
         }
@@ -1040,7 +1041,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                  : band().contains(p) || notch.contains(p)
         if inside {
             outsideSince = nil
-            if !model.hover { model.hover = true }
+            if !model.hover {
+                if let c = model.current, let i = model.sessions.firstIndex(of: c) { model.focus = i }
+                model.hover = true
+            }
         } else if model.hover {
             if outsideSince == nil { outsideSince = Date() }
             if Date().timeIntervalSince(outsideSince!) > 0.25 { model.hover = false; outsideSince = nil }
