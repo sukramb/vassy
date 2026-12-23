@@ -62,7 +62,7 @@ final class Notch: ObservableObject {
     func size(open: Bool) -> CGSize {
         let w = notchSize.width, h = notchSize.height
         if open && !tabs.isEmpty { return CGSize(width: 480, height: h + 360) }
-        if shown != nil { return CGSize(width: 720, height: h + 124) }
+        if shown != nil { return CGSize(width: 720, height: h + NotchLayout.stripBody) }
         if !running.isEmpty { return CGSize(width: w + 2 * 66 + 2 * Self.shoulder, height: h) }
         return CGSize(width: w + 2 * Self.shoulder, height: h)
     }
@@ -256,14 +256,14 @@ struct PixelMarkView: View {
     }
 }
 
-private struct NotchButtonStyle: ButtonStyle {
+struct NotchButtonStyle: ButtonStyle {
     var primary: Bool
     var danger = false
     var wide = true
     var tall = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: wide ? 13 : 11.5, weight: .bold)).lineLimit(1)
+            .font(.system(size: wide ? 13 : 11.5, weight: .bold))   // no line limit: a reply's text must never be cut
             .foregroundStyle(primary || danger ? Color.black : Color.white.opacity(0.92))
             .padding(.horizontal, 11).frame(maxWidth: wide ? .infinity : nil).frame(minHeight: wide ? 34 : 26).padding(.vertical, tall ? 5 : 0)
             .background(RoundedRectangle(cornerRadius: wide ? 11 : 9, style: .continuous)
@@ -349,7 +349,7 @@ private struct NotchStrip: View {
                     }
                 }
                 Spacer(minLength: 0)
-                NotchActions(notch: notch, item: item, compact: true).frame(width: 270)
+                NotchActions(notch: notch, item: item, compact: true).frame(width: NotchLayout.stripColumn)
             }
             .padding(.horizontal, 18).padding(.top, 8)
         }
@@ -389,21 +389,7 @@ private struct NotchActions: View {
         switch b {
         case .send(let a, let primary):
             let confirming = notch.send.isConfirming(a, on: item)
-            // The exact text that will be typed is on the button, never only behind a hover:
-            // the label is written by the summarizer.
-            Button { notch.perform(b, on: item) } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 5) {
-                        if a.prod == true { Image(systemName: "arrow.up.circle.fill") }
-                        Text(confirming ? "Really send? Click again" : a.label)
-                    }
-                    // Whole, never cut: NotchLogic only offers replies short enough to fit.
-                    Text("“\(a.text)”").font(.system(size: 10.5, weight: .regular, design: .monospaced)).opacity(0.75)
-                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(NotchButtonStyle(primary: primary && !confirming, danger: confirming, wide: wide, tall: true))
+            NotchReply(action: a, primary: primary, confirming: confirming) { notch.perform(b, on: item) }
         case .later:
             Button("Later") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: false, wide: wide))
         case .openTerminal:
@@ -411,6 +397,36 @@ private struct NotchActions: View {
         case .openVassy:
             Button("Open Vassy") { notch.perform(b, on: item) }.buttonStyle(NotchButtonStyle(primary: false, wide: wide))
         }
+    }
+}
+
+/// Sizes the checks hold the notch to.
+enum NotchLayout {
+    static let stripColumn: CGFloat = 270     // the strip's button column
+    static let stripBody: CGFloat = 124       // the strip's height below the notch
+}
+
+/// One ready-made answer. The exact text that will be typed is on the button, never only behind
+/// a hover, because the label is written by the summarizer.
+struct NotchReply: View {
+    var action: SessionAction
+    var primary: Bool
+    var confirming: Bool
+    var tap: () -> Void
+
+    var body: some View {
+        Button(action: tap) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    if action.prod == true { Image(systemName: "arrow.up.circle.fill") }
+                    Text(confirming ? "Really send? Click again" : action.label).lineLimit(1)
+                }
+                Text("“\(action.text)”").font(.system(size: 10.5, weight: .regular, design: .monospaced)).opacity(0.75)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(NotchButtonStyle(primary: primary && !confirming, danger: confirming, wide: true, tall: true))
     }
 }
 
@@ -443,7 +459,7 @@ private struct NotchFocus: View {
                 if let state = NotchLogic.state(for: s) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("STATE").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(.white.opacity(0.4))
-                        Text(state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        Text(state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(3)
                     }
                 }
                 if let rec = s.summary?.recommendation, !rec.isEmpty {
@@ -451,7 +467,7 @@ private struct NotchFocus: View {
                         Image(systemName: "sparkle").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent).padding(.top, 2)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("RECOMMENDATION").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(Ink.accent)
-                            Text(rec).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                            Text(rec).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(4)
                         }
                         Spacer(minLength: 0)
                     }
@@ -461,7 +477,7 @@ private struct NotchFocus: View {
                 }
                 Spacer(minLength: 0)
                 if s.phase == .waiting {
-                    NotchActions(notch: notch, item: s, compact: false)
+                    NotchActions(notch: notch, item: s, compact: false).layoutPriority(1)
                 } else {
                     Button("Open terminal") { notch.perform(.openTerminal, on: s) }.buttonStyle(NotchButtonStyle(primary: false))
                 }

@@ -1,9 +1,34 @@
 #if DEBUG
 import Foundation
+import SwiftUI
 
 /// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
 enum NotchChecks {
-    static var all: [(String, Bool)] { strip + guards + mark + star }
+    static var all: [(String, Bool)] { strip + guards + mark + star + MainActor.assumeIsolated { layout } }
+
+    /// Measures the real SwiftUI layout: a reply is never cut, and the strip holds the longest one.
+    @MainActor private static var layout: [(String, Bool)] {
+        func height(_ v: some View, width: CGFloat) -> CGFloat {
+            let host = NSHostingView(rootView: v.frame(width: width))
+            return host.fittingSize.height
+        }
+        // Worst case: the longest reply the notch offers, in short words that wrap late.
+        let longest = SessionAction(label: "Approve and continue", text: String(String(repeating: "go on, ", count: 10).prefix(NotchLogic.maxReply)))
+        let short = SessionAction(label: "Approve and continue", text: "Yes.")
+        let reply = { (a: SessionAction) in NotchReply(action: a, primary: true, confirming: false) {} }
+        let column = { (a: SessionAction) in
+            VStack(spacing: 6) {
+                reply(a)
+                Button("Later") {}.buttonStyle(NotchButtonStyle(primary: false))
+            }.padding(.top, 8)
+        }
+        return [
+            ("a long reply wraps on its button instead of being cut",
+             height(reply(longest), width: NotchLayout.stripColumn) > height(reply(short), width: NotchLayout.stripColumn) + 6),
+            ("the strip holds the longest reply the notch offers",
+             height(column(longest), width: NotchLayout.stripColumn) <= NotchLayout.stripBody),
+        ]
+    }
 
     static func item(_ id: String, actions: [SessionAction] = [], rec: String = "", question: String = "Ship it?", state: String = "",
                      context: String = "", event: String = "Stop", summary: Bool = true, held: Bool = false) -> SessionItem {
