@@ -80,7 +80,8 @@ enum NotchChecks {
                 return NotchLogic.rows(queue: [], running: four).map(\.id) == ["a", "b", "c"] && NotchLogic.more(queue: [], running: four) == 1
                     && NotchLogic.rows(queue: [], running: three).count == 3 && NotchLogic.more(queue: [], running: three) == 0
             }()),
-            ("the first tab is one that needs an answer", NotchLogic.tabs(queue: [fresh("f"), item("w")], running: [run("r")]).map(\.id) == ["w", "f", "r"]),
+            ("tabs are only for sessions that need an answer, not for those at work or being summarized",
+             NotchLogic.tabs(queue: [fresh("f"), item("w"), item("p", event: "PermissionRequest", summary: false)]).map(\.id) == ["w", "p"]),
             ("the whole view says what is asked", NotchLogic.question(for: item("a", question: "Which one?")) == "Which one?"
                 && NotchLogic.question(for: item("a", held: true)) == "Pick one"),
             ("no question from an earlier turn, none for a working session, none if there is none", {
@@ -150,12 +151,8 @@ enum NotchChecks {
                 && NotchLogic.isEnabled(stored: true) && !NotchLogic.isEnabled(stored: false)),
             ("no summary or no actions: open Vassy", NotchLogic.buttons(for: item("a", summary: false)) == [.openVassy]
                 && NotchLogic.buttons(for: item("a")) == [.openVassy, .later]),
-            ("tabs: waiting first, then working, at most five", {
-                var run = item("r"); run.phase = .running
-                let tabs = NotchLogic.tabs(queue: (1...5).map { item("w\($0)") }, running: [run])
-                return tabs.count == 5 && tabs.first?.id == "w1"
-                    && NotchLogic.tabs(queue: [item("w")], running: [run]).map(\.id) == ["w", "r"]
-            }()),
+            ("tabs keep the order of the queue, at most five",
+             NotchLogic.tabs(queue: (1...6).map { item("w\($0)") }).map(\.id) == ["w1", "w2", "w3", "w4", "w5"]),
         ]
     }
 

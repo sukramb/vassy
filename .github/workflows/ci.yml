@@ -39,7 +39,7 @@ jobs:
           "$app" --snapshot "$out/waiting-open.png" notch open
           python3 .github/tmp/long.py "$VASSY_TEST_BASE/summaries/snapshot-0001.json"
           "$app" --snapshot "$out/waiting-long-open.png" notch open
-          rm "$VASSY_TEST_BASE/events/snapshot-0001.json"
+          rm "$VASSY_TEST_BASE"/events/snapshot-000[19].json
           "$app" --snapshot "$out/many-open.png" notch open
           rm "$VASSY_TEST_BASE"/events/snapshot-000[78].json
           "$app" --snapshot "$out/running.png" notch

@@ -26,6 +26,8 @@ a = session(1, api, "Atlas API", "Zahlungsablauf mit Wiederholung absichern", "D
 b = session(2, shop, "Storefront", "Suchfilter nach Preis und Verfügbarkeit", "Filter sind fertig und getestet.", "info", hours=14)
 session(3, docs, "Handbook", "Onboarding neu gegliedert", "Kapitel 1 bis 3 sind umgeschrieben.", "info", hours=30, agent="claude", ended=True, event="SessionEnd")
 session(4, api, "Atlas API", "Ratenbegrenzung je Kunde", "Schreibt gerade die Tests.", "info", event="UserPromptSubmit", hours=0.1)
+session(9, docs, "Handbook", "Glossar gliedern", "Beide Fassungen liegen vor.", "decision", hours=0.6, question="Alphabetisch oder nach Thema?", recommendation="Nach Thema.", blocks=True,
+        actions=[dict(label="Nach Thema", text="Bitte nach Thema.", prod=False)])
 session(5, shop, "Storefront", "Suchfilter nach Preis", "Filter für Preis und Farbe stehen, Verfügbarkeit fehlt noch.", "info", event="UserPromptSubmit", hours=0.2)
 session(6, docs, "Handbook", "Kapitel 4 umschreiben", "Kapitel 1 bis 3 sind umgeschrieben.", "info", event="UserPromptSubmit", hours=0.3)
 session(7, docs, "Handbook", "Glossar anlegen", "Begriffe sind gesammelt.", "info", event="UserPromptSubmit", hours=0.4)

@@ -73,7 +73,7 @@ final class Notch: ObservableObject {
     var queue: [SessionItem] { store.queue }
     var running: [SessionItem] { store.running }
     var shown: SessionItem? { isCovered ? nil : NotchLogic.shown(queue: queue, page: page) }
-    var tabs: [SessionItem] { NotchLogic.tabs(queue: queue, running: running) }
+    var tabs: [SessionItem] { NotchLogic.tabs(queue: queue) }
     var hoverView: NotchLogic.HoverView { NotchLogic.hoverView(queue: queue, running: running) }
     var rows: [SessionItem] { NotchLogic.rows(queue: queue, running: running) }
     var more: Int { NotchLogic.more(queue: queue, running: running) }
@@ -159,9 +159,9 @@ final class Notch: ObservableObject {
             leftAt = nil
             if enteredAt == nil { enteredAt = Date() }
             // With no session to show, a pointer on its way through the menu bar opens nothing.
-            if !hover, !isCovered, !tabs.isEmpty || Date().timeIntervalSince(enteredAt!) > 0.25 {
+            if !hover, !isCovered, hoverView != .idle || Date().timeIntervalSince(enteredAt!) > 0.25 {
                 sessionHeight = NotchLayout.sessionBody
-                focus = shown.flatMap { s in NotchLogic.needsYou(s) ? tabs.firstIndex { $0.id == s.id } : nil } ?? 0
+                focus = tabs.firstIndex { $0.id == shown?.id } ?? 0
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = true }
             }
         } else if hover {
@@ -593,7 +593,7 @@ private struct NotchFocus: View {
             if let s = notch.focused {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(s.title).font(.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1)
-                    Text("\(s.agentName) · \(s.phase == .waiting ? "waiting \(since(s.waitingDate))" : "working")")
+                    Text("\(s.agentName) · waiting \(since(s.waitingDate))")
                         .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.45))
                 }
                 if let question = NotchLogic.question(for: s) {
@@ -622,11 +622,7 @@ private struct NotchFocus: View {
                     .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 2).fill(Ink.accent).frame(width: 3).padding(.vertical, 10) }
                 }
                 Spacer(minLength: 0)
-                if s.phase == .waiting {
-                    NotchActions(notch: notch, item: s, compact: false).layoutPriority(1)
-                } else {
-                    Button("Open terminal") { notch.perform(.openTerminal, on: s) }.buttonStyle(NotchButtonStyle(primary: false))
-                }
+                NotchActions(notch: notch, item: s, compact: false).layoutPriority(1)
             }
         }
         .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 18)
