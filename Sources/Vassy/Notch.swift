@@ -30,6 +30,8 @@ final class Notch: ObservableObject {
     let store: Store
     var openPanel: () -> Void = {}
     var closePanel: () -> Void = {}
+    /// For the shared settings menu in the open notch.
+    var today: Today?
     private(set) var notchSize = CGSize(width: 180, height: 32)
     private var panel: NSPanel?
     private var screen: NSScreen?
@@ -76,7 +78,7 @@ final class Notch: ObservableObject {
     /// The black shape's size. Idle, it is the notch itself and so invisible.
     func size(open: Bool) -> CGSize {
         let w = notchSize.width, h = notchSize.height
-        if open && !tabs.isEmpty { return CGSize(width: 500, height: h + 420) }
+        if open && !tabs.isEmpty { return CGSize(width: 500, height: h + 470) }
         if shown != nil { return CGSize(width: 720, height: h + NotchLayout.stripBody) }
         if note != nil { return CGSize(width: w + 2 * 170 + 2 * Self.shoulder, height: h) }
         if !running.isEmpty || !queue.isEmpty { return CGSize(width: w + 2 * 66 + 2 * Self.shoulder, height: h) }
@@ -93,7 +95,7 @@ final class Notch: ObservableObject {
         guard enabled, let s, let left = s.auxiliaryTopLeftArea, let right = s.auxiliaryTopRightArea else { tearDown(); return }
         notchSize = CGSize(width: right.minX - left.maxX, height: s.safeAreaInsets.top)
         screen = s
-        let frame = NSRect(x: s.frame.midX - 400, y: s.frame.maxY - 480, width: 800, height: 480)
+        let frame = NSRect(x: s.frame.midX - 400, y: s.frame.maxY - 540, width: 800, height: 540)
         if let panel {
             panel.setFrame(frame, display: true)
         } else {
@@ -107,6 +109,7 @@ final class Notch: ObservableObject {
             p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
             p.ignoresMouseEvents = true
             p.isReleasedWhenClosed = false
+            p.becomesKeyOnlyIfNeeded = true
             p.contentView = NSHostingView(rootView: NotchView(notch: self))
             p.orderFrontRegardless()
             panel = p
@@ -137,7 +140,8 @@ final class Notch: ObservableObject {
         let p = NSEvent.mouseLocation
         let closed = rect(size(open: false))
         let band = NSRect(x: closed.minX, y: closed.maxY - notchSize.height, width: closed.width, height: notchSize.height)
-        let inside = hover ? rect(size(open: true)).insetBy(dx: -10, dy: -10).contains(p) : band.contains(p)
+        // While the own-answer field has the keyboard, the notch stays open until it loses it.
+        let inside = hover ? (panel.isKeyWindow || rect(size(open: true)).insetBy(dx: -10, dy: -10).contains(p)) : band.contains(p)
         if inside {
             leftAt = nil
             expandedAt = nil
@@ -151,6 +155,7 @@ final class Notch: ObservableObject {
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = false }
                 leftAt = nil
                 expandedAt = nil
+                releaseKeyboard()
             }
         }
         // The strip folds back after a few seconds unless the mouse is on it.
@@ -214,6 +219,28 @@ final class Notch: ObservableObject {
 
     func undo() { send.undo(); say("Not sent") }
 
+    /// An own answer from the open notch: into the session, or as a held question's "Other".
+    func sendOwn(_ text: String, to item: SessionItem) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        switch NotchLogic.ownAnswer(for: item) {
+        case .reply: store.send(t, to: item)
+        case .question:
+            guard let q = item.question?.questions.first else { return }
+            store.answer(item, [q.question: t])
+        case .none: return
+        }
+        say(store.toast ?? "Sent")
+        releaseKeyboard()
+    }
+
+    /// Hands the keyboard back to the app the user works in.
+    private func releaseKeyboard() {
+        guard let panel, panel.isKeyWindow else { return }
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+    }
+
     private func say(_ text: String) {
         note = text
         Task { [weak self] in
@@ -224,7 +251,9 @@ final class Notch: ObservableObject {
 }
 
 private final class NotchPanel: NSPanel {
-    override var canBecomeKey: Bool { false }
+    // Key only for the own-answer field (becomesKeyOnlyIfNeeded): a click on a button leaves the
+    // keyboard with the app the user works in.
+    override var canBecomeKey: Bool { true }
 }
 
 // MARK: - Look
@@ -594,6 +623,7 @@ private struct NotchFocus: View {
                 Spacer(minLength: 0)
                 if s.phase == .waiting {
                     NotchActions(notch: notch, item: s, compact: false).layoutPriority(1)
+                    if NotchLogic.ownAnswer(for: s) != .none { NotchOwnAnswer(notch: notch, item: s).id(s.id) }
                 } else {
                     Button("Open terminal") { notch.perform(.openTerminal, on: s) }.buttonStyle(NotchButtonStyle(primary: false))
                 }
@@ -610,14 +640,41 @@ private struct NotchSettings: View {
 
     var body: some View {
         Menu {
-            Button("Switch to the classic window") { notch.enabled = false }
-            Divider()
-            Button("Quit Vassy") { NSApp.terminate(nil) }
+            if let today = notch.today { SettingsMenuItems(today: today, notch: notch) }
         } label: {
             Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
                 .frame(width: 26, height: 26).background(Circle().fill(Color.white.opacity(0.08)))
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel("Notch settings")
+    }
+}
+
+/// The open notch's field for an answer in the user's own words, as on the classic card.
+private struct NotchOwnAnswer: View {
+    @ObservedObject var notch: Notch
+    var item: SessionItem
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    private var empty: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TextField("", text: $draft, prompt: Text("Your own answer …").foregroundStyle(.white.opacity(0.4)))
+                .textFieldStyle(.plain).font(.system(size: 13)).foregroundStyle(.white)
+                .focused($focused)
+                .onSubmit(send)
+            Button("Send", action: send).buttonStyle(NotchButtonStyle(primary: !empty, wide: false)).disabled(empty)
+        }
+        .padding(.leading, 12).padding(.trailing, 4).frame(height: 36)
+        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(focused ? 0.12 : 0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(focused ? Ink.accent.opacity(0.7) : .clear))
+    }
+
+    private func send() {
+        guard !empty else { return }
+        notch.sendOwn(draft, to: item)
+        draft = ""
     }
 }

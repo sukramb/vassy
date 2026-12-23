@@ -145,22 +145,7 @@ struct RootView: View {
             .help("Vassy is free. Opens buymeacoffee.com")
             Text("⌥⌘C").fontWeight(.semibold)
             Menu {
-                Toggle("Launch at login", isOn: Binding(
-                    get: { SMAppService.mainApp.status == .enabled },
-                    set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
-                Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
-                Toggle("GitHub", isOn: $today.githubEnabled)
-                if notch.available { Toggle("Show in notch", isOn: $notch.enabled) }
-                Toggle("Morning notification", isOn: $today.notifies)
-                Picker("Recommendations", selection: $today.most) {
-                    ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
-                }
-                .pickerStyle(.menu)
-                Button("Check for updates…") { updates.check() }
-                Button("Agents…") { SetupWindow.show() }
-                Text("Vassy \(Updates.current)")
-                Divider()
-                Button("Quit") { NSApp.terminate(nil) }
+                SettingsMenuItems(today: today, notch: notch)
             } label: { Image(systemName: "gearshape") }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             .accessibilityLabel("Settings")
@@ -1017,5 +1002,32 @@ struct OverviewRow: View {
         case .running: ProgressView().controlSize(.mini)
         case .done: Image(systemName: "checkmark").foregroundStyle(Color.good)
         }
+    }
+}
+
+/// The settings, shared by the classic window's gear and the notch's gear: the two are two looks
+/// of one app, so they offer the same choices.
+struct SettingsMenuItems: View {
+    @ObservedObject var today: Today
+    @ObservedObject var notch: Notch
+    @ObservedObject private var updates = Updates.shared
+
+    var body: some View {
+        Toggle("Launch at login", isOn: Binding(
+            get: { SMAppService.mainApp.status == .enabled },
+            set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
+        Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
+        Toggle("GitHub", isOn: $today.githubEnabled)
+        if notch.available { Toggle("Show in notch", isOn: $notch.enabled) }
+        Toggle("Morning notification", isOn: $today.notifies)
+        Picker("Recommendations", selection: $today.most) {
+            ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
+        }
+        .pickerStyle(.menu)
+        Button("Check for updates…") { updates.check() }
+        Button("Agents…") { SetupWindow.show() }
+        Text("Vassy \(Updates.current)")
+        Divider()
+        Button("Quit") { NSApp.terminate(nil) }
     }
 }

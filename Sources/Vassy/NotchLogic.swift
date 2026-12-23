@@ -68,6 +68,14 @@ enum NotchLogic {
         return nil
     }
 
+    enum OwnAnswer: Equatable { case none, reply, question }
+    /// Where an own answer typed in the open notch goes, as in the classic card: into the session,
+    /// or as the "Other" choice of a held question. Never into a permission dialog.
+    static func ownAnswer(for item: SessionItem) -> OwnAnswer {
+        if let q = item.question { return q.questions.count == 1 && q.questions[0].multiSelect != true ? .question : .none }
+        return item.event.needsPermission ? .none : .reply
+    }
+
     /// Option labels Claude Code marks as its own suggestion.
     static func recommended(_ o: PendingQuestion.Option) -> Bool { o.label.localizedCaseInsensitiveContains("(recommended)") }
     static func risky(_ o: PendingQuestion.Option) -> Bool { Summarizer.isRisky(o.label + " " + (o.description ?? "")) }

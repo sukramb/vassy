@@ -179,7 +179,11 @@ enum Projects {
         return Color(light: c.0, dark: c.1)
     }
 
-    static func resolve(summary: String?, cwd: String?) -> Project {
+    static func resolve(summary: String?, cwd: String?) -> Project { resolve(summary: summary, cwd: cwd, rules: rules) }
+
+    /// The project the summarizer read from the transcript comes first: a session started in one
+    /// folder often works in another repository. The folder rules decide only when it names none.
+    static func resolve(summary: String?, cwd: String?, rules: [ProjectRule]) -> Project {
         let s = (summary ?? "").trimmingCharacters(in: .whitespaces)
         if rules.isEmpty {
             if !s.isEmpty { return Project(name: s) }
@@ -187,22 +191,31 @@ enum Projects {
             guard let cwd, !cwd.isEmpty, cwd != home else { return Project(name: other) }
             return Project(name: (cwd as NSString).lastPathComponent)
         }
+        if !s.isEmpty, s.caseInsensitiveCompare(other) != .orderedSame {
+            if let r = rules.first(where: { $0.name.caseInsensitiveCompare(s) == .orderedSame }) { return Project(name: r.name) }
+            return Project(name: s)
+        }
         let c = (cwd ?? "").lowercased()
         if let r = rules.first(where: { ($0.match ?? []).contains { !$0.isEmpty && c.contains($0.lowercased()) } }) {
             return Project(name: r.name)
         }
-        if let r = rules.first(where: { $0.name.caseInsensitiveCompare(s) == .orderedSame }) { return Project(name: r.name) }
         return Project(name: other)
     }
 
     /// Lines for the summarizer prompt: what the projects are and what to put in "project".
-    static var promptIntro: String {
+    static var promptIntro: String { promptIntro(rules: rules) }
+    static var promptField: String { promptField(rules: rules) }
+
+    static func promptIntro(rules: [ProjectRule]) -> String {
         if rules.isEmpty { return "Derive the project name from the folder and the content of the transcript." }
         let list = rules.map { r in "\"\(r.name)\"" + (r.hint.map { " (\($0))" } ?? "") }.joined(separator: ", ")
-        return "Projects: \(list), otherwise \"\(other)\"."
+        return "Known projects: \(list). The folder the session started in is only a hint: if the agent works in another repository, "
+            + "that repository's project is the project. For a project not in the list, give its short name; \"\(other)\" only if none can be told."
     }
-    static var promptField: String {
-        rules.isEmpty ? "Short project name, max 20 characters" : (rules.map(\.name) + [other]).joined(separator: "|")
+
+    static func promptField(rules: [ProjectRule]) -> String {
+        rules.isEmpty ? "Short project name, max 20 characters"
+            : (rules.map(\.name) + [other]).joined(separator: "|") + ", or another short project name, max 20 characters"
     }
 }
 

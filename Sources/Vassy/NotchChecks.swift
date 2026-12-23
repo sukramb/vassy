@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
 enum NotchChecks {
-    static var all: [(String, Bool)] { strip + peek + guards + mark + star + MainActor.assumeIsolated { layout } }
+    static var all: [(String, Bool)] { strip + peek + projects + own + guards + mark + star + MainActor.assumeIsolated { layout } }
 
     /// Measures the real SwiftUI layout: a reply is never cut, and the strip holds the longest one.
     @MainActor private static var layout: [(String, Bool)] {
@@ -164,6 +164,34 @@ enum NotchChecks {
              NotchLogic.switchEffect(toNotch: true) == .init(closesWindow: true, opensWindow: false, greets: true)),
             ("switching to classic opens the classic window",
              NotchLogic.switchEffect(toNotch: false) == .init(closesWindow: false, opensWindow: true, greets: false)),
+        ]
+    }
+
+    /// A session is filed under the project it works on, not only the folder it started in.
+    private static var projects: [(String, Bool)] {
+        let rules = [ProjectRule(name: "Heartly", match: ["heartly"]), ProjectRule(name: "TAVA", match: ["tavaa"])]
+        let cwd = "/Volumes/Dev/heartly-cloud"
+        func name(_ s: String?) -> String { Projects.resolve(summary: s, cwd: cwd, rules: rules).name }
+        return [
+            ("the project the transcript names beats the folder's", name("TAVA") == "TAVA"),
+            ("a project missing from the list is named as the transcript says", name("Vassy") == "Vassy"),
+            ("without a name from the transcript the folder decides", name(nil) == "Heartly" && name("Other") == "Heartly" && name(" ") == "Heartly"),
+            ("listed names keep their own spelling", name("tava") == "TAVA"),
+            ("nothing known: Other", Projects.resolve(summary: nil, cwd: "/tmp/x", rules: rules).name == Projects.other),
+            ("the summarizer may name a project missing from the list",
+             Projects.promptField(rules: rules).contains("another") && Projects.promptIntro(rules: rules).contains("another repository")),
+        ]
+    }
+
+    /// Typing an own answer in the open notch, where the classic card has its field.
+    private static var own: [(String, Bool)] {
+        var multi = item("a", held: true)
+        multi.question?.questions.append(.init(question: "And?", options: [.init(label: "B")]))
+        return [
+            ("an own answer is typed into the session", NotchLogic.ownAnswer(for: item("a", actions: [ship])) == .reply),
+            ("a held question takes an own answer as its Other choice", NotchLogic.ownAnswer(for: item("a", held: true)) == .question),
+            ("no typing into a permission dialog or a question with several parts",
+             NotchLogic.ownAnswer(for: item("a", event: "PermissionRequest")) == .none && NotchLogic.ownAnswer(for: multi) == .none),
         ]
     }
 
