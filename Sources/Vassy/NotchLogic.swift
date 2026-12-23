@@ -41,6 +41,13 @@ enum NotchLogic {
         return s.context.isEmpty ? nil : s.context
     }
 
+    /// What the session asks now, never the question of an earlier turn.
+    static func question(for item: SessionItem) -> String? {
+        guard item.phase == .waiting else { return nil }
+        let asked = item.question?.questions.first?.question ?? (item.hasCurrentSummary ? item.summary?.question : nil)
+        return asked.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     /// The panel's rules: nothing is typed into a permission dialog, held questions are answered
     /// in the panel, and at most two actions fit.
     static func buttons(for item: SessionItem) -> [NotchButton] {

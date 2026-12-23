@@ -86,7 +86,7 @@ itself until the notch is there again.
 - When a session waits, its recommendation and buttons hang right below the notch, so the
   recommended answer is one click away. `1/3 ›` pages through the queue.
 - Moving the pointer onto the notch opens it. If a session has a question or needs a decision, that
-  session fills the view: its state, the recommendation and every action, with the others as tabs
+  session fills the view: the question, its state, the recommendation and every action, with the others as tabs
   on top. Otherwise it lists up to three sessions at work; a click brings the terminal forward.
 - The gear and the button that opens the panel are in the top right corner of the open notch.
 - While agents work, Vassy's mark runs as a small dot-matrix animation beside the notch.

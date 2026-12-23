@@ -81,6 +81,13 @@ enum NotchChecks {
                     && NotchLogic.rows(queue: [], running: three).count == 3 && NotchLogic.more(queue: [], running: three) == 0
             }()),
             ("the first tab is one that needs an answer", NotchLogic.tabs(queue: [fresh("f"), item("w")], running: [run("r")]).map(\.id) == ["w", "f", "r"]),
+            ("the whole view says what is asked", NotchLogic.question(for: item("a", question: "Which one?")) == "Which one?"
+                && NotchLogic.question(for: item("a", held: true)) == "Pick one"),
+            ("no question from an earlier turn, none for a working session, none if there is none", {
+                var old = item("a"); old.event.at += 1
+                return NotchLogic.question(for: old) == nil && NotchLogic.question(for: run("r")) == nil
+                    && NotchLogic.question(for: item("a", question: "")) == nil
+            }()),
             ("a row says what is known, and that it is from the last turn", NotchLogic.line(for: run("r")) == "Working · last: Tests pass"
                 && NotchLogic.line(for: { var i = item("r", summary: false); i.phase = .running; return i }()) == "Working …"
                 && NotchLogic.line(for: fresh("f")) == "Summarizing …"),

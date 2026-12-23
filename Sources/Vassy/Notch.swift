@@ -83,7 +83,7 @@ final class Notch: ObservableObject {
         let w = notchSize.width, h = notchSize.height
         if open {
             switch hoverView {
-            case .session: return CGSize(width: 480, height: h + 360)
+            case .session: return CGSize(width: 480, height: h + NotchLayout.sessionBody)
             case .overview: return CGSize(width: 480, height: h + NotchLayout.overview(rows: rows.count, more: more > 0))
             case .idle: return CGSize(width: 480, height: h + NotchLayout.idleBody)
             }
@@ -103,7 +103,7 @@ final class Notch: ObservableObject {
         guard enabled, let s, let left = s.auxiliaryTopLeftArea, let right = s.auxiliaryTopRightArea else { tearDown(); return }
         notchSize = CGSize(width: right.minX - left.maxX, height: s.safeAreaInsets.top)
         screen = s
-        let frame = NSRect(x: s.frame.midX - 400, y: s.frame.maxY - 480, width: 800, height: 480)
+        let frame = NSRect(x: s.frame.midX - 400, y: s.frame.maxY - 540, width: 800, height: 540)
         if let panel {
             panel.setFrame(frame, display: true)
         } else {
@@ -458,6 +458,7 @@ private struct NotchActions: View {
 enum NotchLayout {
     static let stripColumn: CGFloat = 270     // the strip's button column
     static let stripBody: CGFloat = 124       // the strip's height below the notch
+    static let sessionBody: CGFloat = 410     // the hover view with a session that needs an answer
     static let idleBody: CGFloat = 92         // the hover view without any session
     static let row: CGFloat = 52, rowSpacing: CGFloat = 6, moreRow: CGFloat = 26, listTop: CGFloat = 10
     /// The overview's height below the notch.
@@ -579,10 +580,17 @@ private struct NotchFocus: View {
                     Text("\(s.agentName) · \(s.phase == .waiting ? "waiting \(since(s.waitingDate))" : "working")")
                         .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.45))
                 }
+                let question = NotchLogic.question(for: s)
+                if let question {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("QUESTION").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(.white.opacity(0.4))
+                        Text(question).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(3)
+                    }.layoutPriority(1)
+                }
                 if let state = NotchLogic.state(for: s) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("STATE").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(.white.opacity(0.4))
-                        Text(state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(3)
+                        Text(state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(question == nil ? 3 : 2)
                     }
                 }
                 if let rec = s.summary?.recommendation, !rec.isEmpty {
@@ -590,7 +598,7 @@ private struct NotchFocus: View {
                         Image(systemName: "sparkle").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent).padding(.top, 2)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("RECOMMENDATION").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(Ink.accent)
-                            Text(rec).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(4)
+                            Text(rec).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(question == nil ? 4 : 3)
                         }
                         Spacer(minLength: 0)
                     }
