@@ -20,6 +20,9 @@ struct Sess: Identifiable, Equatable {
     var options: [String]
     var phase: Phase
     var since: Date
+    var state = ""
+    var recommendation = ""
+    var actions: [String] = []
 }
 
 func loadLive() -> [Sess] {
@@ -48,13 +51,16 @@ func loadLive() -> [Sess] {
         out.append(Sess(id: id, agent: (e["agent"] as? String ?? "claude").capitalized,
                         project: s["project"] as? String ?? URL(fileURLWithPath: cwd).lastPathComponent,
                         title: s["title"] as? String ?? "Session", question: q, options: fresh ? opts : [],
-                        phase: phase, since: Date(timeIntervalSince1970: at)))
+                        phase: phase, since: Date(timeIntervalSince1970: at),
+                        state: fresh ? (s["state"] as? String ?? "") : "",
+                        recommendation: fresh ? (s["recommendation"] as? String ?? "") : "",
+                        actions: fresh ? (s["actions"] as? [[String: Any]] ?? []).compactMap { $0["label"] as? String } : []))
     }
     let rank: (Phase) -> Int = { $0 == .waiting ? 0 : $0 == .working ? 1 : 2 }
     return out.sorted { rank($0.phase) != rank($1.phase) ? rank($0.phase) < rank($1.phase) : $0.since > $1.since }
 }
 
-let demo: [Sess] = [
+let baseDemo: [Sess] = [
     Sess(id: "d1", agent: "Claude", project: "Shop", title: "Checkout auf Stripe umstellen",
          question: "Soll ich die alten Webhooks gleich entfernen?", options: ["A · Gleich entfernen", "B · Erst nächste Woche"],
          phase: .waiting, since: Date().addingTimeInterval(-260)),
@@ -69,10 +75,25 @@ let demo: [Sess] = [
          phase: .done, since: Date().addingTimeInterval(-3000)),
 ]
 
+let demoExtra: [(String, String, [String])] = [
+    ("Webhook-Handler auf Stripe umgestellt, alle Tests grün. Die alten Endpunkte laufen noch parallel.",
+     "Alte Webhooks erst nach einer Woche Parallelbetrieb entfernen.", ["Eine Woche warten", "Jetzt entfernen"]),
+    ("Referenz für 47 Endpunkte neu erzeugt. Zwei davon sind nicht mehr rückwärtskompatibel.",
+     "Auf 2.0 setzen, weil zwei Endpunkte inkompatibel sind.", ["Auf 2.0 setzen", "Bei 1.9 bleiben"]),
+    ("Baut gerade die Farben der Einstellungsseite für Dark Mode um.", "", []),
+    ("Rate Limits gebaut. Offen ist, ob 60 Anfragen pro Minute reichen.",
+     "Mit 60 pro Minute starten und die Logs eine Woche beobachten.", ["60/min übernehmen", "Anders festlegen"]),
+    ("Texte überarbeitet und als PR #81 gepusht.", "PR #81 prüfen und mergen.", ["PR öffnen"]),
+]
+let demo: [Sess] = zip(baseDemo, demoExtra).map { var s = $0; s.state = $1.0; s.recommendation = $1.1; s.actions = $1.2; return s }
+
+func act(_ s: Sess, _ a: String) { print("PROTOTYPE would send:", a, "to", s.id) }
+
 // MARK: - Model
 
 final class Model: ObservableObject {
-    static let variants = ["Ohren", "Insel", "Regal"]
+    static let variants = ["Ohren", "Insel", "Regal", "Regal+", "Fokus", "Zeile", "Pfad"]
+    static let letters = ["A", "B", "C", "D", "E", "F", "G"]
     static let sources = ["Live", "Ruhig", "1 wartet", "3 warten"]
     @Published var variant = 0
     @Published var source = 0
@@ -80,6 +101,8 @@ final class Model: ObservableObject {
     @Published var pinned = false
     @Published var live: [Sess] = []
     @Published var page = 0
+    @Published var focus = 0
+    @Published var pixel = false
     let notchW: CGFloat
     let notchH: CGFloat
 
@@ -98,13 +121,23 @@ final class Model: ObservableObject {
     var waiting: [Sess] { sessions.filter { $0.phase == .waiting } }
     var working: [Sess] { sessions.filter { $0.phase == .working } }
     var current: Sess? { waiting.isEmpty ? nil : waiting[page % waiting.count] }
+    var focused: Sess? { sessions.isEmpty ? nil : sessions[focus % sessions.count] }
+    var lead: Sess? { current ?? sessions.first }
 
     var shoulder: CGFloat { open ? 14 : 7 }
     var bottomRadius: CGFloat { open ? 26 : (size(open: false).height > notchH + 1 ? 22 : 10) }
 
     var size: CGSize { size(open: open) }
 
+    var mark: MarkMode { !waiting.isEmpty ? .waiting : !working.isEmpty ? .working : sessions.isEmpty ? .idle : .done }
+
     func size(open: Bool) -> CGSize {
+        var s = rawSize(open: open)
+        if !open && variant != 5 && s.width > notchW + 20 { s.width += 2 * (pixel ? 34 : 26) }
+        return s
+    }
+
+    func rawSize(open: Bool) -> CGSize {
         let w = notchW, h = notchH
         switch variant {
         case 0:
@@ -120,11 +153,24 @@ final class Model: ObservableObject {
             if current != nil { return CGSize(width: 430, height: h + 66) }
             if !working.isEmpty { return CGSize(width: w + 2 * 36 + 14, height: h) }
             return CGSize(width: w + 14, height: h)
-        default:
-            if open { return CGSize(width: 720, height: h + 168) }
+        case 2, 3:
+            if open { return variant == 2 ? CGSize(width: 720, height: h + 168) : CGSize(width: 800, height: h + 300) }
             if sessions.isEmpty { return CGSize(width: w + 14, height: h) }
             let dots = CGFloat(min(sessions.count, 6)) * 13 + 20
             return CGSize(width: w + 2 * max(dots, waiting.isEmpty ? 40 : 70) + 14, height: h)
+        case 4:
+            if open { return CGSize(width: 470, height: h + 352) }
+            if !waiting.isEmpty { return CGSize(width: w + 2 * 56 + 14, height: h) }
+            if !working.isEmpty { return CGSize(width: w + 2 * 36 + 14, height: h) }
+            return CGSize(width: w + 14, height: h)
+        case 5:
+            guard lead != nil else { return CGSize(width: w + 14, height: h) }
+            return CGSize(width: 1180, height: open ? h + 46 : h)
+        default:
+            if open { return CGSize(width: 800, height: h + 18 + CGFloat(min(max(sessions.count, 1), 4)) * 86 + 6) }
+            if !waiting.isEmpty { return CGSize(width: w + 2 * 110 + 14, height: h) }
+            if !working.isEmpty { return CGSize(width: w + 2 * 36 + 14, height: h) }
+            return CGSize(width: w + 14, height: h)
         }
     }
 }
@@ -132,9 +178,11 @@ final class Model: ObservableObject {
 // MARK: - Look
 
 extension Color {
-    static let amber = Color(red: 1.0, green: 0.71, blue: 0.20)
-    static let busy = Color(red: 0.40, green: 0.62, blue: 1.0)
-    static let fine = Color(red: 0.35, green: 0.86, blue: 0.55)
+    // brand/tokens.json: accent-on-ink; good and task lifted for a black surface
+    static let amber = Color(red: 0.992, green: 0.729, blue: 0.455)
+    static let busy = Color(red: 0.376, green: 0.647, blue: 0.980)
+    static let fine = Color(red: 0.290, green: 0.871, blue: 0.502)
+    static let paper = Color(red: 0.953, green: 0.937, blue: 0.902)
 }
 
 func color(_ p: Phase) -> Color { p == .waiting ? .amber : p == .working ? .busy : .fine }
@@ -222,6 +270,112 @@ func openVassy() {
     NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory() + "/Applications/Vassy.app"))
 }
 
+// MARK: - Animated Vassy mark (brand/logo/mark-on-ink.svg: three bars narrowing to the one answer that is yours)
+
+enum MarkMode { case idle, working, waiting, done }
+
+struct VassyMark: View {
+    var mode: MarkMode
+    var size: CGFloat = 16
+    var pixel = false
+
+    var body: some View {
+        TimelineView(.animation) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, sz in pixel ? drawPixel(&ctx, sz, t) : drawSmooth(&ctx, sz, t) }
+        }
+        .frame(width: pixel ? size * 1.55 : size, height: size)
+    }
+
+    // the SVG's bars: x, y, width, opacity (height 17, fully rounded) in a 100×100 box
+    static let bars: [(CGFloat, CGFloat, CGFloat, Double)] = [(12, 19, 76, 0.30), (25, 41.5, 50, 0.68), (38, 64, 24, 1)]
+
+    func bar(_ ctx: inout GraphicsContext, _ k: CGFloat, x: CGFloat, y: CGFloat, w: CGFloat, color: Color, glow: CGFloat = 0) {
+        guard w > 0.5 else { return }
+        let r = CGRect(x: x * k, y: y * k, width: w * k, height: 17 * k)
+        var c = ctx
+        if glow > 0 { c.addFilter(.shadow(color: Color.amber.opacity(0.9), radius: glow * k)) }
+        c.fill(Path(roundedRect: r, cornerRadius: 8.5 * k), with: .color(color))
+    }
+
+    func drawSmooth(_ ctx: inout GraphicsContext, _ sz: CGSize, _ t: Double) {
+        let k = sz.width / 100
+        switch mode {
+        case .working:
+            // the queue moves: each bar slides one place down, narrows, and the last one turns into the answer and leaves
+            let phase = (t / 0.95).truncatingRemainder(dividingBy: 1)
+            let eased = phase < 0.5 ? 2 * phase * phase : 1 - pow(-2 * phase + 2, 2) / 2
+            for i in 0..<4 {
+                let p = CGFloat(i) - 1 + CGFloat(eased)            // -1 … 3
+                guard p > -1, p < 3 else { continue }
+                let widths: [CGFloat] = [76, 50, 24, 0]
+                let lo = max(0, min(2, Int(floor(p)))), f = p - CGFloat(lo)
+                let w = p < 0 ? 76 * (1 + p) : widths[lo] + (widths[lo + 1] - widths[lo]) * f
+                let y = 19 + p * 22.5
+                let alpha: Double = p < 0 ? 0.3 * Double(1 + p) : p < 1 ? 0.3 + 0.38 * Double(p) : p < 2 ? 0.68 + 0.32 * Double(p - 1) : Double(3 - p)
+                let accent = p > 1.5
+                bar(&ctx, k, x: 50 - w / 2, y: y, w: w, color: (accent ? Color.amber : Color.paper).opacity(alpha))
+            }
+        case .waiting:
+            let pulse = 0.5 + 0.5 * sin(t * 4.2)
+            for (i, b) in Self.bars.enumerated() {
+                if i == 2 {
+                    let w = b.2 + CGFloat(pulse) * 8
+                    bar(&ctx, k, x: 50 - w / 2, y: b.1, w: w, color: .amber, glow: 4 + CGFloat(pulse) * 10)
+                } else {
+                    bar(&ctx, k, x: b.0, y: b.1, w: b.2, color: Color.paper.opacity(b.3 * (0.75 + 0.25 * pulse)))
+                }
+            }
+        case .done, .idle:
+            for (i, b) in Self.bars.enumerated() {
+                let c: Color = i == 2 ? (mode == .done ? .fine : .amber) : .paper
+                bar(&ctx, k, x: b.0, y: b.1, w: b.2, color: c.opacity((i == 2 ? 1 : b.3) * (mode == .idle ? 0.55 : 1)))
+            }
+        }
+    }
+
+    // the same mark as an LED dot matrix: 11 × 7 dots, bars of 9, 5 and 3 dots
+    func drawPixel(_ ctx: inout GraphicsContext, _ sz: CGSize, _ t: Double) {
+        let cols = 11, rows = 7
+        let d = min(sz.width / CGFloat(cols), sz.height / CGFloat(rows)), dot = d * 0.72
+        let ox = (sz.width - d * CGFloat(cols)) / 2, oy = (sz.height - d * CGFloat(rows)) / 2
+        func lit(_ c: Int, _ r: Int) -> Int? {            // which bar a dot belongs to
+            if r == 1 && (1...9).contains(c) { return 0 }
+            if r == 3 && (3...7).contains(c) { return 1 }
+            if r == 5 && (4...6).contains(c) { return 2 }
+            return nil
+        }
+        for r in 0..<rows {
+            for c in 0..<cols {
+                var color = Color.white.opacity(0.07)
+                let wave = sin(t * 7 - Double(c) * 0.55 - Double(r) * 0.9)
+                if let b = lit(c, r) {
+                    let base = Self.bars[b].3
+                    switch mode {
+                    case .working:
+                        let a = base * (0.35 + 0.65 * max(0, wave))
+                        color = (b == 2 ? Color.amber : Color.paper).opacity(b == 2 ? 0.45 + 0.55 * max(0, wave) : a)
+                    case .waiting:
+                        if b == 2 {
+                            let chase = Int((t * 6).truncatingRemainder(dividingBy: 3))
+                            color = Color.amber.opacity(c - 4 == chase ? 1 : 0.55)
+                        } else { color = Color.paper.opacity(base) }
+                    case .done: color = (b == 2 ? Color.fine : Color.paper).opacity(b == 2 ? 1 : base)
+                    case .idle: color = (b == 2 ? Color.amber : Color.paper).opacity((b == 2 ? 1 : base) * 0.55)
+                    }
+                } else if mode == .working {
+                    color = Color.white.opacity(0.06 + 0.16 * pow(max(0, wave), 12))
+                } else if mode == .waiting, r == 6 || r == 4, (3...7).contains(c) {
+                    let ring = 0.5 + 0.5 * sin(t * 4.2 - (r == 6 ? 0.8 : 0))
+                    color = Color.amber.opacity(0.05 + 0.25 * ring * (r == 6 ? 0.6 : 1))
+                }
+                let rect = CGRect(x: ox + CGFloat(c) * d + (d - dot) / 2, y: oy + CGFloat(r) * d + (d - dot) / 2, width: dot, height: dot)
+                ctx.fill(Path(roundedRect: rect, cornerRadius: dot * 0.28), with: .color(color))
+            }
+        }
+    }
+}
+
 // MARK: - Container
 
 struct Notch: View {
@@ -231,7 +385,10 @@ struct Notch: View {
         let ear = max(0, (sz.width - 2 * r - m.notchW) / 2)
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                left.padding(.leading, 12).frame(width: ear, height: m.notchH, alignment: .leading).clipped()
+                HStack(spacing: 9) {
+                    if m.variant != 5 && ear > 20 { VassyMark(mode: m.mark, size: 15, pixel: m.pixel) }
+                    left
+                }.padding(.leading, 12).frame(width: ear, height: m.notchH, alignment: .leading).clipped()
                 Color.clear.frame(width: m.notchW, height: m.notchH)
                 right.padding(.trailing, 12).frame(width: ear, height: m.notchH, alignment: .trailing).clipped()
             }
@@ -244,6 +401,7 @@ struct Notch: View {
         .frame(width: sz.width, height: sz.height, alignment: .top)
         .background(NotchShape(top: r, bottom: m.bottomRadius).fill(Color.black))
         .clipShape(NotchShape(top: r, bottom: m.bottomRadius))
+        .overlay(NotchShape(top: r, bottom: m.bottomRadius).stroke(Color.white.opacity(m.open ? 0.10 : 0), lineWidth: 1))
         .shadow(color: .black.opacity(m.open ? 0.45 : 0), radius: 24, y: 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: sz)
@@ -259,6 +417,31 @@ struct Notch: View {
             } else if !m.working.isEmpty { Spinner(size: 11) }
         case 1:
             if m.current == nil && !m.working.isEmpty { Spinner(size: 11) }
+        case 4:
+            if !m.waiting.isEmpty {
+                HStack(spacing: 6) { Pulse(color: .amber); Text("\(m.waiting.count)").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(.white) }
+            } else if !m.working.isEmpty { Spinner(size: 11) }
+        case 5:
+            if let s = m.lead {
+                HStack(spacing: 8) {
+                    Status(phase: s.phase, size: 11)
+                    Text(s.project).font(.system(size: 12, weight: .bold)).foregroundStyle(color(s.phase))
+                    Text(s.state.isEmpty ? s.title : s.state).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                }
+            }
+        case 6:
+            if let s = m.waiting.first {
+                HStack(spacing: 8) {
+                    HStack(spacing: 3) {
+                        Circle().fill(Color.fine).frame(width: 5, height: 5)
+                        Rectangle().fill(Color.white.opacity(0.3)).frame(width: 8, height: 1.5)
+                        Pulse(color: .amber, size: 5)
+                        Rectangle().fill(Color.white.opacity(0.3)).frame(width: 8, height: 1.5)
+                        Circle().strokeBorder(Color.white.opacity(0.5), lineWidth: 1.2).frame(width: 6, height: 6)
+                    }
+                    Text(s.project).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                }
+            } else if !m.working.isEmpty { Spinner(size: 11) }
         default:
             HStack(spacing: 6) {
                 ForEach(m.sessions.prefix(6)) { s in
@@ -291,6 +474,26 @@ struct Notch: View {
             } else if m.current == nil && !m.working.isEmpty {
                 Text("\(m.working.count)").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.7))
             }
+        case 4:
+            if !m.waiting.isEmpty { Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.4)) }
+        case 5:
+            if let s = m.lead, !s.recommendation.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkle").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.amber)
+                    Text(s.recommendation).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+                    if let a = s.actions.first {
+                        Button { act(s, a) } label: {
+                            Text(a).font(.system(size: 11, weight: .bold)).foregroundStyle(.black).lineLimit(1)
+                                .padding(.horizontal, 9).frame(height: 20).background(Capsule().fill(Color.amber))
+                        }.buttonStyle(.plain).fixedSize()
+                    }
+                }
+            }
+        case 6:
+            if !m.waiting.isEmpty {
+                Text("\(m.waiting.count)").font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.black)
+                    .frame(minWidth: 18, minHeight: 18).background(Circle().fill(Color.amber))
+            }
         default:
             if let s = m.waiting.min(by: { $0.since < $1.since }) {
                 Text(ago(s.since)).font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(Color.amber).monospacedDigit()
@@ -302,7 +505,11 @@ struct Notch: View {
         switch m.variant {
         case 0: ListDetail(m: m)
         case 1: CardDetail(m: m)
-        default: ShelfDetail(m: m)
+        case 2: ShelfDetail(m: m)
+        case 3: ShelfPlus(m: m)
+        case 4: FocusDetail(m: m)
+        case 5: LineDetail(m: m)
+        default: PathDetail(m: m)
         }
     }
 }
@@ -443,6 +650,237 @@ struct ShelfDetail: View {
     }
 }
 
+// MARK: - shared bits for D–G
+
+struct ActionButton: View {
+    var text: String
+    var primary: Bool
+    var wide = false
+    var action: () -> Void
+    @State private var over = false
+    var body: some View {
+        Button(action: action) {
+            Text(text).font(.system(size: wide ? 13 : 11.5, weight: .bold)).lineLimit(1)
+                .foregroundStyle(primary ? Color.black : Color.white.opacity(0.9))
+                .padding(.horizontal, 11).frame(maxWidth: wide ? .infinity : nil).frame(height: wide ? 36 : 26)
+                .background(RoundedRectangle(cornerRadius: wide ? 11 : 9, style: .continuous)
+                    .fill(primary ? Color.amber.opacity(over ? 1 : 0.92) : Color.white.opacity(over ? 0.17 : 0.09)))
+        }
+        .buttonStyle(.plain).onHover { over = $0 }
+    }
+}
+
+struct Recommendation: View {
+    var text: String
+    var big = false
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "sparkle").font(.system(size: big ? 11 : 9.5, weight: .bold)).foregroundStyle(Color.amber).padding(.top, 2)
+            VStack(alignment: .leading, spacing: 3) {
+                if big { Text("EMPFEHLUNG").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(Color.amber) }
+                Text(text).font(.system(size: big ? 13.5 : 11.5, weight: .semibold)).foregroundStyle(.white)
+                    .lineLimit(big ? 4 : 3).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(big ? 12 : 8)
+        .background(RoundedRectangle(cornerRadius: big ? 12 : 10, style: .continuous).fill(Color.amber.opacity(0.11)))
+        .overlay(alignment: .leading) { if big { RoundedRectangle(cornerRadius: 2).fill(Color.amber).frame(width: 3).padding(.vertical, 10) } }
+    }
+}
+
+// MARK: - D "Regal+": C with state, recommendation and buttons on every card
+
+struct ShelfPlus: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if m.sessions.isEmpty {
+                Text("Alles ruhig. Kein Agent braucht dich.").font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5)).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            ForEach(m.sessions.prefix(4)) { s in Card(s: s) }
+        }
+        .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 14)
+    }
+
+    struct Card: View {
+        var s: Sess
+        @State private var over = false
+        var body: some View {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 7) {
+                    Status(phase: s.phase, size: 12)
+                    Text(s.project.uppercased()).font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(color(s.phase))
+                    Spacer()
+                    Text(ago(s.since)).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.4))
+                }
+                Text(s.title).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+                Text(s.state.isEmpty ? "Noch keine Zusammenfassung." : s.state).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if !s.recommendation.isEmpty { Recommendation(text: s.recommendation) }
+                if !s.actions.isEmpty {
+                    VStack(spacing: 6) {
+                        ForEach(Array(s.actions.prefix(2).enumerated()), id: \.offset) { i, a in ActionButton(text: a, primary: i == 0, wide: true) { act(s, a) } }
+                    }
+                } else if s.phase == .working {
+                    Text("Arbeitet …").font(.system(size: 11, weight: .medium)).foregroundStyle(Color.busy)
+                }
+            }
+            .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LinearGradient(colors: [Color.white.opacity(over ? 0.12 : 0.08), Color.white.opacity(0.03)], startPoint: .top, endPoint: .bottom)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(s.phase == .waiting ? Color.amber.opacity(0.5) : Color.white.opacity(0.06), lineWidth: 1))
+            .onHover { over = $0 }
+        }
+    }
+}
+
+// MARK: - E "Fokus": one decision at a time, tabs on top
+
+struct FocusDetail: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 6) {
+                ForEach(Array(m.sessions.prefix(5).enumerated()), id: \.element.id) { i, s in
+                    let on = i == m.focus % max(m.sessions.count, 1)
+                    Button { m.focus = i } label: {
+                        HStack(spacing: 6) {
+                            Circle().fill(color(s.phase)).frame(width: 6, height: 6)
+                            Text(s.project).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(on ? 1 : 0.55))
+                        }
+                        .padding(.horizontal, 10).frame(height: 26)
+                        .background(Capsule().fill(Color.white.opacity(on ? 0.16 : 0.05)))
+                    }.buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+            }
+            if let s = m.focused {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(s.title).font(.system(size: 17, weight: .bold)).foregroundStyle(.white).lineLimit(1)
+                    Text("\(s.agent) · \(s.phase == .waiting ? "wartet seit" : "aktiv vor") \(ago(s.since))").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.45))
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("STAND").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(.white.opacity(0.4))
+                    Text(s.state.isEmpty ? "Noch keine Zusammenfassung." : s.state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                }
+                if !s.recommendation.isEmpty { Recommendation(text: s.recommendation, big: true) }
+                Spacer(minLength: 0)
+                if let first = s.actions.first {
+                    VStack(spacing: 8) {
+                        ActionButton(text: first, primary: true, wide: true) { act(s, first) }
+                        HStack(spacing: 8) {
+                            ForEach(s.actions.dropFirst().prefix(2), id: \.self) { a in ActionButton(text: a, primary: false, wide: true) { act(s, a) } }
+                            ActionButton(text: "Öffnen", primary: false, wide: true, action: openVassy)
+                        }
+                    }
+                } else {
+                    ActionButton(text: "Öffnen", primary: false, wide: true, action: openVassy)
+                }
+            } else {
+                Text("Alles ruhig. Kein Agent braucht dich.").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+            }
+        }
+        .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 18)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: m.focus)
+    }
+}
+
+// MARK: - F "Zeile": everything in the menu bar line; hover adds the buttons
+
+struct LineDetail: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        HStack(spacing: 8) {
+            if let s = m.lead {
+                Text(s.title).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+                Spacer()
+                ForEach(Array(s.actions.prefix(3).enumerated()), id: \.offset) { i, a in ActionButton(text: a, primary: i == 0) { act(s, a) } }
+                ActionButton(text: "Später", primary: false) { print("PROTOTYPE would snooze", s.id) }
+                ActionButton(text: "Öffnen", primary: false, action: openVassy)
+                if m.waiting.count > 1 {
+                    Button { m.page += 1 } label: {
+                        HStack(spacing: 4) {
+                            Text("\(m.page % m.waiting.count + 1)/\(m.waiting.count)").monospacedDigit()
+                            Image(systemName: "chevron.right")
+                        }.font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.7)).padding(.leading, 6)
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal, 14).padding(.top, 6)
+    }
+}
+
+// MARK: - G "Pfad": each session as Stand → Empfehlung → Aktion
+
+struct PathDetail: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        VStack(spacing: 6) {
+            if m.sessions.isEmpty {
+                Text("Alles ruhig. Kein Agent braucht dich.").font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5)).frame(maxWidth: .infinity, minHeight: 70)
+            }
+            ForEach(m.sessions.prefix(4)) { s in Row(s: s) }
+        }
+        .padding(.horizontal, 10).padding(.top, 12)
+    }
+
+    struct Node: View {
+        var icon: String
+        var tint: Color
+        var label: String
+        var text: String
+        var spinning = false
+        var body: some View {
+            HStack(alignment: .top, spacing: 8) {
+                ZStack {
+                    Circle().fill(tint.opacity(0.18))
+                    if spinning { Spinner(color: tint, size: 10) } else { Image(systemName: icon).font(.system(size: 8.5, weight: .bold)).foregroundStyle(tint) }
+                }.frame(width: 20, height: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).font(.system(size: 9, weight: .heavy)).tracking(0.7).foregroundStyle(.white.opacity(0.4))
+                    Text(text).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.85)).lineLimit(3)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    struct Row: View {
+        var s: Sess
+        var body: some View {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(s.project.uppercased()).font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(color(s.phase))
+                    Text(ago(s.since)).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(.white.opacity(0.4))
+                }.frame(width: 64, alignment: .leading).padding(.top, 3)
+                Node(icon: "checkmark", tint: s.phase == .working ? .busy : .fine, label: "STAND",
+                     text: s.state.isEmpty ? s.title : s.state, spinning: s.phase == .working)
+                Rectangle().fill(Color.white.opacity(0.14)).frame(width: 16, height: 1.5).padding(.top, 10)
+                Node(icon: "sparkle", tint: s.recommendation.isEmpty ? .white.opacity(0.4) : .amber, label: "EMPFEHLUNG",
+                     text: s.recommendation.isEmpty ? "—" : s.recommendation)
+                Rectangle().fill(Color.white.opacity(0.14)).frame(width: 16, height: 1.5).padding(.top, 10)
+                VStack(alignment: .trailing, spacing: 5) {
+                    if s.actions.isEmpty {
+                        ActionButton(text: "Öffnen", primary: false, action: openVassy)
+                    } else {
+                        ForEach(Array(s.actions.prefix(2).enumerated()), id: \.offset) { i, a in ActionButton(text: a, primary: i == 0) { act(s, a) } }
+                    }
+                }.frame(width: 150, alignment: .trailing)
+            }
+            .padding(10).frame(height: 80, alignment: .top)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(s.phase == .waiting ? 0.06 : 0.03)))
+        }
+    }
+}
+
 // MARK: - Prototype control panel
 
 struct Controls: View {
@@ -450,22 +888,23 @@ struct Controls: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                Button { m.variant = (m.variant + 2) % 3 } label: { Image(systemName: "chevron.left") }
+                Button { m.variant = (m.variant + Model.variants.count - 1) % Model.variants.count } label: { Image(systemName: "chevron.left") }
                     .keyboardShortcut(.leftArrow, modifiers: [])
-                Text("\(["A", "B", "C"][m.variant]) · \(Model.variants[m.variant])").font(.system(size: 13, weight: .bold)).frame(width: 110)
-                Button { m.variant = (m.variant + 1) % 3 } label: { Image(systemName: "chevron.right") }
+                Text("\(Model.letters[m.variant]) · \(Model.variants[m.variant])").font(.system(size: 13, weight: .bold)).frame(width: 110)
+                Button { m.variant = (m.variant + 1) % Model.variants.count } label: { Image(systemName: "chevron.right") }
                     .keyboardShortcut(.rightArrow, modifiers: [])
             }
             Picker("", selection: $m.source) { ForEach(0..<4) { Text(Model.sources[$0]).tag($0) } }
                 .pickerStyle(.segmented).labelsHidden()
             HStack {
                 Toggle("Aufgeklappt halten", isOn: $m.pinned).toggleStyle(.switch).controlSize(.small)
+                Toggle("Pixel-Icon", isOn: $m.pixel).toggleStyle(.switch).controlSize(.small)
                 Spacer()
                 Button("Beenden") { NSApp.terminate(nil) }.keyboardShortcut("q")
             }
             Text("PROTOTYP · liest ~/.vassy nur · Maus auf die Notch zum Aufklappen").font(.system(size: 10)).foregroundStyle(.secondary)
         }
-        .padding(14).frame(width: 380)
+        .padding(14).frame(width: 440)
     }
 }
 
@@ -489,7 +928,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model = Model(notchW: w, notchH: h)
         model.live = loadLive()
 
-        let W: CGFloat = 900, H: CGFloat = 360
+        let W: CGFloat = 1240, H: CGFloat = 440
         panel = NotchPanel(contentRect: NSRect(x: screen.frame.midX - W / 2, y: screen.frame.maxY - H, width: W, height: H),
                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
@@ -501,12 +940,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.contentView = NSHostingView(rootView: Notch(m: model))
         panel.orderFrontRegardless()
 
-        controls = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 380, height: 150), styleMask: [.titled, .closable, .utilityWindow, .hudWindow],
+        controls = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 150), styleMask: [.titled, .closable, .utilityWindow, .hudWindow],
                            backing: .buffered, defer: false)
         controls.title = "Vassy Notch · Prototyp"
         controls.contentView = NSHostingView(rootView: Controls(m: model))
         let vf = NSScreen.main!.visibleFrame
-        controls.setFrameOrigin(NSPoint(x: vf.midX - 190, y: vf.minY + 40))
+        controls.setFrameOrigin(NSPoint(x: vf.midX - 220, y: vf.minY + 40))
         controls.isFloatingPanel = true
         controls.makeKeyAndOrderFront(nil)
         NSApp.activate()
@@ -543,19 +982,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
     let dir = CommandLine.arguments[i + 1]
     MainActor.assumeIsolated {
-        for v in 0..<3 { for (src, srcName) in [(2, "one"), (3, "three")] { for open in [false, true] {
+        for v in 0..<Model.variants.count { for (src, srcName) in [(2, "one"), (3, "three")] { for open in [false, true] {
             let m = Model(notchW: 179, notchH: 32)
             m.variant = v; m.source = src; m.pinned = open
             let view = ZStack(alignment: .top) {
                 LinearGradient(colors: [Color(red: 0.32, green: 0.36, blue: 0.5), Color(red: 0.6, green: 0.5, blue: 0.55)], startPoint: .top, endPoint: .bottom)
                 Rectangle().fill(Color.white.opacity(0.35)).frame(height: 32)
                 Notch(m: m)
-            }.frame(width: 900, height: 340)
+            }.frame(width: 1240, height: 440)
             let r = ImageRenderer(content: view); r.scale = 2
             if let img = r.nsImage, let tiff = img.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-                try? png.write(to: URL(fileURLWithPath: "\(dir)/\(["A", "B", "C"][v])-\(srcName)-\(open ? "open" : "closed").png"))
+                try? png.write(to: URL(fileURLWithPath: "\(dir)/\(Model.letters[v])-\(srcName)-\(open ? "open" : "closed").png"))
             }
         } } }
+    }
+    MainActor.assumeIsolated {
+        let view = VStack(spacing: 28) {
+            ForEach(0..<2) { px in
+                HStack(spacing: 36) {
+                    ForEach([MarkMode.idle, .working, .waiting, .done], id: \.self) { mode in VassyMark(mode: mode, size: 96, pixel: px == 1) }
+                }
+            }
+        }.padding(40).background(Color.black)
+        let r = ImageRenderer(content: view); r.scale = 2
+        if let img = r.nsImage, let tiff = img.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            try? png.write(to: URL(fileURLWithPath: "\(dir)/mark.png"))
+        }
     }
     exit(0)
 }
