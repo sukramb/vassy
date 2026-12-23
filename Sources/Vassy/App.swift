@@ -226,11 +226,11 @@ enum Main {
                 var win: NSWindow?
                 layout.onHeight = { h in win?.setContentSize(NSSize(width: PanelLayout.width, height: h)) }
                 let host = setup ? NSHostingView(rootView: AnyView(SetupView {}))
-                    : args.contains("notch") ? NSHostingView(rootView: AnyView(NotchView(notch: notch).frame(width: 800, height: 540)))
+                    : args.contains("notch") ? NSHostingView(rootView: AnyView(NotchView(notch: notch).frame(width: 800, height: NotchLayout.window)))
                     : NSHostingView(rootView: AnyView(RootView(store: store, today: today, layout: layout, notch: notch)))
                 host.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua)
                 let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: setup ? 460 : args.contains("notch") ? 800 : PanelLayout.width,
-                                                         height: setup ? 500 : args.contains("notch") ? 540 : 780),
+                                                         height: setup ? 500 : args.contains("notch") ? NotchLayout.window : 780),
                                  styleMask: [.borderless], backing: .buffered, defer: false)
                 win = w
                 w.backgroundColor = args.contains("dark") ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.93, alpha: 1)

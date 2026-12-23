@@ -18,6 +18,13 @@ final class Notch: ObservableObject {
     @Published var focus = 0
     @Published var send = NotchSend()
     @Published var note: String?
+    /// As tall as the session's texts need. It never shrinks while open: after "Later" the pointer
+    /// would be outside a shorter view, and the notch would close.
+    @Published private(set) var sessionHeight = NotchLayout.sessionBody
+    func fit(_ height: CGFloat) {
+        let wanted = min(max(height, sessionHeight), NotchLayout.sessionMax)
+        if wanted > sessionHeight + 0.5 { sessionHeight = wanted }
+    }
 
     /// The panel is open: it hangs where the strip and the focus view would be, so only the counts
     /// stay. With the strip goes its Undo, so a send that still waits is not sent.
@@ -83,7 +90,7 @@ final class Notch: ObservableObject {
         let w = notchSize.width, h = notchSize.height
         if open {
             switch hoverView {
-            case .session: return CGSize(width: 480, height: h + NotchLayout.sessionBody)
+            case .session: return CGSize(width: 480, height: h + sessionHeight)
             case .overview: return CGSize(width: 480, height: h + NotchLayout.overview(rows: rows.count, more: more > 0))
             case .idle: return CGSize(width: 480, height: h + NotchLayout.idleBody)
             }
@@ -103,7 +110,7 @@ final class Notch: ObservableObject {
         guard enabled, let s, let left = s.auxiliaryTopLeftArea, let right = s.auxiliaryTopRightArea else { tearDown(); return }
         notchSize = CGSize(width: right.minX - left.maxX, height: s.safeAreaInsets.top)
         screen = s
-        let frame = NSRect(x: s.frame.midX - 400, y: s.frame.maxY - 540, width: 800, height: 540)
+        let frame = NSRect(x: s.frame.midX - 400, y: s.frame.maxY - NotchLayout.window, width: 800, height: NotchLayout.window)
         if let panel {
             panel.setFrame(frame, display: true)
         } else {
@@ -153,6 +160,7 @@ final class Notch: ObservableObject {
             if enteredAt == nil { enteredAt = Date() }
             // With no session to show, a pointer on its way through the menu bar opens nothing.
             if !hover, !isCovered, !tabs.isEmpty || Date().timeIntervalSince(enteredAt!) > 0.25 {
+                sessionHeight = NotchLayout.sessionBody
                 focus = shown.flatMap { s in NotchLogic.needsYou(s) ? tabs.firstIndex { $0.id == s.id } : nil } ?? 0
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { hover = true }
             }
@@ -458,7 +466,9 @@ private struct NotchActions: View {
 enum NotchLayout {
     static let stripColumn: CGFloat = 270     // the strip's button column
     static let stripBody: CGFloat = 124       // the strip's height below the notch
-    static let sessionBody: CGFloat = 410     // the hover view with a session that needs an answer
+    // The hover view with a session that needs an answer, for short and for the longest texts,
+    // and the transparent window that holds it with its shadow.
+    static let sessionBody: CGFloat = 360, sessionMax: CGFloat = 580, window: CGFloat = 660
     static let idleBody: CGFloat = 92         // the hover view without any session
     static let row: CGFloat = 52, rowSpacing: CGFloat = 6, moreRow: CGFloat = 26, listTop: CGFloat = 10
     /// The overview's height below the notch.
@@ -530,7 +540,13 @@ private struct NotchFocus: View {
 
     var body: some View {
         switch notch.hoverView {
-        case .session: sessions
+        case .session:
+            sessions.frame(height: notch.sessionHeight)
+                // The same card without a set height tells how much its texts need.
+                .background(alignment: .top) {
+                    sessions.fixedSize(horizontal: false, vertical: true).hidden().accessibilityHidden(true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { notch.fit($0) }
+                }
         case .overview: overview
         case .idle: idle
         }
@@ -580,17 +596,16 @@ private struct NotchFocus: View {
                     Text("\(s.agentName) · \(s.phase == .waiting ? "waiting \(since(s.waitingDate))" : "working")")
                         .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.45))
                 }
-                let question = NotchLogic.question(for: s)
-                if let question {
+                if let question = NotchLogic.question(for: s) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("QUESTION").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(.white.opacity(0.4))
-                        Text(question).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(3)
+                        Text(question).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(4)
                     }.layoutPriority(1)
                 }
                 if let state = NotchLogic.state(for: s) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("STATE").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(.white.opacity(0.4))
-                        Text(state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(question == nil ? 3 : 2)
+                        Text(state).font(.system(size: 13)).foregroundStyle(.white.opacity(0.8)).lineLimit(3)
                     }
                 }
                 if let rec = s.summary?.recommendation, !rec.isEmpty {
@@ -598,7 +613,7 @@ private struct NotchFocus: View {
                         Image(systemName: "sparkle").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent).padding(.top, 2)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("RECOMMENDATION").font(.system(size: 9.5, weight: .heavy)).tracking(0.8).foregroundStyle(Ink.accent)
-                            Text(rec).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(question == nil ? 4 : 3)
+                            Text(rec).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(.white).lineLimit(4)
                         }
                         Spacer(minLength: 0)
                     }
