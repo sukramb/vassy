@@ -2,14 +2,14 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// The notch view: an opt-in black extension of the MacBook notch that takes the place of the menu
-/// bar icon. Closed, it says how many sessions wait and run. When one waits, the strip below the
+/// The notch view: a black extension of the MacBook notch that takes the place of the menu bar
+/// icon, unless the user moves Vassy back there. Closed, it says how many sessions wait and run. When one waits, the strip below the
 /// notch shows its recommendation and buttons; hovering the notch opens a session that
 /// needs an answer in full, else the list of sessions at work, with the way to the panel and the
 /// settings. It acts through the Store with the panel's guards (see NotchLogic, NotchSend).
 @MainActor
 final class Notch: ObservableObject {
-    @Published var enabled: Bool = UserDefaults.standard.bool(forKey: "notch") {
+    @Published var enabled: Bool = NotchLogic.isEnabled(stored: UserDefaults.standard.object(forKey: "notch") as? Bool) {
         didSet { UserDefaults.standard.set(enabled, forKey: "notch"); rebuild() }
     }
     @Published private(set) var available = Notch.screen() != nil

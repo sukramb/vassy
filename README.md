@@ -77,17 +77,18 @@ already.
 
 ## Notch
 
-On a MacBook with a notch, gear menu › Show Vassy in › Notch moves Vassy from the menu bar into the
-notch: it is in one place or the other, never in both. The menu bar is the default, and the choice is
-only offered while such a display is connected. With the lid closed, the menu bar icon comes back by
-itself until the notch is there again.
+On a MacBook with a notch, Vassy sits in the notch instead of the menu bar: it is in one place or the
+other, never in both. Gear menu › Show Vassy in › Menu bar moves it back, and the choice is
+remembered. With the lid closed, the menu bar icon comes back by itself until the notch is there
+again. On other Macs Vassy is always in the menu bar.
 
 - Closed, the notch says how many sessions wait and run, for example `1 waiting` and `2 running`.
 - When a session waits, its recommendation and buttons hang right below the notch, so the
   recommended answer is one click away. `1/3 ›` pages through the queue.
 - Moving the pointer onto the notch opens it. If a session has a question or needs a decision, that
-  session fills the view: the question, its state, the recommendation and every action, with the others as tabs
-  on top. Otherwise it lists up to three sessions at work; a click brings the terminal forward.
+  session fills the view: the question, its state, the recommendation and every action, with the
+  others as tabs on top. Otherwise it lists up to three sessions at work; a click brings the
+  terminal forward.
 - The gear and the button that opens the panel are in the top right corner of the open notch.
 - While agents work, Vassy's mark runs as a small dot-matrix animation beside the notch.
 

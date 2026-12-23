@@ -79,6 +79,9 @@ enum NotchLogic {
         }
     }
 
+    /// On by default on a Mac with a notch; only the user's own choice in the gear menu turns it off.
+    static func isEnabled(stored: Bool?) -> Bool { stored ?? true }
+
     /// The sessions that need the user come first, then those still being summarized, then the working ones.
     static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
         Array((queue.filter(needsYou) + rows(queue: queue, running: running, max: .max)).prefix(maxTabs))
