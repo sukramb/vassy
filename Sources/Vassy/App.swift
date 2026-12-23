@@ -148,7 +148,7 @@ enum Main {
                     return ttys.allSatisfy { Terminal.agentInForeground(tty: $0, agent: .claude) }
                 }()),
             ]
-            let all = checks + TodayChecks.all
+            let all = checks + TodayChecks.all + NotchChecks.all
             for (name, ok) in all { print(ok ? "ok   " : "FAIL ", name) }
             exit(all.allSatisfy { $0.1 } ? 0 : 1)
         }
@@ -224,7 +224,7 @@ enum Main {
                 var win: NSWindow?
                 layout.onHeight = { h in win?.setContentSize(NSSize(width: PanelLayout.width, height: h)) }
                 let host = setup ? NSHostingView(rootView: AnyView(SetupView {}))
-                                 : NSHostingView(rootView: AnyView(RootView(store: store, today: today, layout: layout)))
+                                 : NSHostingView(rootView: AnyView(RootView(store: store, today: today, layout: layout, notch: Notch(store: store, live: false))))
                 host.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua)
                 let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: setup ? 460 : PanelLayout.width, height: setup ? 500 : 780),
                                  styleMask: [.borderless], backing: .buffered, defer: false)
@@ -296,6 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
     private let layout = PanelLayout()
     private var store: Store!
     private var today: Today!
+    private var notch: Notch!
     private var bag = Set<AnyCancellable>()
     private var hotKey: HotKey?
 
@@ -304,6 +305,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         Setup.upgradeIfNeeded()
         store = Store()
         today = Today(store: store)
+        notch = Notch(store: store)
+        notch.openPanel = { [weak self] in self?.show() }
         setUpStatusItem()
         setUpPanel()
         store.$items.receive(on: RunLoop.main).sink { [weak self] _ in
@@ -371,7 +374,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
             let top = panel.frame.maxY
             panel.setFrame(NSRect(x: panel.frame.minX, y: top - height, width: PanelLayout.width, height: height), display: true)
         }
-        let host = NSHostingView(rootView: RootView(store: store, today: today, layout: layout))
+        let host = NSHostingView(rootView: RootView(store: store, today: today, layout: layout, notch: notch))
         host.sizingOptions = []
         host.wantsLayer = true
         host.layer?.cornerRadius = 22

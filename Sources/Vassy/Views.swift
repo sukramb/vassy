@@ -47,6 +47,7 @@ struct RootView: View {
     @ObservedObject var store: Store
     @ObservedObject var today: Today
     @ObservedObject var layout: PanelLayout
+    @ObservedObject var notch: Notch
     @ObservedObject private var updates = Updates.shared
     @ObservedObject private var support = Support.shared
     @State private var contentHeight: CGFloat = 400
@@ -55,10 +56,11 @@ struct RootView: View {
 
     private var tab: Tab { layout.tab }
 
-    init(store: Store, today: Today, layout: PanelLayout) {
+    init(store: Store, today: Today, layout: PanelLayout, notch: Notch) {
         self.store = store
         self.today = today
         self.layout = layout
+        self.notch = notch
     }
 
     /// Height of the scrolling part: all of its content, unless that would not fit on screen.
@@ -148,6 +150,7 @@ struct RootView: View {
                     set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
                 Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
                 Toggle("GitHub", isOn: $today.githubEnabled)
+                if notch.available { Toggle("Show in notch", isOn: $notch.enabled) }
                 Toggle("Morning notification", isOn: $today.notifies)
                 Picker("Recommendations", selection: $today.most) {
                     ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
@@ -418,6 +421,10 @@ struct CurrentCard: View {
                 // newer turn is being summarized, and none for an approval dialog.
                 if item.summarizing {
                     Label("Summarizing the new reply …", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                } else if !item.hasCurrentSummary {
+                    // E.g. summarizing the newer turn failed: the answers were for an earlier one.
+                    Label("These answers were for an earlier reply. Retry the summary or open the terminal.", systemImage: "clock.arrow.circlepath")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                 } else if !item.event.needsPermission {
                     actionButtons(s)

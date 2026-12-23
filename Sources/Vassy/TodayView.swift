@@ -5,6 +5,7 @@ import SwiftUI
 struct TodayView: View {
     @ObservedObject var store: Store
     @ObservedObject var today: Today
+    @ObservedObject private var support = Support.shared
     @State private var open: Set<Section>
     @State private var confirm: String?   // id of the pull request or issue whose start message waits for its second click
 
@@ -23,6 +24,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let b = today.briefing {
                     if today.isFromToday { recommendations(b, sessions) } else { collecting }
+                    if support.starVisible { StarCard(support: support) }
                     notice(b)
                     lists(b, sessions)
                     updated(b)
