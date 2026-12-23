@@ -240,6 +240,12 @@ enum TodayChecks {
                 let all = list([session("waits", root: "/a", branch: "b12")], [pr(12), pr(13)])
                 return all.map(\.target) == [.session("waits"), .pull("acme/shop#13")] && all[0].facts.contains("pull request #12")
             }()),
+            ("a session's facts carry its state, not the whole summary", {
+                var s = session("waits")
+                s.item.summary?.state = "Tests pass, nothing pushed"
+                let facts = list([s]).first?.facts ?? ""
+                return facts.contains("state: Tests pass, nothing pushed") && !facts.contains("Summary(")
+            }()),
             ("a fork's branch of the same name is something else", list([session("waits", root: "/a", branch: "main")],
                 [pr(12) { $0.branch = "main"; $0.isFork = true }]).count == 2),
             ("a pull request an agent is working on is left alone", list([session("runs", .running, root: "/a", branch: "b12")], [pr(12)]).isEmpty),
