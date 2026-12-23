@@ -215,7 +215,7 @@ enum Main {
                 let store = Store()
                 RunLoop.main.run(until: Date().addingTimeInterval(2))
                 let setup = args.contains("setup")
-                let today = Today(store: store)
+                let today = Today(store: store, isSnapshot: true)
                 let layout = PanelLayout()
                 layout.tab = args.contains("all") ? .all : args.contains("today") ? .today : .queue
                 layout.expandsLists = args.contains("open")

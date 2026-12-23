@@ -35,6 +35,7 @@ final class Today: ObservableObject {
     }
 
     private let store: Store
+    private let isSnapshot: Bool   // for --snapshot: shows what is stored, collects and announces nothing
     private var repos: [KnownRepo] = []
     private var checked: Set<String> = []   // folders git was asked about since the app started
     private var retries = 0, triedAt: Date?
@@ -44,8 +45,9 @@ final class Today: ObservableObject {
     private var briefingFile: URL { Paths.base.appendingPathComponent("today.json") }
     private var reposFile: URL { Paths.base.appendingPathComponent("repos.json") }
 
-    init(store: Store) {
+    init(store: Store, isSnapshot: Bool = false) {
         self.store = store
+        self.isSnapshot = isSnapshot
         if let d = try? Data(contentsOf: briefingFile), let b = try? JSONDecoder().decode(Briefing.self, from: d) {
             briefing = githubEnabled ? b : TodayRules.withoutGitHub(b)
         }
@@ -72,7 +74,7 @@ final class Today: ObservableObject {
     }
 
     private var isDue: Bool {
-        TodayRules.isDue(last: briefing, today: TodayRules.day(Date()), githubEnabled: githubEnabled, retries: retries,
+        !isSnapshot && TodayRules.isDue(last: briefing, today: TodayRules.day(Date()), githubEnabled: githubEnabled, retries: retries,
                          triedAt: triedAt, now: Date())
     }
 
