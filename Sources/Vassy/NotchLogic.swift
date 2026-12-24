@@ -8,7 +8,16 @@ enum NotchButton: Equatable {
     case openVassy
 }
 
+/// Where Vassy sits: one place at a time.
+enum VassyHome { case menuBar, notch }
+
 enum NotchLogic {
+    /// Without a display that has a notch (lid closed, other Mac) the icon is the only way in.
+    static func home(wantsNotch: Bool, hasNotch: Bool) -> VassyHome { wantsNotch && hasNotch ? .notch : .menuBar }
+
+    /// What the closed notch says beside the mark, e.g. "2 running".
+    static func count(_ n: Int, _ word: String) -> String? { n > 0 ? "\(n) \(word)" : nil }
+
     static let maxTabs = 5
     /// Longest reply the notch offers. It always shows the whole text on the button; anything
     /// longer is answered in the panel, so no clause can hide in a cut-off line.
@@ -30,6 +39,13 @@ enum NotchLogic {
         guard let s = item.summary else { return nil }
         if !s.state.isEmpty { return s.state }
         return s.context.isEmpty ? nil : s.context
+    }
+
+    /// What the session asks now, never the question of an earlier turn.
+    static func question(for item: SessionItem) -> String? {
+        guard item.phase == .waiting else { return nil }
+        let asked = item.question?.questions.first?.question ?? (item.hasCurrentSummary ? item.summary?.question : nil)
+        return asked.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// The panel's rules: nothing is typed into a permission dialog, held questions are answered
@@ -66,8 +82,40 @@ enum NotchLogic {
     /// On by default on a Mac with a notch; only the user's own choice in the gear menu turns it off.
     static func isEnabled(stored: Bool?) -> Bool { stored ?? true }
 
-    static func tabs(queue: [SessionItem], running: [SessionItem]) -> [SessionItem] {
-        Array((queue + running).prefix(maxTabs))
+    /// Only the sessions that need the user: while one asks, the others at work only take up room.
+    static func tabs(queue: [SessionItem]) -> [SessionItem] {
+        Array(queue.filter(needsYou).prefix(maxTabs))
+    }
+
+    // MARK: Hover
+
+    enum HoverView { case session, overview, idle }
+    static let maxRows = 3
+
+    /// A session that just stopped waits too, but only its summary tells whether it asks something.
+    static func needsYou(_ item: SessionItem) -> Bool {
+        item.question != nil || item.event.needsPermission || !item.summarizing
+    }
+
+    /// A session that needs an answer gets the whole view, so its agent can go on quickly.
+    /// Otherwise the notch lists who is at work.
+    static func hoverView(queue: [SessionItem], running: [SessionItem]) -> HoverView {
+        queue.contains(where: needsYou) ? .session : queue.isEmpty && running.isEmpty ? .idle : .overview
+    }
+
+    static func rows(queue: [SessionItem], running: [SessionItem], max: Int = maxRows) -> [SessionItem] {
+        Array((queue.filter { !needsYou($0) } + running).prefix(max))
+    }
+
+    /// How many sessions the overview does not show.
+    static func more(queue: [SessionItem], running: [SessionItem]) -> Int {
+        max(0, rows(queue: queue, running: running, max: .max).count - maxRows)
+    }
+
+    /// The summary of a working session is from its last turn, so the row says so.
+    static func line(for item: SessionItem) -> String {
+        if item.phase == .waiting { return "Summarizing …" }
+        return state(for: item).map { "Working · last: \($0)" } ?? "Working …"
     }
 }
 

@@ -144,26 +144,7 @@ struct RootView: View {
             .buttonStyle(.plain).foregroundStyle(.secondary)
             .help("Vassy is free. Opens buymeacoffee.com")
             Text("⌥⌘C").fontWeight(.semibold)
-            Menu {
-                Toggle("Launch at login", isOn: Binding(
-                    get: { SMAppService.mainApp.status == .enabled },
-                    set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
-                Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
-                Toggle("GitHub", isOn: $today.githubEnabled)
-                if notch.available { Toggle("Show in notch", isOn: $notch.enabled) }
-                Toggle("Morning notification", isOn: $today.notifies)
-                Picker("Recommendations", selection: $today.most) {
-                    ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
-                }
-                .pickerStyle(.menu)
-                Button("Check for updates…") { updates.check() }
-                Button("Agents…") { SetupWindow.show() }
-                Text("Vassy \(Updates.current)")
-                Divider()
-                Button("Quit") { NSApp.terminate(nil) }
-            } label: { Image(systemName: "gearshape") }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .accessibilityLabel("Settings")
+            SettingsMenu(today: today, notch: notch)
         }
         .font(.system(size: 12)).foregroundStyle(.secondary)
         .padding(.horizontal, 18).padding(.vertical, 10)
@@ -182,6 +163,42 @@ struct RootView: View {
             .padding(.bottom, 52)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
+    }
+}
+
+/// The gear, in the panel and in the notch.
+struct SettingsMenu: View {
+    @ObservedObject var today: Today
+    @ObservedObject var notch: Notch
+    @ObservedObject private var updates = Updates.shared
+
+    var body: some View {
+        Menu {
+            Toggle("Launch at login", isOn: Binding(
+                get: { SMAppService.mainApp.status == .enabled },
+                set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
+            Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
+            Toggle("GitHub", isOn: $today.githubEnabled)
+            if notch.available {
+                Picker("Show Vassy in", selection: $notch.enabled) {
+                    Text("Menu bar").tag(false)
+                    Text("Notch").tag(true)
+                }
+                .pickerStyle(.menu)
+            }
+            Toggle("Morning notification", isOn: $today.notifies)
+            Picker("Recommendations", selection: $today.most) {
+                ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
+            }
+            .pickerStyle(.menu)
+            Button("Check for updates…") { updates.check() }
+            Button("Agents…") { SetupWindow.show() }
+            Text("Vassy \(Updates.current)")
+            Divider()
+            Button("Quit") { NSApp.terminate(nil) }
+        } label: { Image(systemName: "gearshape") }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel("Settings")
     }
 }
 
