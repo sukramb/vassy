@@ -29,25 +29,3 @@ jobs:
           echo "$out"
           # every line must start with "ok", and there must be some
           [ -n "$out" ] && ! echo "$out" | grep -qv '^ok'
-      # Temporary, for the review of this pull request; removed before the merge.
-      - name: Snapshots
-        run: |
-          app="$(swift build --show-bin-path)/Vassy"; export VASSY_TEST_BASE="$RUNNER_TEMP/base"; out="$RUNNER_TEMP/shots"
-          mkdir -p "$VASSY_TEST_BASE" "$out"; sleep 600 & python3 .github/tmp/fixture.py "$VASSY_TEST_BASE" $!
-          cp "$VASSY_TEST_BASE/full.json" "$VASSY_TEST_BASE/today.json"
-          "$app" --snapshot "$out/waiting.png" notch
-          "$app" --snapshot "$out/waiting-open.png" notch open
-          python3 .github/tmp/long.py "$VASSY_TEST_BASE/summaries/snapshot-0001.json"
-          "$app" --snapshot "$out/waiting-long-open.png" notch open
-          rm "$VASSY_TEST_BASE"/events/snapshot-000[19].json
-          "$app" --snapshot "$out/many-open.png" notch open
-          rm "$VASSY_TEST_BASE"/events/snapshot-000[78].json
-          "$app" --snapshot "$out/running.png" notch
-          "$app" --snapshot "$out/running-open.png" notch open
-          rm "$VASSY_TEST_BASE"/events/snapshot-000[456].json
-          "$app" --snapshot "$out/idle.png" notch
-          "$app" --snapshot "$out/idle-open.png" notch open
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: snapshots
-          path: ${{ runner.temp }}/shots
