@@ -24,7 +24,7 @@ GIT_PURPOSE="Vassy reads the git state of the folders your agent sessions run in
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp "$BIN" "$APP/Contents/MacOS/Vassy"
-mkdir -p "$APP/Contents/Resources" && cp "$HERE/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+mkdir -p "$APP/Contents/Resources" && cp "$HERE/Resources/AppIcon.icns" "$HERE/CHANGELOG.md" "$APP/Contents/Resources/"
 # Sparkle installs the updates. The binary finds it through the rpath set in Package.swift.
 mkdir -p "$APP/Contents/Frameworks" && ditto "$PRODUCTS/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cat > "$APP/Contents/Info.plist" <<PLIST

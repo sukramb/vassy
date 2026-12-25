@@ -9,6 +9,13 @@
       <sparkle:version>1.12.0</sparkle:version>
       <sparkle:shortVersionString>1.12.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="markdown"><![CDATA[On a MacBook with a notch, Vassy now sits in the notch instead of the menu bar.
+
+- Want the icon back? Gear menu › Show Vassy in › Menu bar. With the lid closed it comes back by itself.
+- Closed, the notch counts the sessions that wait and run.
+- Point at it: a session with a question fills the view, with every ready-made answer, Claude Code's own questions and a field for your own words. Otherwise it lists up to three sessions at work.
+- The strip below the notch folds back after 8 seconds.
+- One settings menu for the panel and the notch, with a hint on every option.]]></description>
       <enclosure url="https://github.com/sukramb/vassy/releases/download/v1.12.0/Vassy.zip" type="application/octet-stream" sparkle:edSignature="mJ9rKNlGdri5wyjWgONfwcg/z3l0cp+5paC6Ycheq/2QBUDkv9DQA+Sdh8nmMoLSUiK0vVxY/U0MDD1951kOAQ==" length="3855608" />
     </item>
   </channel>

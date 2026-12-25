@@ -89,19 +89,10 @@ final class Updates: NSObject, ObservableObject, SPUUpdaterDelegate {
         let defaults = UserDefaults.standard, current = Self.current
         let last = defaults.string(forKey: Self.lastVersionKey)
         defaults.set(current, forKey: Self.lastVersionKey)
-        guard let last, Self.isNewer(current, than: last) else { return }
+        guard let last, News.isNewer(current, than: last) else { return }
         let content = UNMutableNotificationContent()
         content.title = "Vassy was updated to \(current)"
-        content.body = "The new version is running. Nothing else to do."
+        content.body = News.note(in: News.bundled, after: last, upTo: current)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.notificationId, content: content, trigger: nil))
-    }
-
-    static func isNewer(_ a: String, than b: String) -> Bool {
-        let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
-        for i in 0..<max(x.count, y.count) {
-            let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
-            if l != r { return l > r }
-        }
-        return false
     }
 }

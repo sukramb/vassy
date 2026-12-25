@@ -84,8 +84,6 @@ enum Main {
                     ["type": "tool_result", "tool_call_id": "t1", "content": "ok"],
                     ["type": "assistant", "content": "Fixed. Ship it?"],
                 ]) == ["USER: Fix the login bug", "AGENT: Fixed. Ship it?"]),
-                ("newer version", Updates.isNewer("1.0.2", than: "1.0.1") && Updates.isNewer("1.1", than: "1.0.9")),
-                ("same or older version", !Updates.isNewer("1.0.1", than: "1.0.1") && !Updates.isNewer("1.0", than: "1.0.1")),
                 ("nudge hidden below 50", !Support.shouldNudge(answered: 49, nudgeClosed: false)),
                 ("nudge shown at 50", Support.shouldNudge(answered: 50, nudgeClosed: false)),
                 ("nudge shown above 50", Support.shouldNudge(answered: 75, nudgeClosed: false)),
@@ -148,7 +146,7 @@ enum Main {
                     return ttys.allSatisfy { Terminal.agentInForeground(tty: $0, agent: .claude) }
                 }()),
             ]
-            let all = checks + TodayChecks.all + NotchChecks.all
+            let all = checks + TodayChecks.all + NotchChecks.all + NewsChecks.all
             for (name, ok) in all { print(ok ? "ok   " : "FAIL ", name) }
             exit(all.allSatisfy { $0.1 } ? 0 : 1)
         }
@@ -455,7 +453,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        self.show(response.notification.request.identifier == Today.notificationId ? .today : nil)
+        let id = response.notification.request.identifier
+        if id == Updates.notificationId { NSWorkspace.shared.open(News.page) } else { self.show(id == Today.notificationId ? .today : nil) }
         completionHandler()
     }
 
