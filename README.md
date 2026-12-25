@@ -77,18 +77,21 @@ already.
 
 ## Notch
 
-On a MacBook with a notch, gear menu › Show in notch extends the notch into a small black panel. It
-is on by default there and can be switched off in the same place; on other Macs it does not
-appear.
+On a MacBook with a notch, Vassy sits in the notch instead of the menu bar: it is in one place or the
+other, never in both. Gear menu › Show Vassy in › Menu bar moves it back, and the choice is
+remembered. With the lid closed, the menu bar icon comes back by itself until the notch is there
+again. On other Macs Vassy is always in the menu bar.
 
+- Closed, the notch says how many sessions wait and run, for example `1 waiting` and `2 running`.
 - When a session starts to wait, its recommendation and buttons hang right below the notch, so
   the recommended answer is one click away. After 8 seconds, or with Later, the strip folds back
   and the waiting sessions stay counted beside the notch. A new reply opens it again.
-- Moving the pointer onto the notch, or More in the strip, opens one session at a time with the
-  projects as tabs on top. It offers what the window's card offers, except typing: every
-  ready-made answer, the options of Claude Code's own question, Retry, Later, Open tab and Hide.
-- Notch and window are one choice: turning the notch on puts the window away, and the notch's
-  gear switches back to the window.
+- Moving the pointer onto the notch, or More in the strip, opens it. If a session has a question
+  or needs a decision, that session fills the view, with a tab for each session that waits. It
+  offers what the panel's card offers: every ready-made answer, the options of Claude Code's own
+  question, a field for your own answer, Retry, Later, Open tab and Hide. Otherwise it lists up
+  to three sessions at work; a click brings the terminal forward.
+- The gear and the button that opens the panel are in the top right corner of the open notch.
 - While agents work, Vassy's mark runs as a small dot-matrix animation beside the notch.
 
 ## Requirements

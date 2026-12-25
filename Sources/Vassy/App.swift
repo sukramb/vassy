@@ -208,7 +208,7 @@ enum Main {
             }
             exit(0)
         }
-        // Debug: Vassy --snapshot <out.png> [all|today|setup] [open] [dark]
+        // Debug: Vassy --snapshot <out.png> [all|today|setup|notch] [open] [dark]
         if args.count >= 3, args[1] == "--snapshot" {
             MainActor.assumeIsolated {
                 _ = NSApplication.shared
@@ -217,6 +217,8 @@ enum Main {
                 let setup = args.contains("setup")
                 let today = Today(store: store, isSnapshot: true)
                 let layout = PanelLayout()
+                let notch = Notch(store: store, today: today, live: false)
+                notch.hover = args.contains("open")
                 layout.tab = args.contains("all") ? .all : args.contains("today") ? .today : .queue
                 layout.expandsLists = args.contains("open")
                 layout.isSnapshot = true
@@ -224,9 +226,11 @@ enum Main {
                 var win: NSWindow?
                 layout.onHeight = { h in win?.setContentSize(NSSize(width: PanelLayout.width, height: h)) }
                 let host = setup ? NSHostingView(rootView: AnyView(SetupView {}))
-                                 : NSHostingView(rootView: AnyView(RootView(store: store, today: today, layout: layout, notch: Notch(store: store, live: false))))
+                    : args.contains("notch") ? NSHostingView(rootView: AnyView(NotchView(notch: notch).frame(width: 800, height: NotchLayout.window)))
+                    : NSHostingView(rootView: AnyView(RootView(store: store, today: today, layout: layout, notch: notch)))
                 host.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua)
-                let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: setup ? 460 : PanelLayout.width, height: setup ? 500 : 780),
+                let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: setup ? 460 : args.contains("notch") ? 800 : PanelLayout.width,
+                                                         height: setup ? 500 : args.contains("notch") ? NotchLayout.window : 780),
                                  styleMask: [.borderless], backing: .buffered, defer: false)
                 win = w
                 w.backgroundColor = args.contains("dark") ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.93, alpha: 1)
@@ -291,7 +295,7 @@ final class KeyPanel: NSPanel {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUserNotificationCenterDelegate {
-    private var statusItem: NSStatusItem!
+    private var statusItem: NSStatusItem?   // nil while Vassy is in the notch
     private var panel: KeyPanel!
     private let layout = PanelLayout()
     private var store: Store!
@@ -305,12 +309,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         Setup.upgradeIfNeeded()
         store = Store()
         today = Today(store: store)
-        notch = Notch(store: store)
-        notch.openPanel = { [weak self] in self?.show() }
+        notch = Notch(store: store, today: today)
+        notch.openPanel = { [weak self] in self?.show(atNotch: true) }
         notch.closePanel = { [weak self] in self?.hide() }
-        notch.today = today
-        setUpStatusItem()
+        placeStatusItem()
         setUpPanel()
+        // Published before the value is set, so look on the next turn of the run loop.
+        notch.$enabled.combineLatest(notch.$available).receive(on: RunLoop.main).sink { [weak self] _ in
+            MainActor.assumeIsolated { self?.placeStatusItem() }
+        }.store(in: &bag)
         store.$items.receive(on: RunLoop.main).sink { [weak self] _ in
             MainActor.assumeIsolated { self?.updateStatusItem() }
         }.store(in: &bag)
@@ -331,12 +338,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
 
     // MARK: Status item
 
-    private func setUpStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.target = self
-        statusItem.button?.action = #selector(statusClicked)
-        statusItem.button?.imagePosition = .imageLeading
-        statusItem.button?.setAccessibilityLabel("Vassy")
+    /// The icon is there exactly while Vassy is not in the notch.
+    private func placeStatusItem() {
+        guard notch.home == .menuBar else {
+            if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
+            statusItem = nil
+            return
+        }
+        guard statusItem == nil else { return }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.target = self
+        item.button?.action = #selector(statusClicked)
+        item.button?.imagePosition = .imageLeading
+        item.button?.setAccessibilityLabel("Vassy")
+        statusItem = item
         updateStatusItem()
     }
 
@@ -401,16 +416,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
     }
 
     /// The day begins on Today; after that the panel opens on the queue, or on All if that was left open.
-    @MainActor private func show(_ wanted: Tab? = nil) {
-        guard let button = statusItem.button, let win = button.window else { return }
+    @MainActor private func show(_ wanted: Tab? = nil, atNotch: Bool = false) {
         let firstLook = today.takeFirstLook()
         if let wanted { layout.tab = wanted } else if firstLook { layout.tab = .today } else if layout.tab == .today { layout.tab = .queue }
-        let b = win.convertToScreen(button.convert(button.bounds, to: nil))
-        let screen = win.screen ?? NSScreen.main
+        let (b, screen) = anchor(atNotch: atNotch)
         let vf = screen?.visibleFrame ?? .zero
         let top = b.minY - 6
         layout.maxHeight = max(top - (vf.minY + 8), 300)
         let size = NSSize(width: PanelLayout.width, height: min(panel.frame.height, layout.maxHeight))
+        notch.isCovered = true
         var x = b.midX - size.width / 2
         x = min(max(x, vf.minX + 8), vf.maxX - size.width - 8)
         panel.setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: false)
@@ -421,8 +435,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         store.focusTick += 1
     }
 
+    /// What the panel hangs from: the icon, or without one the middle of the menu bar, on the
+    /// display in use or, opened from the notch, on the one with the notch.
+    private func anchor(atNotch: Bool) -> (NSRect, NSScreen?) {
+        if let button = statusItem?.button, let win = button.window {
+            return (win.convertToScreen(button.convert(button.bounds, to: nil)), win.screen ?? NSScreen.main)
+        }
+        guard let s = (atNotch ? Notch.screen() : nil) ?? NSScreen.main else { return (.zero, nil) }
+        let bottom = min(s.visibleFrame.maxY, s.frame.maxY - s.safeAreaInsets.top)
+        return (NSRect(x: s.frame.midX, y: bottom, width: 0, height: s.frame.maxY - bottom), s)
+    }
+
     @MainActor private func hide() {
         panel.orderOut(nil)
+        notch.isCovered = false
     }
 
     // MARK: Notifications

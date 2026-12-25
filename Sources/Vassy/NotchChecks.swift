@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
 enum NotchChecks {
-    static var all: [(String, Bool)] { strip + peek + projects + own + guards + mark + star + MainActor.assumeIsolated { layout } }
+    static var all: [(String, Bool)] { home + hover + strip + peek + projects + own + guards + mark + star + MainActor.assumeIsolated { layout } }
 
     /// Measures the real SwiftUI layout: a reply is never cut, and the strip holds the longest one.
     @MainActor private static var layout: [(String, Bool)] {
@@ -12,6 +12,7 @@ enum NotchChecks {
             let host = NSHostingView(rootView: v.frame(width: width))
             return host.fittingSize.height
         }
+        func width(_ v: some View) -> CGFloat { NSHostingView(rootView: v).fittingSize.width }
         // Worst case: the longest reply the notch offers, in short words that wrap late.
         let longest = SessionAction(label: "Approve and continue", text: String(String(repeating: "go on, ", count: 10).prefix(NotchLogic.maxReply)))
         let short = SessionAction(label: "Approve and continue", text: "Yes.")
@@ -27,10 +28,70 @@ enum NotchChecks {
              height(reply(longest), width: NotchLayout.stripColumn) > height(reply(short), width: NotchLayout.stripColumn) + 6),
             ("the strip holds the longest reply the notch offers",
              height(column(longest), width: NotchLayout.stripColumn) <= NotchLayout.stripBody),
+            ("the closed notch has room for its counts",
+             width(NotchCount(count: 99, word: "running")) + 2 * NotchLayout.earPadding <= NotchLayout.runningEar
+                && NotchLayout.markWidth + NotchLayout.earSpacing + width(NotchCount(count: 99, word: "waiting")) + NotchLayout.earPadding + 4 <= NotchLayout.waitingEar),
+            ("the closed notch always shows the mark, so it can be found", NotchLayout.markWidth + 2 * NotchLayout.earPadding <= NotchLayout.idleEar),
+            ("a row of the overview fits its height", {
+                let i = item("a", state: String(repeating: "A long state that must stay on one line. ", count: 6))
+                return height(NotchRow(item: i) {}, width: 444) <= NotchLayout.row
+            }()),
             ("the strip holds the longest reply in wide characters too", {
                 let wide = SessionAction(label: "続行", text: String(repeating: "続", count: NotchLogic.maxReply))
                 return height(column(wide), width: NotchLayout.stripColumn) <= NotchLayout.stripBody
             }()),
+        ]
+    }
+
+    /// Menu bar icon or notch, never both and never neither.
+    private static var home: [(String, Bool)] {
+        [
+            ("Vassy is in the notch or in the menu bar, never in both",
+             NotchLogic.home(wantsNotch: true, hasNotch: true) == .notch && NotchLogic.home(wantsNotch: false, hasNotch: true) == .menuBar),
+            ("without a notch the menu bar icon comes back",
+             NotchLogic.home(wantsNotch: true, hasNotch: false) == .menuBar && NotchLogic.home(wantsNotch: false, hasNotch: false) == .menuBar),
+            ("the closed notch says how many wait and how many run",
+             NotchLogic.count(1, "waiting") == "1 waiting" && NotchLogic.count(12, "running") == "12 running"),
+            ("it names no zeros", NotchLogic.count(0, "waiting") == nil && NotchLogic.count(0, "running") == nil),
+        ]
+    }
+
+    /// Hovering: who needs an answer gets the whole view, else everyone at work is listed.
+    private static var hover: [(String, Bool)] {
+        let run = { (id: String) in var i = item(id, state: "Tests pass"); i.phase = .running; return i }
+        let fresh = { (id: String) in var i = item(id); i.summarizing = true; return i }
+        return [
+            ("hovering lists the sessions at work", NotchLogic.hoverView(queue: [], running: [run("r")]) == .overview),
+            ("a session with a question takes the whole view", NotchLogic.hoverView(queue: [item("w")], running: [run("a"), run("b"), run("c")]) == .session),
+            ("so does a permission dialog, before any summary", {
+                var i = item("p", event: "PermissionRequest", summary: false); i.summarizing = true
+                return NotchLogic.hoverView(queue: [i], running: [run("r")]) == .session
+            }()),
+            ("a held question too, while it is summarized", {
+                var i = item("q", held: true); i.summarizing = true
+                return NotchLogic.hoverView(queue: [i], running: []) == .session
+            }()),
+            ("a session that just stopped does not, until it is known what it needs",
+             NotchLogic.hoverView(queue: [fresh("f")], running: [run("r")]) == .overview
+                && NotchLogic.rows(queue: [fresh("f")], running: [run("r")]).map(\.id) == ["f", "r"]),
+            ("nothing at work and nothing waiting", NotchLogic.hoverView(queue: [], running: []) == .idle),
+            ("three rows, the rest is counted", {
+                let four = ["a", "b", "c", "d"].map(run), three = Array(four.prefix(3))
+                return NotchLogic.rows(queue: [], running: four).map(\.id) == ["a", "b", "c"] && NotchLogic.more(queue: [], running: four) == 1
+                    && NotchLogic.rows(queue: [], running: three).count == 3 && NotchLogic.more(queue: [], running: three) == 0
+            }()),
+            ("tabs are only for sessions that need an answer, not for those at work or being summarized",
+             NotchLogic.tabs(queue: [fresh("f"), item("w"), item("p", event: "PermissionRequest", summary: false)]).map(\.id) == ["w", "p"]),
+            ("the whole view says what is asked", NotchLogic.question(for: item("a", question: "Which one?")) == "Which one?"
+                && NotchLogic.question(for: item("a", held: true)) == "Pick one"),
+            ("no question from an earlier turn, none for a working session, none if there is none", {
+                var old = item("a"); old.event.at += 1
+                return NotchLogic.question(for: old) == nil && NotchLogic.question(for: run("r")) == nil
+                    && NotchLogic.question(for: item("a", question: "")) == nil
+            }()),
+            ("a row says what is known, and that it is from the last turn", NotchLogic.line(for: run("r")) == "Working · last: Tests pass"
+                && NotchLogic.line(for: { var i = item("r", summary: false); i.phase = .running; return i }()) == "Working …"
+                && NotchLogic.line(for: fresh("f")) == "Summarizing …"),
         ]
     }
 
@@ -112,12 +173,8 @@ enum NotchChecks {
             }()),
             ("the notch is on unless the user switched it off", NotchLogic.isEnabled(stored: nil)
                 && NotchLogic.isEnabled(stored: true) && !NotchLogic.isEnabled(stored: false)),
-            ("tabs: waiting first, then working, at most five", {
-                var run = item("r"); run.phase = .running
-                let tabs = NotchLogic.tabs(queue: (1...5).map { item("w\($0)") }, running: [run])
-                return tabs.count == 5 && tabs.first?.id == "w1"
-                    && NotchLogic.tabs(queue: [item("w")], running: [run]).map(\.id) == ["w", "r"]
-            }()),
+            ("tabs keep the order of the queue, at most five",
+             NotchLogic.tabs(queue: (1...6).map { item("w\($0)") }).map(\.id) == ["w1", "w2", "w3", "w4", "w5"]),
         ]
     }
 

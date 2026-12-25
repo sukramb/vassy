@@ -144,11 +144,7 @@ struct RootView: View {
             .buttonStyle(.plain).foregroundStyle(.secondary)
             .help("Vassy is free. Opens buymeacoffee.com")
             Text("⌥⌘C").fontWeight(.semibold)
-            Menu {
-                SettingsMenuItems(today: today, notch: notch)
-            } label: { Image(systemName: "gearshape") }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .accessibilityLabel("Settings")
+            SettingsMenu(today: today, notch: notch)
         }
         .font(.system(size: 12)).foregroundStyle(.secondary)
         .padding(.horizontal, 18).padding(.vertical, 10)
@@ -167,6 +163,21 @@ struct RootView: View {
             .padding(.bottom, 52)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
+    }
+}
+
+/// The gear, in the panel and in the notch.
+struct SettingsMenu: View {
+    @ObservedObject var today: Today
+    @ObservedObject var notch: Notch
+    @ObservedObject private var updates = Updates.shared
+
+    var body: some View {
+        Menu {
+            SettingsMenuItems(today: today, notch: notch)
+        } label: { Image(systemName: "gearshape") }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel("Settings")
     }
 }
 
@@ -1021,8 +1032,12 @@ struct SettingsMenuItems: View {
             Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
                 .help("Installs new Vassy versions on its own. Off: Vassy only tells you about them.")
             if notch.available {
-                Toggle("Show in notch", isOn: $notch.enabled)
-                    .help("Shows Vassy as a black extension of the notch instead of the window under the menu bar icon.")
+                Picker("Show Vassy in", selection: $notch.enabled) {
+                    Text("Menu bar").tag(false)
+                    Text("Notch").tag(true)
+                }
+                .pickerStyle(.menu)
+                .help("Where Vassy lives: the icon in the menu bar, or a black extension of the notch. Never both.")
             }
         }
         Section("Today") {
