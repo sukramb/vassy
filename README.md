@@ -228,7 +228,7 @@ files there. Without that permission, Today simply shows no git state for those 
 The only requests the app makes itself are for updates: every few hours it reads
 `https://www.vassy.app/appcast.xml`, without cookies or any identifier. When a newer version
 exists it downloads it from this repository's GitHub releases, checks its signature and installs it while the panel
-is closed, using [Sparkle](https://sparkle-project.org). A notification then names what is new; a click on it opens the [releases page](https://github.com/sukramb/vassy/releases) in your browser. Switch it off under gear menu › Update automatically.
+is closed, using [Sparkle](https://sparkle-project.org). A notification then names what is new; a click on it opens the [releases page](https://github.com/sukramb/vassy/releases) in your browser. Switch updates off under gear menu › Update automatically.
 
 ## Configuration
 
