@@ -152,12 +152,36 @@ kbd { font-family: var(--mac); font-size: .82em; font-weight: 600; padding: 2px 
 .tray.bump { transform: scale(1.14); }
 .tray.down { transform: scale(.94); background: rgba(23,21,15,.24); }
 .tray.clear { background: rgba(21,128,61,.14); color: var(--good); }
+/* over the dark hero the bar turns dark too, like the macOS menu bar over a dark wallpaper */
+.menubar { transition: background .35s ease, color .35s ease, border-color .35s ease; }
+.menubar.on-dark { background: rgba(18, 17, 13, .72); color: #EDE8DB; border-bottom-color: var(--night-line); }
+.menubar.on-dark a:hover { background: rgba(237,232,219,.1); }
+.menubar.on-dark .status, .menubar.on-dark .brand { color: #EDE8DB; }
+.menubar.on-dark .status .hot { color: #B5AFA2; }
+.menubar.on-dark .coffee { color: var(--wait-night); } .menubar.on-dark .coffee:hover { background: rgba(253,186,116,.12); }
+.menubar.on-dark .tray { background: rgba(237,232,219,.12); }
+.menubar.on-dark .tray.clear { background: rgba(134,239,172,.16); color: #86EFAC; }
 @media (max-width: 760px) { .menubar nav a:not(.brand), .menubar .hot, .menubar .clock { display: none; } .menubar .status { gap: 8px; } }
 
 /* ── hero ───────────────────────────────────────────────── */
-.hero { padding: 116px 0 calc(var(--sec) * .6); }
-.hero .wrap { width: min(1320px, 100% - 48px); display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; align-items: start; }
-.hero-copy { padding-top: 34px; }
+.hero { padding: 96px 0 calc(var(--sec) * .7); background: var(--night); color: #EDE8DB; position: relative; z-index: 1; }
+.hero .wrap { width: min(1320px, 100% - 48px); display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 20px 60px; align-items: end; }
+.hero-a { padding-top: 34px; }
+.hero .nscreen, .hero .npoints, .hero .nnote { grid-column: 1 / -1; }
+.hero .nscreen { margin-top: 40px; }
+.hero .kicker, .hero .meta, .hero .agents .lbl, .hero .agents .beta { color: #8C867A; }
+.hero h1 em { color: var(--wait-night); }
+.hero .lede { margin-top: 0; color: #B5AFA2; } .hero .lede strong { color: #EDE8DB; }
+.hero .meta span::before { color: var(--wait-night); }
+.hero .btn.primary { color: var(--ink); background: linear-gradient(180deg, #F7F3EA, #E2DCCF); }
+.hero .btn.ghost { color: #EDE8DB; border-color: rgba(237,232,219,.38); } .hero .btn.ghost:hover { background: rgba(237,232,219,.08); }
+.hero .agents li, html[data-dark] .hero .agents li { background: rgba(237,232,219,.06); border-color: var(--night-line); color: #EDE8DB; }
+.hero .agents .beta { border-color: var(--night-line); }
+/* the queue in the menu bar, right after the hero */
+.queue { padding: var(--sec) 0 calc(var(--sec) * .6); position: relative; overflow: hidden; }
+.queue .wrap { width: min(1320px, 100% - 48px); display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 50px; align-items: center; }
+.queue .big { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: var(--ink-2); max-width: 26em; margin: 26px 0 0; }
+.queue .big b { color: var(--ink); font-weight: 600; }
 h1 { font-family: var(--serif); font-size: clamp(46px, 5.5vw, 80px); line-height: .98; letter-spacing: -.022em; }
 h1 span { display: block; }
 .lede { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: var(--ink-2); max-width: 31em; margin: 30px 0 34px; }
@@ -461,12 +485,7 @@ html[data-dark] .tcard { background: color-mix(in srgb, var(--paper) 90%, white 
 @media (max-width: 900px) { .today .wrap { grid-template-columns: 1fr; gap: 44px; } }
 
 /* ── notch ──────────────────────────────────────────────── */
-.notch { background: var(--night); color: #EDE8DB; padding: var(--sec) 0; position: relative; z-index: 1; overflow: hidden; }
-.notch .kicker { color: #8C867A; }
-.notch h2 em { color: var(--wait-night); }
-.notch .head { max-width: 820px; }
-.notch .big { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #B5AFA2; max-width: 34em; margin: 26px 0 0; }
-.nscreen { position: relative; margin: 56px auto 0; width: 100%; max-width: 1080px; aspect-ratio: 1080 / 430; border-radius: 26px 26px 0 0; padding: 14px 14px 0; box-sizing: border-box;
+.nscreen { position: relative; margin: 0 auto; width: 100%; max-width: 1080px; aspect-ratio: 1080 / 430; border-radius: 26px 26px 0 0; padding: 14px 14px 0; box-sizing: border-box;
   background: linear-gradient(#2A2822, #1A1914); box-shadow: 0 50px 90px -40px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.07); }
 .nscreen::after { content: ""; position: absolute; inset: auto 0 -1px; height: 70px; background: linear-gradient(transparent, var(--night)); pointer-events: none; }
 .nwall { position: relative; height: 100%; border-radius: 14px 14px 0 0; overflow: hidden;
@@ -497,14 +516,7 @@ html[data-dark] .tcard { background: color-mix(in srgb, var(--paper) 90%, white 
 .nt .ear.l { left: 14px; } .nt .ear.r { right: 14px; }
 .nt .w { color: var(--wait-night); } .nt .run { color: rgba(255,255,255,.72); } .nt .ok { color: #86EFAC; }
 .nt .hide { display: none !important; }
-.pm { display: grid; grid-template-columns: repeat(3, 4px); gap: 2px; }
-.pm i { width: 4px; height: 4px; border-radius: 1px; background: rgba(255,255,255,.22); }
-.pm.on i { animation: pm 1.2s infinite steps(1); }
-.pm.wait i { background: var(--wait-night); opacity: .35; } .pm.wait i:nth-child(odd) { opacity: 1; }
-@keyframes pm { 0%, 100% { background: rgba(255,255,255,.22); } 25% { background: #fff; } }
-.pm.on i:nth-child(1) { animation-delay: 0s; } .pm.on i:nth-child(2) { animation-delay: .15s; } .pm.on i:nth-child(3) { animation-delay: .3s; }
-.pm.on i:nth-child(6) { animation-delay: .45s; } .pm.on i:nth-child(9) { animation-delay: .6s; } .pm.on i:nth-child(8) { animation-delay: .75s; }
-.pm.on i:nth-child(7) { animation-delay: .9s; } .pm.on i:nth-child(4) { animation-delay: 1.05s; } .pm.on i:nth-child(5) { animation: none; }
+.pmk { width: 23.6px; height: 15px; display: block; }
 .nt .tool { display: inline-flex; gap: 12px; color: rgba(255,255,255,.8); }
 .nt .tool svg { width: 14px; height: 14px; }
 
@@ -600,9 +612,9 @@ footer p { margin: 0; max-width: 44em; }
 /* ── responsive hero ────────────────────────────────────── */
 @media (max-width: 1000px) {
   .hero { padding-top: 84px; }
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 50px; }
+  .hero .wrap, .queue .wrap { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   h1 { font-size: clamp(40px, 10.2vw, 84px); }
-  .hero-copy { padding-top: 16px; }
+  .hero-a { padding-top: 16px; }
 }
 
 
@@ -674,15 +686,17 @@ footer p { margin: 0; max-width: 44em; }
 
 <section class="hero">
   <div class="wrap">
-    <div class="hero-copy">
-      <p class="kicker rise">A menu bar app for your coding agents</p>
+    <div class="hero-a">
+      <p class="kicker rise">For your coding agents, in the notch or the menu bar</p>
       <h1>
         <span class="rise" style="--d:1">Four sessions</span>
         <span class="rise" style="--d:2">are waiting on you.</span>
         <span class="rise" style="--d:3"><em>Clear them in a minute.</em></span>
       </h1>
+    </div>
+    <div class="hero-b">
       <p class="lede rise" style="--d:5">
-        Vassy sits in your Mac&rsquo;s menu bar and watches every Claude Code, Codex and Grok Build session you have open.
+        Vassy sits in your Mac&rsquo;s notch or menu bar and watches every Claude Code, Codex and Grok Build session you have open.
         When one stops and needs you, it boils the whole scrollback down to
         <strong>one question and a recommendation</strong>, then types your answer into the right terminal tab.
       </p>
@@ -703,8 +717,51 @@ footer p { margin: 0; max-width: 44em; }
         </ul>
       </div>
     </div>
+    <div class="nscreen rise" style="--d:6" id="nScreen" role="img" aria-label="Animation: the MacBook notch shows two sessions running. One stops, its recommendation and answer button unfold below the notch, a click sends it and the notch folds back. Then the pointer rests on the notch and it opens with the question, the recommendation, every answer and a field for your own.">
+      <div class="nwall">
+        <div class="nstage" id="nStage">
+          <div class="nbar"><div><b>Ghostty</b><span>Shell</span><span>Edit</span><span>View</span><span>Window</span></div><div class="r"><i></i><span>Thu 25 Dec 9:41</span></div></div>
+          <div class="nwin"><p>$ codex</p><p>› Look at the flaky refresh-token test</p><p class="g">✓ Found it: two refreshes race on expiry</p><p>  src/auth/refresh.ts  +6 −2</p><p class="g">✓ 41 tests pass</p><p>› Fix the race, or mark it flaky?</p></div>
+          <div class="nwin b"><p>$ claude</p><p>› Move tax regions to the new table</p><p class="g">✓ Migration written</p><p class="g">✓ Staging: 2,413 rows moved</p><p>⠼ Writing the rollback script …</p></div>
+          <div class="nt" id="nT">
+            <div class="ear l"><canvas class="pmk" id="nMark" aria-hidden="true"></canvas><span class="w hide" id="nWait">1 waiting</span></div>
+            <div class="ear r"><span class="run" id="nRun">2 running</span><span class="ok hide" id="nOk">Sent</span>
+              <span class="tool hide" id="nTool"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="4.5" width="11" height="9" rx="2"/><path d="M4.5 2.5h7"/></svg><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/></svg></span></div>
+            <div class="body sbody">
+              <div><span class="tag" style="color:#5EEAD4">Atlas API · Codex</span><b>Flaky refresh-token test</b><p>Fix it. The race is a six-line change in the expiry check.</p></div>
+              <div class="btns"><span class="nb p" id="nSend">Fix the race</span><div class="nrow"><span class="nb">Later</span><span class="nb">More</span></div></div>
+            </div>
+            <div class="body obody">
+              <div class="ntabs"><span class="on">Storefront</span><span>Ledger</span></div>
+              <p class="t">Tax region migration is ready</p><p class="m">Claude · waiting 1 min</p>
+              <small>QUESTION</small><p class="q">Run the migration on production now?</p>
+              <div class="rec">Run it. Staging passed and there is a rollback script.</div>
+              <div class="nrow"><span class="nb p">Run on production</span><span class="nb">Staging once more</span></div>
+              <div class="own"><span>Your own answer …</span><span class="nb">Send</span></div>
+              <div class="foot"><span>Later</span><span>Open tab</span><span>Hide</span></div>
+            </div>
+          </div>
+          <svg class="ncur" id="nCur" viewBox="0 0 20 20"><path d="M3 2l13 7.5-6 1.2L7 17z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+    <ul class="npoints">
+      <li class="rise" style="--d:7"><b>Closed, it counts.</b>Beside the notch: how many sessions wait and how many work. Idle, only the small mark.</li>
+      <li class="rise" style="--d:8"><b>One click from below.</b>When a session stops, its recommendation and answer hang under the notch. Untouched, the strip folds back after a few seconds.</li>
+      <li class="rise" style="--d:9"><b>Point at it for the rest.</b>Every ready-made answer, Claude Code's own questions, a field for your own words, Later and Open tab.</li>
+    </ul>
+    <p class="nnote rise" style="--d:10">On by default on a MacBook with a notch. Prefer the menu bar? Gear menu › Show Vassy in › Menu bar. Other Macs keep the menu bar icon.</p>
+  </div>
+</section>
 
-    <div class="stage rise" style="--d:4">
+<section class="queue" id="queue">
+  <div class="wrap">
+    <div>
+      <p class="kicker reveal">Menu bar</p>
+      <h2 class="reveal">Or right in <em>your menu&nbsp;bar.</em></h2>
+      <p class="big reveal">On any Mac, Vassy sits in the menu bar. A click or <b>&#x2325;&#x2318;C</b> opens the queue: one card per waiting session, the recommendation on top, and <b>&#x2318;1</b> sends it.</p>
+    </div>
+    <div class="stage reveal">
       <div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="desk" id="desk" role="img" aria-label="Animation: four agent sessions stop one after another, the Vassy queue opens from the menu bar, and each one is answered with ⌘1">
         <div class="scene" aria-hidden="true">
@@ -733,6 +790,7 @@ footer p { margin: 0; max-width: 44em; }
     </div>
   </div>
 </section>
+
 
 <section class="agentband" aria-labelledby="agentsTitle">
   <div class="wrap">
@@ -859,49 +917,6 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   </div>
 </section>
 
-<section class="notch" id="notch">
-  <div class="wrap">
-    <div class="head">
-      <p class="kicker reveal">Notch</p>
-      <h2 class="reveal">Lives in your notch. <em>Answers from there too.</em></h2>
-      <p class="big reveal">On a MacBook with a notch, Vassy turns it into a small black control center. Closed, it counts your sessions. When one stops, its answer hangs right below.</p>
-    </div>
-    <div class="nscreen reveal" id="nScreen" role="img" aria-label="Animation: the MacBook notch shows two sessions running. One stops, its recommendation and answer button unfold below the notch, a click sends it and the notch folds back. Then the pointer rests on the notch and it opens with the question, the recommendation, every answer and a field for your own.">
-      <div class="nwall">
-        <div class="nstage" id="nStage">
-          <div class="nbar"><div><b>Ghostty</b><span>Shell</span><span>Edit</span><span>View</span><span>Window</span></div><div class="r"><i></i><span>Thu 25 Dec 9:41</span></div></div>
-          <div class="nwin"><p>$ codex</p><p>› Look at the flaky refresh-token test</p><p class="g">✓ Found it: two refreshes race on expiry</p><p>  src/auth/refresh.ts  +6 −2</p><p class="g">✓ 41 tests pass</p><p>› Fix the race, or mark it flaky?</p></div>
-          <div class="nwin b"><p>$ claude</p><p>› Move tax regions to the new table</p><p class="g">✓ Migration written</p><p class="g">✓ Staging: 2,413 rows moved</p><p>⠼ Writing the rollback script …</p></div>
-          <div class="nt" id="nT">
-            <div class="ear l"><span class="pm on" id="nMark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="w hide" id="nWait">1 waiting</span></div>
-            <div class="ear r"><span class="run" id="nRun">2 running</span><span class="ok hide" id="nOk">Sent</span>
-              <span class="tool hide" id="nTool"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="4.5" width="11" height="9" rx="2"/><path d="M4.5 2.5h7"/></svg><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/></svg></span></div>
-            <div class="body sbody">
-              <div><span class="tag" style="color:#5EEAD4">Atlas API · Codex</span><b>Flaky refresh-token test</b><p>Fix it. The race is a six-line change in the expiry check.</p></div>
-              <div class="btns"><span class="nb p" id="nSend">Fix the race</span><div class="nrow"><span class="nb">Later</span><span class="nb">More</span></div></div>
-            </div>
-            <div class="body obody">
-              <div class="ntabs"><span class="on">Storefront</span><span>Ledger</span></div>
-              <p class="t">Tax region migration is ready</p><p class="m">Claude · waiting 1 min</p>
-              <small>QUESTION</small><p class="q">Run the migration on production now?</p>
-              <div class="rec">Run it. Staging passed and there is a rollback script.</div>
-              <div class="nrow"><span class="nb p">Run on production</span><span class="nb">Staging once more</span></div>
-              <div class="own"><span>Your own answer …</span><span class="nb">Send</span></div>
-              <div class="foot"><span>Later</span><span>Open tab</span><span>Hide</span></div>
-            </div>
-          </div>
-          <svg class="ncur" id="nCur" viewBox="0 0 20 20"><path d="M3 2l13 7.5-6 1.2L7 17z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
-        </div>
-      </div>
-    </div>
-    <ul class="npoints">
-      <li class="reveal"><b>Closed, it counts.</b>Beside the notch: how many sessions wait and how many work. Idle, only the small mark.</li>
-      <li class="reveal" style="--d:1"><b>One click from below.</b>When a session stops, its recommendation and answer hang under the notch. Untouched, the strip folds back after a few seconds.</li>
-      <li class="reveal" style="--d:2"><b>Point at it for the rest.</b>Every ready-made answer, Claude Code's own questions, a field for your own words, Later and Open tab.</li>
-    </ul>
-    <p class="nnote reveal">On by default on a MacBook with a notch. Prefer the menu bar? Gear menu › Show Vassy in › Menu bar. Other Macs keep the menu bar icon.</p>
-  </div>
-</section>
 
 <section class="features" id="features">
   <div class="wrap">
@@ -1221,12 +1236,40 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
     if (scr && stage) {
       const fit = () => stage.style.setProperty('--k', (scr.querySelector('.nwall').clientWidth / 1052).toFixed(4));
       fit(); addEventListener('resize', fit);
+      // Vassy's mark as the app draws it (PixelMarkView in Notch.swift): 11 × 7 dots, three bars,
+      // a wave while sessions work, a chase on the short bar while one waits. It never spins.
+      const mark = { mode: 'working', cv: $('nMark') };
+      {
+        const COLS = 11, ROWS = 7, H = 15, W = H * COLS / ROWS, dpr = Math.max(2, devicePixelRatio || 1);
+        const cv = mark.cv, g = cv.getContext('2d');
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.scale(dpr, dpr);
+        const bar = (c, r) => r === 1 && c >= 1 && c <= 9 ? 0 : r === 3 && c >= 3 && c <= 7 ? 1 : r === 5 && c >= 4 && c <= 6 ? 2 : null;
+        const OP = [0.30, 0.68, 1.0], ACC = '253,186,116', PAP = '243,239,230';
+        const draw = (t) => {
+          const d = Math.min(W / COLS, H / ROWS), dot = d * 0.72, m = mark.mode;
+          g.clearRect(0, 0, W, H);
+          for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+            let col = '255,255,255', a = 0.07;
+            const wave = Math.sin(t * 7 - c * 0.55 - r * 0.9), b = bar(c, r);
+            if (b !== null) {
+              if (m === 'working') { if (b === 2) { col = ACC; a = 0.45 + 0.55 * Math.max(0, wave); } else { col = PAP; a = OP[b] * (0.35 + 0.65 * Math.max(0, wave)); } }
+              else if (m === 'waiting') { const chase = Math.floor((t * 6) % 3); if (b === 2) { col = ACC; a = c - 4 === chase ? 1 : 0.55; } else { col = PAP; a = OP[b]; } }
+              else { col = b === 2 ? ACC : PAP; a = OP[b] * 0.6; }
+            } else if (m === 'working') a = 0.06 + 0.16 * Math.pow(Math.max(0, wave), 12);
+            else if (m === 'waiting' && r === 6 && c >= 3 && c <= 7) { col = ACC; a = 0.05 + 0.18 * (0.5 + 0.5 * Math.sin(t * 4.2)); }
+            const x = c * d + (d - dot) / 2, y = r * d + (d - dot) / 2, k = dot * 0.28;
+            g.fillStyle = `rgba(${col},${a})`; g.beginPath(); g.roundRect(x, y, dot, dot, k); g.fill();
+          }
+        };
+        if (reduce) { mark.mode = 'waiting'; draw(0); }
+        else { let last = 0; const loop = (ms) => { if (ms - last > 50) { draw(ms / 1000); last = ms; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+      }
       const show = (el, on) => $(el).classList.toggle('hide', !on);
       const state = (s) => {
         nt.className = 'nt ' + ({ idle: 'ears', wait: 'ears strip', sent: 'ears', open: 'ears open' }[s]);
         const waiting = s === 'wait' || s === 'open';
         show('nWait', waiting); show('nOk', s === 'sent'); show('nRun', s === 'idle' || s === 'wait'); show('nTool', s === 'open');
-        $('nMark').className = 'pm ' + (waiting ? 'wait' : 'on');
+        mark.mode = waiting ? 'waiting' : 'working';
         $('nWait').textContent = s === 'open' ? '2 waiting' : '1 waiting';
       };
       const at = (x, y) => { cur.style.transform = `translate(${x}px, ${y}px)`; };
@@ -1261,6 +1304,15 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
     const text = document.getElementById(b.dataset.copy).innerText.trim();
     navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); });
   }));
+
+  // the bar is dark while it lies over the dark hero
+  {
+    const bar = document.querySelector('.menubar'), hero = document.querySelector('.hero');
+    if (bar && hero) {
+      const look = () => bar.classList.toggle('on-dark', hero.getBoundingClientRect().bottom > bar.offsetHeight);
+      look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
+    }
+  }
 
   // menu bar clock
   const clock = $('clock');
