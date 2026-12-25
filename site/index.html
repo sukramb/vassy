@@ -460,6 +460,83 @@ html[data-dark] .tcard { background: color-mix(in srgb, var(--paper) 90%, white 
 .tc-i span.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 @media (max-width: 900px) { .today .wrap { grid-template-columns: 1fr; gap: 44px; } }
 
+/* ── notch ──────────────────────────────────────────────── */
+.notch { background: var(--night); color: #EDE8DB; padding: var(--sec) 0; position: relative; z-index: 1; overflow: hidden; }
+.notch .kicker { color: #8C867A; }
+.notch h2 em { color: var(--wait-night); }
+.notch .head { max-width: 820px; }
+.notch .big { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: #B5AFA2; max-width: 34em; margin: 26px 0 0; }
+.nscreen { position: relative; margin: 56px auto 0; width: 100%; max-width: 1080px; aspect-ratio: 1080 / 430; border-radius: 26px 26px 0 0; padding: 14px 14px 0; box-sizing: border-box;
+  background: linear-gradient(#2A2822, #1A1914); box-shadow: 0 50px 90px -40px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.07); }
+.nscreen::after { content: ""; position: absolute; inset: auto 0 -1px; height: 70px; background: linear-gradient(transparent, var(--night)); pointer-events: none; }
+.nwall { position: relative; height: 100%; border-radius: 14px 14px 0 0; overflow: hidden;
+  background: radial-gradient(60% 90% at 18% 30%, var(--orb1), transparent 70%), radial-gradient(50% 80% at 82% 20%, var(--orb3), transparent 70%),
+              radial-gradient(60% 70% at 60% 100%, var(--orb2), transparent 70%), linear-gradient(160deg, #3B3A55, #26324A 55%, #1F2A33); }
+.nstage { position: absolute; left: 0; top: 0; width: 1052px; height: 416px; transform-origin: 0 0; transform: scale(var(--k, 1)); font-family: var(--mac); }
+.nbar { position: absolute; inset: 0 0 auto; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; color: rgba(255,255,255,.9);
+  background: rgba(20,20,28,.28); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.nbar span { margin-right: 16px; } .nbar b { font-weight: 700; margin-right: 18px; }
+.nbar .r { display: flex; gap: 14px; align-items: center; font-variant-numeric: tabular-nums; }
+.nbar .r i { width: 15px; height: 10px; border: 1.4px solid rgba(255,255,255,.85); border-radius: 3px; position: relative; }
+.nbar .r i::after { content: ""; position: absolute; inset: 1.5px 4px 1.5px 1.5px; background: rgba(255,255,255,.85); border-radius: 1px; }
+.nwin { position: absolute; left: 70px; top: 74px; width: 420px; height: 300px; border-radius: 12px; background: rgba(18,18,22,.82); box-shadow: 0 30px 60px -20px rgba(0,0,0,.6); font: 12px/1.7 var(--mono); color: #9FE3B0; padding: 40px 18px 0; box-sizing: border-box; }
+.nwin::before { content: "● ● ●"; position: absolute; top: 9px; left: 14px; letter-spacing: 3px; color: rgba(255,255,255,.25); font-size: 10px; }
+.nwin p { margin: 0; color: rgba(255,255,255,.55); } .nwin p.g { color: #9FE3B0; }
+.nwin.b { left: 600px; top: 120px; width: 380px; height: 260px; }
+
+/* the black shape: grows from the notch; shoulders curve into the menu bar like the real one */
+.nt { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 190px; height: 32px; background: #000; color: #fff; border-radius: 0 0 14px 14px;
+  transition: width .55s cubic-bezier(.3,1.25,.4,1), height .55s cubic-bezier(.3,1.25,.4,1), border-radius .4s ease; z-index: 3; box-shadow: 0 18px 40px -18px rgba(0,0,0,.7); }
+.nt::before, .nt::after { content: ""; position: absolute; top: 0; width: 10px; height: 10px; }
+.nt::before { left: -10px; background: radial-gradient(circle at 0 100%, transparent 9.5px, #000 10px); }
+.nt::after { right: -10px; background: radial-gradient(circle at 100% 100%, transparent 9.5px, #000 10px); }
+.nt.ears { width: 420px; }
+.nt.strip { width: 700px; height: 160px; border-radius: 0 0 26px 26px; }
+.nt.open { width: 500px; height: 362px; border-radius: 0 0 30px 30px; }
+.nt .ear { position: absolute; top: 0; height: 32px; display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--mac); white-space: nowrap; transition: opacity .3s ease; }
+.nt .ear.l { left: 14px; } .nt .ear.r { right: 14px; }
+.nt .w { color: var(--wait-night); } .nt .run { color: rgba(255,255,255,.72); } .nt .ok { color: #86EFAC; }
+.nt .hide { display: none !important; }
+.pm { display: grid; grid-template-columns: repeat(3, 4px); gap: 2px; }
+.pm i { width: 4px; height: 4px; border-radius: 1px; background: rgba(255,255,255,.22); }
+.pm.on i { animation: pm 1.2s infinite steps(1); }
+.pm.wait i { background: var(--wait-night); opacity: .35; } .pm.wait i:nth-child(odd) { opacity: 1; }
+@keyframes pm { 0%, 100% { background: rgba(255,255,255,.22); } 25% { background: #fff; } }
+.pm.on i:nth-child(1) { animation-delay: 0s; } .pm.on i:nth-child(2) { animation-delay: .15s; } .pm.on i:nth-child(3) { animation-delay: .3s; }
+.pm.on i:nth-child(6) { animation-delay: .45s; } .pm.on i:nth-child(9) { animation-delay: .6s; } .pm.on i:nth-child(8) { animation-delay: .75s; }
+.pm.on i:nth-child(7) { animation-delay: .9s; } .pm.on i:nth-child(4) { animation-delay: 1.05s; } .pm.on i:nth-child(5) { animation: none; }
+.nt .tool { display: inline-flex; gap: 12px; color: rgba(255,255,255,.8); }
+.nt .tool svg { width: 14px; height: 14px; }
+
+.nt .body { position: absolute; left: 0; right: 0; top: 32px; bottom: 0; padding: 14px 22px 20px; box-sizing: border-box; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.nt.strip .sbody, .nt.open .obody { opacity: 1; transition-delay: .18s; }
+.sbody { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 22px; align-items: center; }
+.tag { font: 800 10px/1 var(--mac); letter-spacing: .09em; text-transform: uppercase; }
+.sbody b, .obody .t { display: block; font-size: 15px; font-weight: 700; margin: 6px 0 5px; }
+.sbody p { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.72); }
+.btns { display: grid; gap: 7px; }
+.nb { display: block; text-align: center; padding: 8px 12px; border-radius: 10px; font: 600 12.5px/1.2 var(--mac); background: rgba(255,255,255,.1); color: #fff; transition: transform .12s ease, background .2s ease; }
+.nb.p { background: var(--wait-night); color: #1A1008; }
+.nb.down { transform: scale(.94); }
+.nrow { display: flex; gap: 7px; } .nrow .nb { flex: 1; }
+.obody .ntabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.obody .ntabs span { padding: 5px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 600; background: rgba(255,255,255,.06); color: rgba(255,255,255,.55); }
+.obody .ntabs span.on { background: rgba(255,255,255,.16); color: #fff; }
+.obody .t { font-size: 17px; margin: 0; } .obody .m { font-size: 11px; color: rgba(255,255,255,.45); margin: 3px 0 12px; }
+.obody small { display: block; font: 800 9.5px/1 var(--mac); letter-spacing: .08em; color: rgba(255,255,255,.4); margin-bottom: 5px; }
+.obody .q { font-size: 13.5px; font-weight: 600; margin: 0 0 12px; }
+.obody .rec { padding: 9px 12px 9px 14px; border-radius: 10px; background: rgba(255,255,255,.06); border-left: 3px solid var(--wait-night); font-size: 12.5px; color: rgba(255,255,255,.8); margin-bottom: 12px; }
+.obody .own { margin-top: 8px; display: flex; gap: 7px; }
+.obody .own span { flex: 1; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); font-size: 12.5px; color: rgba(255,255,255,.4); }
+.obody .own .nb { flex: none; }
+.obody .foot { display: flex; gap: 18px; margin-top: 12px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.5); }
+.ncur { position: absolute; left: 0; top: 0; width: 26px; height: 26px; z-index: 5; pointer-events: none; transition: transform .8s cubic-bezier(.45,0,.2,1); filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.npoints { list-style: none; padding: 0; margin: 46px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px; }
+.npoints li { border-top: 1px solid var(--night-line); padding-top: 20px; color: #B5AFA2; line-height: 1.5; }
+.npoints b { display: block; color: #EDE8DB; font-weight: 600; margin-bottom: 6px; }
+.nnote { margin: 34px 0 0; color: #8C867A; font-size: 14.5px; }
+@media (max-width: 900px) { .npoints { grid-template-columns: 1fr; gap: 0; } .npoints li { padding: 18px 0; } }
+
 /* ── privacy ────────────────────────────────────────────── */
 .privacy { padding: calc(var(--sec) * .5) 0 var(--sec); }
 .privacy .wrap { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 70px; align-items: start; }
@@ -782,6 +859,50 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   </div>
 </section>
 
+<section class="notch" id="notch">
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker reveal">Notch</p>
+      <h2 class="reveal">Lives in your notch. <em>Answers from there too.</em></h2>
+      <p class="big reveal">On a MacBook with a notch, Vassy turns it into a small black control center. Closed, it counts your sessions. When one stops, its answer hangs right below.</p>
+    </div>
+    <div class="nscreen reveal" id="nScreen" role="img" aria-label="Animation: the MacBook notch shows two sessions running. One stops, its recommendation and answer button unfold below the notch, a click sends it and the notch folds back. Then the pointer rests on the notch and it opens with the question, the recommendation, every answer and a field for your own.">
+      <div class="nwall">
+        <div class="nstage" id="nStage">
+          <div class="nbar"><div><b>Ghostty</b><span>Shell</span><span>Edit</span><span>View</span><span>Window</span></div><div class="r"><i></i><span>Thu 25 Dec 9:41</span></div></div>
+          <div class="nwin"><p>$ codex</p><p>› Look at the flaky refresh-token test</p><p class="g">✓ Found it: two refreshes race on expiry</p><p>  src/auth/refresh.ts  +6 −2</p><p class="g">✓ 41 tests pass</p><p>› Fix the race, or mark it flaky?</p></div>
+          <div class="nwin b"><p>$ claude</p><p>› Move tax regions to the new table</p><p class="g">✓ Migration written</p><p class="g">✓ Staging: 2,413 rows moved</p><p>⠼ Writing the rollback script …</p></div>
+          <div class="nt" id="nT">
+            <div class="ear l"><span class="pm on" id="nMark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="w hide" id="nWait">1 waiting</span></div>
+            <div class="ear r"><span class="run" id="nRun">2 running</span><span class="ok hide" id="nOk">Sent</span>
+              <span class="tool hide" id="nTool"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="4.5" width="11" height="9" rx="2"/><path d="M4.5 2.5h7"/></svg><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/></svg></span></div>
+            <div class="body sbody">
+              <div><span class="tag" style="color:#5EEAD4">Atlas API · Codex</span><b>Flaky refresh-token test</b><p>Fix it. The race is a six-line change in the expiry check.</p></div>
+              <div class="btns"><span class="nb p" id="nSend">Fix the race</span><div class="nrow"><span class="nb">Later</span><span class="nb">More</span></div></div>
+            </div>
+            <div class="body obody">
+              <div class="ntabs"><span class="on">Storefront</span><span>Ledger</span></div>
+              <p class="t">Tax region migration is ready</p><p class="m">Claude · waiting 1 min</p>
+              <small>QUESTION</small><p class="q">Run the migration on production now?</p>
+              <div class="rec">Run it. Staging passed and there is a rollback script.</div>
+              <div class="nrow"><span class="nb p">Run on production</span><span class="nb">Staging once more</span></div>
+              <div class="own"><span>Your own answer …</span><span class="nb">Send</span></div>
+              <div class="foot"><span>Later</span><span>Open tab</span><span>Hide</span></div>
+            </div>
+          </div>
+          <svg class="ncur" id="nCur" viewBox="0 0 20 20"><path d="M3 2l13 7.5-6 1.2L7 17z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+    <ul class="npoints">
+      <li class="reveal"><b>Closed, it counts.</b>Beside the notch: how many sessions wait and how many work. Idle, only the small mark.</li>
+      <li class="reveal" style="--d:1"><b>One click from below.</b>When a session stops, its recommendation and answer hang under the notch. Untouched, the strip folds back after a few seconds.</li>
+      <li class="reveal" style="--d:2"><b>Point at it for the rest.</b>Every ready-made answer, Claude Code's own questions, a field for your own words, Later and Open tab.</li>
+    </ul>
+    <p class="nnote reveal">On by default on a MacBook with a notch. Prefer the menu bar? Gear menu › Show Vassy in › Menu bar. Other Macs keep the menu bar icon.</p>
+  </div>
+</section>
+
 <section class="features" id="features">
   <div class="wrap">
     <p class="kicker reveal">What you get</p>
@@ -1091,6 +1212,47 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       clip.controls = false;
       new IntersectionObserver(([e]) => { if (e.isIntersecting) clip.play().catch(() => { clip.controls = true; }); else clip.pause(); },
         { rootMargin: '200px 0px' }).observe(clip);
+    }
+  }
+
+  // notch: one 16-second loop of the notch view. Fixed demo copy, nothing from the network.
+  {
+    const scr = $('nScreen'), stage = $('nStage'), nt = $('nT'), cur = $('nCur');
+    if (scr && stage) {
+      const fit = () => stage.style.setProperty('--k', (scr.querySelector('.nwall').clientWidth / 1052).toFixed(4));
+      fit(); addEventListener('resize', fit);
+      const show = (el, on) => $(el).classList.toggle('hide', !on);
+      const state = (s) => {
+        nt.className = 'nt ' + ({ idle: 'ears', wait: 'ears strip', sent: 'ears', open: 'ears open' }[s]);
+        const waiting = s === 'wait' || s === 'open';
+        show('nWait', waiting); show('nOk', s === 'sent'); show('nRun', s === 'idle' || s === 'wait'); show('nTool', s === 'open');
+        $('nMark').className = 'pm ' + (waiting ? 'wait' : 'on');
+        $('nWait').textContent = s === 'open' ? '2 waiting' : '1 waiting';
+      };
+      const at = (x, y) => { cur.style.transform = `translate(${x}px, ${y}px)`; };
+      if (reduce) { state('wait'); at(760, 300); }
+      else {
+        const LOOP = 16000; let timers = [], running = false;
+        const play = () => {
+          const T = (ms, f) => timers.push(setTimeout(f, ms));
+          state('idle'); at(760, 330); $('nRun').textContent = '2 running';
+          T(1400, () => state('wait'));
+          T(3000, () => at(790, 64));
+          T(4100, () => $('nSend').classList.add('down'));
+          T(4300, () => { $('nSend').classList.remove('down'); state('sent'); });
+          T(4900, () => at(820, 300));
+          T(6400, () => { state('idle'); $('nRun').textContent = '3 running'; });
+          T(8200, () => at(526, 16));
+          T(9000, () => state('open'));
+          T(13600, () => at(860, 340));
+          T(14200, () => { state('idle'); $('nRun').textContent = '2 running'; });
+          T(LOOP, play);
+        };
+        new IntersectionObserver(([e]) => {
+          if (e.isIntersecting && !running) { running = true; play(); }
+          else if (!e.isIntersecting && running) { running = false; timers.forEach(clearTimeout); timers = []; }
+        }, { threshold: .2 }).observe(scr);
+      }
     }
   }
 
