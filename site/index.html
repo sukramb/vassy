@@ -152,6 +152,15 @@ kbd { font-family: var(--mac); font-size: .82em; font-weight: 600; padding: 2px 
 .tray.bump { transform: scale(1.14); }
 .tray.down { transform: scale(.94); background: rgba(23,21,15,.24); }
 .tray.clear { background: rgba(21,128,61,.14); color: var(--good); }
+/* over the dark hero the bar turns dark too, like the macOS menu bar over a dark wallpaper */
+.menubar { transition: background .35s ease, color .35s ease, border-color .35s ease; }
+.menubar.on-dark { background: rgba(18, 17, 13, .72); color: #EDE8DB; border-bottom-color: var(--night-line); }
+.menubar.on-dark a:hover { background: rgba(237,232,219,.1); }
+.menubar.on-dark .status, .menubar.on-dark .brand { color: #EDE8DB; }
+.menubar.on-dark .status .hot { color: #B5AFA2; }
+.menubar.on-dark .coffee { color: var(--wait-night); } .menubar.on-dark .coffee:hover { background: rgba(253,186,116,.12); }
+.menubar.on-dark .tray { background: rgba(237,232,219,.12); }
+.menubar.on-dark .tray.clear { background: rgba(134,239,172,.16); color: #86EFAC; }
 @media (max-width: 760px) { .menubar nav a:not(.brand), .menubar .hot, .menubar .clock { display: none; } .menubar .status { gap: 8px; } }
 
 /* ── hero ───────────────────────────────────────────────── */
@@ -749,7 +758,7 @@ footer p { margin: 0; max-width: 44em; }
   <div class="wrap">
     <div>
       <p class="kicker reveal">Menu bar</p>
-      <h2 class="reveal">Or right in <em>your menu bar.</em></h2>
+      <h2 class="reveal">Or right in <em>your menu&nbsp;bar.</em></h2>
       <p class="big reveal">On any Mac, Vassy sits in the menu bar. A click or <b>&#x2325;&#x2318;C</b> opens the queue: one card per waiting session, the recommendation on top, and <b>&#x2318;1</b> sends it.</p>
     </div>
     <div class="stage reveal">
@@ -1295,6 +1304,15 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
     const text = document.getElementById(b.dataset.copy).innerText.trim();
     navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); });
   }));
+
+  // the bar is dark while it lies over the dark hero
+  {
+    const bar = document.querySelector('.menubar'), hero = document.querySelector('.hero');
+    if (bar && hero) {
+      const look = () => bar.classList.toggle('on-dark', hero.getBoundingClientRect().bottom > bar.offsetHeight);
+      look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
+    }
+  }
 
   // menu bar clock
   const clock = $('clock');
