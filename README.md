@@ -4,7 +4,7 @@
 
 <h1 align="center">Vassy</h1>
 
-<p align="center">A queue for your coding-agent sessions, in the macOS menu bar.</p>
+<p align="center">A queue for your coding-agent sessions, in the notch or the menu bar of your Mac.</p>
 
 <p align="center">
   <a href="https://vassy.app">Website</a> ·
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="brand/export/panel-preview.webp" width="460" alt="The Vassy panel: one waiting session with its question, a recommendation and ready-made answers, and three more sessions queued behind it">
+  <img src="brand/export/notch-preview.webp" width="800" alt="Vassy opened from the MacBook notch: one waiting session with its question, a recommendation, two ready-made answers and a field for your own">
 </p>
 
 When you run several Claude Code, Codex (beta) or Grok Build (beta) sessions in parallel, each one eventually
@@ -25,6 +25,10 @@ recommendation, and types your answer into the right terminal tab.
 https://github.com/user-attachments/assets/26e62a75-eee3-4245-aba8-a7e21698dc00
 
 ## What it does
+
+<p align="center">
+  <img src="brand/export/panel-preview.webp" width="400" alt="The Vassy panel: one waiting session with its question, a recommendation and ready-made answers, and three more sessions queued behind it">
+</p>
 
 - Lists every session that is waiting on you, urgent first: what blocks an agent and takes one
   click comes before what needs reading or can wait, and each card says why it is where it is.
@@ -224,7 +228,7 @@ files there. Without that permission, Today simply shows no git state for those 
 The only requests the app makes itself are for updates: every few hours it reads
 `https://www.vassy.app/appcast.xml`, without cookies or any identifier. When a newer version
 exists it downloads it from this repository's GitHub releases, checks its signature and installs it while the panel
-is closed, using [Sparkle](https://sparkle-project.org). Switch it off under gear menu › Update automatically.
+is closed, using [Sparkle](https://sparkle-project.org). A notification then names what is new; a click on it opens the [releases page](https://github.com/sukramb/vassy/releases) in your browser. Switch updates off under gear menu › Update automatically.
 
 ## Configuration
 
@@ -279,6 +283,9 @@ config files it edits under that folder, so hooks and setup can be tried without
 your real `~/.vassy` or `~/.claude`. Release builds ignore the variable.
 
 The website is the static page in `site/`.
+
+What changes for users goes into [`CHANGELOG.md`](CHANGELOG.md), under the version in `VERSION`; the release
+notes and the note after an update come from there.
 
 Issues and pull requests are welcome. The rules behind Today are plain functions with their checks
 next to them in [`TodayChecks.swift`](Sources/Vassy/TodayChecks.swift), so a better ranking is a

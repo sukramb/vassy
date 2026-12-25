@@ -3,7 +3,8 @@
 # GitHub release and opens a pull request with the update feed. Installed apps pick the new
 # version up once that pull request is merged.
 #
-# Run it on an up-to-date main, after the change that bumps VERSION has been merged.
+# Run it on an up-to-date main, after the change that bumps VERSION and adds its section to
+# CHANGELOG.md has been merged. That section becomes the release notes.
 #
 # One-time setup on the release Mac:
 #   1. A "Developer ID Application" certificate in the keychain
@@ -36,6 +37,7 @@ VERSION="$(<"$ROOT/VERSION")"
 TAG="v$VERSION"
 REPO="sukramb/vassy"
 ASSET_URL="https://github.com/$REPO/releases/download/$TAG/Vassy.zip"
+NOTES="$("$ROOT/scripts/notes.sh" "$VERSION")"
 
 # The release is tagged at the commit it is built from, so that must be what is on main.
 cd "$ROOT"
@@ -64,7 +66,11 @@ SIGNATURE="$("$SIGN_UPDATE" --account vassy "$ZIP")"
 
 # Publish the download. The website's button and old links lead to the latest release.
 gh release create "$TAG" "$ZIP" --repo "$REPO" --target "$(git rev-parse HEAD)" --title "Vassy $VERSION" \
-  --notes "Signed and notarized build for Apple silicon and Intel Macs (macOS 15 or later). Unzip, move Vassy to Applications and open it. Installed copies of 1.1.0 and later update themselves."
+  --notes "$NOTES
+
+---
+
+Signed and notarized build for Apple silicon and Intel Macs (macOS 15 or later). Unzip, move Vassy to Applications and open it. Installed copies of 1.1.0 and later update themselves."
 # GitHub needs a moment before a new file is served; the feed must not point at a 404.
 WANT="$(shasum -a 256 "$ZIP" | cut -d' ' -f1)"
 for i in {1..30}; do
@@ -86,11 +92,13 @@ cat > "$ROOT/site/appcast.xml" <<XML
       <sparkle:version>$VERSION</sparkle:version>
       <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="markdown"><![CDATA[$NOTES]]></description>
       <enclosure url="$ASSET_URL" type="application/octet-stream" $SIGNATURE />
     </item>
   </channel>
 </rss>
 XML
+xmllint --noout "$ROOT/site/appcast.xml"
 # Versions before 1.1 only read version.json and show a link to the download.
 print -r -- "{\"version\": \"$VERSION\"}" > "$ROOT/site/version.json"
 
