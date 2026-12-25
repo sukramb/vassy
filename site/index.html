@@ -17,20 +17,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://vassy.app/og.png">
 <link rel="canonical" href="https://www.vassy.app/">
-<meta name="theme-color" content="#12110D">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: "Instrument Serif"; src: url("fonts/instrument-serif-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Instrument Serif"; src: url("fonts/instrument-serif-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Geist"; src: url("fonts/geist-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
-  --paper: #F3EFE6;
+  --paper: #FFFFFF;
   --paper-2: #EAE5D9;
-  --ink: #17150F;
+  --ink: #000000;
   --ink-2: #57524A;
   --ink-3: #8C867A;
   --line: rgba(23, 21, 15, .13);
@@ -41,7 +38,7 @@
   --night: #12110D;
   --night-2: #1C1A15;
   --night-line: rgba(243, 239, 230, .14);
-  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --serif: var(--sans);
   --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Geist", system-ui, sans-serif;
@@ -75,7 +72,6 @@ html[data-theme="ember"] {
   --orb1: rgba(255,154,77,.42); --orb2: rgba(244,63,94,.24); --orb3: rgba(250,204,21,.2); --orb4: rgba(255,154,77,.16);
 }
 html[data-dark] { color-scheme: dark; }
-html[data-dark] body::before { display: none; }
 html[data-dark] ::selection { color: var(--on-accent); }
 html[data-dark] kbd { background: rgba(255,255,255,.08); }
 html[data-dark] .menubar { background: color-mix(in srgb, var(--paper) 74%, transparent); }
@@ -106,19 +102,14 @@ body {
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   overflow-x: hidden;
 }
-/* paper grain */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-}
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 ::selection { background: var(--wait); color: #fff; }
 :focus-visible { outline: 2px solid var(--wait); outline-offset: 3px; border-radius: 4px; }
 .wrap { width: min(var(--wrap), 100% - 48px); margin-inline: auto; position: relative; z-index: 1; }
-h1, h2, h3 { font-weight: 400; margin: 0; }
+h1, h2, h3 { font-weight: 700; margin: 0; }
 h2 { font-family: var(--serif); font-size: clamp(38px, 5.4vw, 68px); line-height: 1.02; letter-spacing: -.015em; }
-h2 em, h1 em { font-style: italic; color: var(--wait); }
+em { font-style: normal; }
 kbd { font-family: var(--mac); font-size: .82em; font-weight: 600; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255,255,255,.55); white-space: nowrap; }
 
 /* ── menu bar ───────────────────────────────────────────── */
@@ -126,7 +117,7 @@ kbd { font-family: var(--mac); font-size: .82em; font-weight: 600; padding: 2px 
   position: fixed; inset: 0 0 auto 0; z-index: 50; height: 36px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px;
   font-family: var(--mac); font-size: 13.5px;
-  background: rgba(243, 239, 230, .72); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  background: rgba(255, 255, 255, .82); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
   border-bottom: 1px solid var(--line);
 }
 .menubar nav, .menubar .status { display: flex; align-items: center; gap: 4px; }
@@ -148,14 +139,6 @@ kbd { font-family: var(--mac); font-size: .82em; font-weight: 600; padding: 2px 
 .tray.clear { background: rgba(21,128,61,.14); color: var(--good); }
 /* over the dark hero the bar turns dark too, like the macOS menu bar over a dark wallpaper */
 .menubar { transition: background .35s ease, color .35s ease, border-color .35s ease; }
-.menubar.on-dark { background: rgba(18, 17, 13, .72); color: #EDE8DB; border-bottom-color: var(--night-line); }
-.menubar.on-dark a:hover { background: rgba(237,232,219,.1); }
-.menubar.on-dark .status, .menubar.on-dark .brand { color: #EDE8DB; }
-.menubar.on-dark .status .hot { color: #B5AFA2; }
-.menubar.on-dark .coffee { color: var(--wait-night); }
- .menubar.on-dark .coffee:hover { background: rgba(253,186,116,.12); }
-.menubar.on-dark .tray { background: rgba(237,232,219,.12); }
-.menubar.on-dark .tray.clear { background: rgba(134,239,172,.16); color: #86EFAC; }
 @media (max-width: 760px) {
   .menubar nav a:not(.brand), .menubar .hot, .menubar .clock { display: none; }
   .menubar .status { gap: 8px; }
@@ -167,9 +150,6 @@ kbd { font-family: var(--mac); font-size: .82em; font-weight: 600; padding: 2px 
 .hero .kicker, .hero .meta, .hero .agents .lbl, .hero .agents .beta { color: #8C867A; }
 .hero h1 em { color: var(--wait-night); }
 .hero .meta span::before { color: var(--wait-night); }
-.hero .btn.primary { color: var(--ink); background: linear-gradient(180deg, #F7F3EA, #E2DCCF); }
-.hero .btn.ghost { color: #EDE8DB; border-color: rgba(237,232,219,.38); }
- .hero .btn.ghost:hover { background: rgba(237,232,219,.08); }
 .hero .agents li, html[data-dark] .hero .agents li { background: rgba(237,232,219,.06); border-color: var(--night-line); color: #EDE8DB; }
 .hero .agents .beta { border-color: var(--night-line); }
 /* the queue in the menu bar, right after the hero */
@@ -181,19 +161,8 @@ h1 { font-family: var(--serif); font-size: clamp(46px, 5.5vw, 80px); line-height
 h1 span { display: block; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none; border: 1px solid var(--ink); transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
-.btn.primary { position: relative; isolation: isolate; overflow: hidden; color: var(--paper); border-color: rgba(255,255,255,.26);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 74%, transparent), color-mix(in srgb, var(--ink) 90%, transparent));
-  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -10px 18px -12px rgba(255,255,255,.16), 0 0 0 1px color-mix(in srgb, var(--ink) 55%, transparent), 0 14px 30px -14px color-mix(in srgb, var(--ink) 80%, transparent), 0 12px 44px -10px color-mix(in srgb, var(--wait) 55%, transparent); }
-.btn.primary::before { /* soft light across the top half, like the panel glass */
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(120% 90% at 50% -30%, rgba(255,255,255,.34), transparent 60%); }
-.btn.primary::after { /* a sheen that crosses the button on hover */
-  content: ""; position: absolute; top: -20%; bottom: -20%; left: -40%; width: 34%; z-index: -1; pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,.34), transparent); transform: translateX(-60%) skewX(-18deg); transition: transform .7s cubic-bezier(.165,.84,.44,1); }
+.btn.primary { color: #fff; background: #000; border-color: #000; }
 .btn:hover { transform: translateY(-2px); }
-.btn.primary:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -10px 18px -12px rgba(255,255,255,.2), 0 0 0 1px color-mix(in srgb, var(--ink) 55%, transparent), 0 20px 36px -14px color-mix(in srgb, var(--ink) 80%, transparent), 0 16px 54px -8px color-mix(in srgb, var(--wait) 70%, transparent); }
-.btn.primary:hover::after { transform: translateX(520%) skewX(-18deg); }
 .btn.ghost:hover { background: rgba(23,21,15,.06); }
 .btn svg { width: 18px; height: 18px; }
 .meta { margin-top: 26px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 18px; }
@@ -214,9 +183,6 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
 /* ── hero desktop: the whole idea in one 16-second loop ──
    The scene is drawn at 820 × 770 and scaled to the column (--s, set in the script).
    Below 560 px it turns into a compact stack: the front terminal with the queue card on top. */
-/* terminal lines in the sections below come in one after another once they scroll into view */
-.ln { opacity: 1; }
-.seen .ln { animation: lnIn .45s cubic-bezier(.165,.84,.44,1) both; animation-delay: calc(var(--i) * 120ms + 300ms); }
 @keyframes lnIn { from { opacity: 0; } }
 
 /* ── the demo clip, framed as a window ─────────────────── */
@@ -237,49 +203,23 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
   h1 { font-size: clamp(40px, 10.2vw, 84px); }
 }
 
-/* ── playable hero: the page is the Mac. Four agents stop, the page heats up, you answer in the notch ── */
-.play { --bg: #12110D; --fg: #F3EFE6; --dim: rgba(243,239,230,.66); --edge: rgba(243,239,230,.2);
-  position: relative; z-index: 1; height: 100svh; min-height: 680px; max-height: 1100px; overflow: hidden;
-  background: var(--bg); color: var(--fg); transition: background-color .7s cubic-bezier(.2,.8,.2,1), color .5s ease;
-  display: flex; flex-direction: column; align-items: center; text-align: center; padding: clamp(196px, 23.5vh, 236px) 24px 0; }
-.play[data-heat="1"] { --bg: #45190A; --dim: rgba(243,239,230,.74); }
-.play[data-heat="2"] { --bg: #8A2A08; --dim: rgba(243,239,230,.84); }
-.play[data-heat="3"] { --bg: #FF7A33; --fg: #17120C; --dim: rgba(23,18,12,.8); --edge: rgba(23,18,12,.4); }
-.play[data-heat="4"] { --bg: #FF5B14; --fg: #17120C; --dim: rgba(23,18,12,.86); --edge: rgba(23,18,12,.45); }
-.play[data-heat="done"] { --bg: #0C4A36; --fg: #EFFBF4; --dim: rgba(239,251,244,.8); --edge: rgba(239,251,244,.35); }
-.play h1 { font-size: min(11.3vw, 18.4vh, 196px); line-height: .9; letter-spacing: -.035em; white-space: nowrap; }
-.play h1 em { color: inherit; }
- .play h1 i { font-style: inherit; }
-.lift { transition: transform .5s cubic-bezier(.3,1.25,.4,1); }
- .play[data-heat="0"] .lift, .play[data-heat="done"] .lift { transform: translateY(-46px); }
-.play h1.swap { animation: swap .6s cubic-bezier(.2,.9,.2,1); }
-@keyframes swap { from { opacity: 0; transform: translateY(.18em) scale(.97); } }
-.play .say { margin: clamp(16px, 2.4vh, 26px) auto 0; font-size: clamp(16px, 1.35vw, 20px); line-height: 1.45; color: var(--dim); max-width: 40em; min-height: 2.9em; text-wrap: balance; }
-.play .say b { color: var(--fg); font-weight: 650; font-variant-numeric: tabular-nums; }
-.play .cta { justify-content: center; margin-top: clamp(12px, 2vh, 22px); }
-.play .btn.primary, .play .btn.primary:hover { color: #17120C; background: #F7F3EA; border-color: transparent; box-shadow: 0 14px 34px -16px rgba(0,0,0,.6); }
-.play .btn.ghost { color: var(--fg); border-color: var(--edge); background: none; cursor: pointer; }
-.play .btn.ghost:hover { background: color-mix(in srgb, var(--fg) 9%, transparent); }
-.play .btn[hidden] { display: none; }
-.play .tiny { margin: 12px 0 0; font-size: 13.5px; color: var(--dim); }
-/* the four terminals stand along the bottom edge; one that needs you jumps up */
-.tiles { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); width: min(1560px, 100% - 40px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; text-align: left; }
-.tile4 { height: clamp(170px, 25.5vh, 260px); border-radius: 14px 14px 0 0; background: #0B0A08; color: #A9A294; border: 1px solid rgba(243,239,230,.14); border-bottom: 0;
-  font: 12.5px/1.65 var(--mono); display: flex; flex-direction: column; overflow: hidden; transform: translateY(34px); transition: transform .5s cubic-bezier(.2,1.5,.4,1), box-shadow .4s ease; box-shadow: 0 -20px 50px -30px rgba(0,0,0,.7); }
-.tile4 header { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font: 600 12.5px var(--mac); color: #EDE8DB; border-bottom: 1px solid rgba(243,239,230,.1); }
-.tile4 header .mk { flex: none; }
- .tile4 header span.st { margin-left: auto; font-weight: 600; font-size: 12px; color: #86EFAC; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tile4 .log { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; padding: 10px 14px; overflow: hidden; }
-.tile4 .log p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
-.tile4 .log .g { color: #86EFAC; }
- .tile4 .log .u { color: #F3EFE6; }
- .tile4 .log .q { color: #FDBA74; white-space: normal; }
-.tile4:not(.wait) .log .q { color: inherit; }
-.tile4.wait { transform: none; }
- .tile4.wait header span.st { color: #FDBA74; }
-.tile4.now { box-shadow: 0 0 0 3px #F7F3EA, 0 -26px 60px -30px rgba(0,0,0,.8); }
-.tile4.hit { animation: hit .4s ease; }
-@keyframes hit { 40% { transform: translateY(12px) scale(.985); } }
+/* ── playable hero: four columns of Vassy's own dot grid, one per agent.
+   A column runs while its agent works. When the agent waits it stops, turns orange and counts the seconds. ── */
+.play { position: relative; z-index: 1; height: 100svh; min-height: 700px; max-height: 1100px; overflow: hidden; background: #fff; color: #000; padding: 200px 28px 0; }
+#plField { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lift { position: relative; max-width: 1180px; }
+.play h1 { font-size: min(8.1vw, 12.6vh, 122px); font-weight: 720; line-height: .94; letter-spacing: -.055em; }
+.play h1 > span { display: block; }
+.play .say { margin: 18px 0 0; font-size: 18px; line-height: 1.45; max-width: 35em; min-height: 2.9em; text-wrap: pretty; }
+.play .say b { font-weight: 680; font-variant-numeric: tabular-nums; }
+.play .cta { margin-top: 16px; }
+.play .btn.ghost { cursor: pointer; background: #fff; } .play .btn[hidden] { display: none; }
+.play .tiny { margin: 12px 0 0; font-size: 14px; }
+.tiles { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.tile4 { padding: 10px 14px 16px; font-size: 14px; line-height: 1.35; }
+.tile4 b { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 680; letter-spacing: -.01em; } .tile4 .st { display: block; }
+.tile4 .mk { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #000; }
+
 /* the notch belongs to the browser's top edge */
 .pn { position: absolute; left: 50%; top: 0; z-index: 2; width: 430px; height: 36px; margin: 0; transform: translateX(-50%); background: #000; color: #fff; border-radius: 0 0 14px 14px; font-family: var(--mac); text-align: left;
   transition: width .5s cubic-bezier(.3,1.25,.4,1), height .5s cubic-bezier(.3,1.25,.4,1), border-radius .4s ease, transform .35s ease; }
@@ -289,10 +229,7 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
 .pn.on { width: 740px; height: 176px; border-radius: 0 0 28px 28px; }
 .pn.away { transform: translate(-50%, -110%); visibility: hidden; transition: transform .35s ease, visibility 0s .35s; }
 .pn .ears { position: absolute; inset: 0 16px auto; height: 36px; display: flex; align-items: center; justify-content: space-between; font: 600 13px/1 var(--mac); font-variant-numeric: tabular-nums; }
-.pn .ears > span { display: flex; align-items: center; gap: 9px; }
- .pn .ears .w { color: #FDBA74; }
- .pn .ears .r { color: rgba(255,255,255,.74); }
- .pn.ok .ears span { color: #86EFAC; }
+.pn .ears > span { display: flex; align-items: center; gap: 9px; } .pn .ears .w { color: #FDBA74; } .pn .ears .r { color: rgba(255,255,255,.74); } .pn.ok .ears span { color: #86EFAC; }
 .pn canvas { width: 23.6px; height: 15px; }
 .pn .card { position: absolute; inset: 36px 0 0; padding: 10px 24px 20px; display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 24px; align-items: center; opacity: 0; visibility: hidden; transition: opacity .18s ease; }
 .pn.on .card { opacity: 1; visibility: visible; transition-delay: .12s; }
@@ -301,135 +238,99 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
 .pn .card p { margin: 5px 0 0; font-size: 14px; line-height: 1.4; color: rgba(255,255,255,.72); }
 .pn .keys { display: grid; gap: 8px; }
 .pn button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 42px; padding: 0 9px 0 15px; border: 0; border-radius: 11px; font: 600 14px var(--mac); background: rgba(255,255,255,.13); color: #fff; cursor: pointer; text-align: left; transition: transform .12s ease, background .2s ease; }
-.pn button:hover { background: rgba(255,255,255,.2); }
- .pn button:active { transform: scale(.96); }
-.pn button.p { background: #FDBA74; color: #1A1008; }
- .pn button.p:hover { background: #FFCB94; }
-.pn button kbd { border: 0; background: rgba(255,255,255,.14); color: inherit; min-width: 25px; text-align: center; font-size: 13px; }
- .pn button.p kbd { background: rgba(26,16,8,.14); }
+.pn button:hover { background: rgba(255,255,255,.2); } .pn button:active { transform: scale(.96); }
+.pn button.p { background: #FDBA74; color: #1A1008; } .pn button.p:hover { background: #FFCB94; }
+.pn button kbd { border: 0; background: rgba(255,255,255,.14); color: inherit; min-width: 25px; text-align: center; font-size: 13px; } .pn button.p kbd { background: rgba(26,16,8,.14); }
 .pn button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .fly { position: fixed; z-index: 70; padding: 8px 14px; border-radius: 999px; background: #FDBA74; color: #1A1008; font: 650 14px var(--mac); pointer-events: none; white-space: nowrap; }
 .menubar .status .hot, .menubar .tray { display: none; }
-@media (max-width: 1640px) {
-  .menubar.on-dark nav a:nth-child(n+4) { display: none; }
-}
-@media (max-width: 1360px) {
-  .menubar.on-dark .clock, .menubar.on-dark nav a:nth-child(n+3) { display: none; }
-}
-@media (max-width: 1080px) {
-  .menubar.on-dark nav a:not(.brand) { display: none; }
-}
+@media (max-width: 1640px) { .menubar nav a:nth-child(n+4) { display: none; } }
+@media (max-width: 1360px) { .menubar .clock, .menubar nav a:nth-child(n+3) { display: none; } }
+@media (max-width: 1080px) { .menubar nav a:not(.brand) { display: none; } }
 /* a 13-inch MacBook leaves about 780 px for the page */
-@media (min-width: 961px) and (max-height: 840px) {
-  .play { min-height: 620px; padding-top: 190px; }
-  .play h1 { font-size: min(11.3vw, 16.4vh); }
-  .play .say { margin-top: 12px; min-height: 2.8em; font-size: 16.5px; }
-  .play .cta { margin-top: 10px; }
-  .play .btn { padding: 11px 20px; font-size: 15px; }
-  .play .tiny { display: none; }
-  .tile4 { height: calc(12vh + 60px); transform: translateY(26px); }
-  .tile4 .log { padding: 6px 14px; line-height: 1.5; }
-}
+@media (min-width: 961px) and (max-height: 840px) { .play { min-height: 620px; padding-top: 196px; } .play .say { margin-top: 12px; font-size: 16.5px; } .play .cta { margin-top: 10px; } .play .btn { padding: 11px 20px; font-size: 15px; } .play .tiny { display: none; } }
 @media (max-width: 960px) {
-  .play { height: auto; min-height: 100svh; max-height: none; padding: 262px 18px 316px; }
-  .play h1 i { display: block; }
-  .play .btn { padding: 13px 20px; }
-  .play #plHow { display: none; }
-  .play h1 { font-size: min(17.6vw, 120px); line-height: .86; }
-  .tiles { grid-template-columns: 1fr 1fr; gap: 10px; width: calc(100% - 24px); bottom: -20px; }
-  .tile4 { height: 148px; font-size: 11px; transform: translateY(10px); border-radius: 12px; border-bottom: 1px solid rgba(243,239,230,.14); }
-  .tile4 .log { padding: 8px 10px; }
-  .tile4 header { padding: 7px 9px; font-size: 12px; }
-  .menubar.on-dark .coffee, .menubar.on-dark .brand { visibility: hidden; }
-  .pn { width: min(330px, 100% - 40px); }
-  .pn.on { width: calc(100% - 20px); max-width: 560px; height: 246px; }
-  .pn .card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 18px 18px; align-content: center; }
-  .pn .card strong { font-size: 17px; }
-  .pn .keys { grid-template-columns: 1fr 1fr; }
-  .pn button { min-height: 46px; padding: 0 12px; font-size: 13.5px; line-height: 1.15; justify-content: center; text-align: center; }
-  .pn button kbd { display: none; }
+  .play { height: auto; min-height: max(100svh, 700px); max-height: none; padding: 262px 16px 150px; } .play h1 { font-size: min(13.4vw, 96px); } .play .say { font-size: 16.5px; } .play .btn { padding: 12px 20px; } .play #plHow, .play .tiny { display: none; }
+  .tile4 { padding: 8px 4px 12px 8px; font-size: 12px; } .tile4 b { font-size: 13px; letter-spacing: -.02em; } .tile4 b .mk { display: none; }
+  .menubar .coffee, .menubar .brand { visibility: hidden; }
+  .pn { width: min(330px, 100% - 40px); } .pn.on { width: calc(100% - 20px); max-width: 560px; height: 246px; }
+  .pn .card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 18px 18px; align-content: center; } .pn .card strong { font-size: 17px; }
+  .pn .keys { grid-template-columns: 1fr 1fr; } .pn button { min-height: 46px; padding: 0 12px; font-size: 13.5px; line-height: 1.15; justify-content: center; text-align: center; } .pn button kbd { display: none; }
 }
 
 /* ── the walls: one flat colour per section, the same colours the hero runs through ── */
-.wall { --bg: #F3EFE6; --fg: #17120C; --soft: rgba(23,18,12,.78); --rule: rgba(23,18,12,.24); background: var(--bg); color: var(--fg); padding: clamp(96px, 11vw, 168px) 0; position: relative; z-index: 1; }
-.night { --bg: #12110D; --fg: #F3EFE6; --soft: #B5AFA2; --rule: rgba(243,239,230,.18); }
-.orange { --bg: #FF5B14; --soft: #2A1509; --rule: rgba(23,18,12,.3); }
-.green { --bg: #0C4A36; --fg: #EFFBF4; --soft: #BFDCCF; --rule: rgba(239,251,244,.22); }
-.sand { --bg: #EAE5D9; }
- .white { --bg: #FBF9F4; }
- .peach { --bg: #FDBA74; }
+.wall { --bg: #fff; --fg: #000; --soft: rgba(0,0,0,.78); --rule: rgba(0,0,0,.24); background: var(--bg); color: var(--fg); padding: clamp(96px, 11vw, 168px) 0; position: relative; z-index: 1; }
+.black { --bg: #000; --fg: #fff; --soft: #BDBDBD; --rule: rgba(255,255,255,.22); }
+.orange { --bg: #FF5B14; --soft: #2A1509; --rule: rgba(0,0,0,.3); }
 .wall p, .wall li, .m p { color: var(--soft); }
  .wall b { color: var(--fg); font-weight: 600; }
  .wall h3 { color: var(--fg); }
 .wall a:not(.btn) { color: var(--fg); font-weight: 600; text-underline-offset: 3px; }
 .wall :focus-visible { outline-color: var(--fg); }
 .wall code { font: .88em var(--mono); }
-.mega { font-size: clamp(56px, 10.4vw, 168px); line-height: .9; letter-spacing: -.035em; max-width: 8.6em; text-wrap: balance; }
+.mega { font-size: clamp(46px, 7.6vw, 122px); line-height: .94; letter-spacing: -.055em; max-width: 9.4em; text-wrap: balance; }
  .mega em { color: inherit; }
-.mega.huge { font-size: clamp(66px, 14.2vw, 236px); }
-.night .mega em { color: #FDBA74; }
+.mega.huge { font-size: clamp(60px, 11.4vw, 190px); }
 .wall .big { font-size: clamp(19px, 1.7vw, 24px); line-height: 1.45; color: var(--fg); margin: 34px 0 0; }
 .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); align-items: start; }
 .steps3, .facts, .plain, .todo { list-style: none; margin: 0; padding: 0; }
 .steps3, .facts { margin-top: clamp(56px, 7vw, 104px); }
 .step { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 64px); align-items: start; padding: 40px 0 44px; border-top: 1px solid var(--rule); }
-.step h3 { font-family: var(--serif); font-size: clamp(50px, 6.2vw, 92px); line-height: .92; letter-spacing: -.03em; }
+.step h3 { font-family: var(--serif); font-size: clamp(38px, 4.2vw, 64px); line-height: .96; letter-spacing: -.045em; }
 .step p { margin: 6px 0 0; }
 .step pre { margin: 6px 0 0; font: 13px/1.75 var(--mono); color: #EDE8DB; white-space: pre-wrap; word-break: break-word; }
 .step pre .dim { color: #8C867A; }
  .step pre .o { color: #FDBA74; }
  .step pre .g { color: #86EFAC; }
-#today .mega { font-size: clamp(54px, 7.4vw, 112px); }
+#today .mega { font-size: clamp(46px, 5.6vw, 88px); }
 .plain { margin: 30px 0 26px; display: grid; gap: 14px; }
 .slab { background: #000; color: #fff; border-radius: 34px; padding: 26px 28px 12px; font-family: var(--mac); margin-top: 8px; }
 .sl-h { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 18px; }
  .sl-h strong { font-size: 24px; letter-spacing: -.02em; }
  .sl-h span { font-size: 13px; color: #A8A8A3; }
 .sl-i { display: grid; grid-template-columns: 30px 1fr; padding: 20px 0 22px; border-top: 1px solid rgba(255,255,255,.15); }
-.sl-i > i { font: italic 26px/1 var(--serif); color: #FDBA74; }
+.sl-i > i { font: 700 26px/1 var(--serif); color: #FDBA74; }
  .sl-i small { display: block; font-size: 13px; font-weight: 700; color: var(--c); }
 .sl-i b { display: block; font-size: 20px; letter-spacing: -.01em; margin-top: 2px; color: #fff; }
  .wall .sl-i p { margin: 4px 0 13px; font-size: 14.5px; color: #C9C9C4; }
 .sl-i span { display: inline-block; font-size: 13.5px; font-weight: 600; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,.14); margin-right: 8px; }
  .sl-i span.on { background: #FDBA74; color: #1A1008; }
 #features { padding-bottom: 0; }
-.mosaic { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: clamp(56px, 7vw, 104px); }
-.m { --fg: #17120C; --soft: rgba(23,18,12,.78); background: var(--bg); color: var(--fg); padding: clamp(28px, 3vw, 48px); min-height: clamp(360px, 32vw, 500px); display: flex; flex-direction: column; }
-.m.night { --fg: #F3EFE6; --soft: #B5AFA2; }
- .m.green { --fg: #EFFBF4; --soft: #BFDCCF; }
- .m.orange { --soft: #2A1509; }
+.mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: clamp(56px, 7vw, 104px); }
+.m { --bg: #F2F2F2; --fg: #000; --soft: rgba(0,0,0,.72); background: var(--bg); color: var(--fg); padding: clamp(28px, 3vw, 48px); min-height: clamp(360px, 32vw, 500px); display: flex; flex-direction: column; }
+ .m.orange { --bg: #FF5B14; --soft: #000; }
 .m.x2 { grid-column: span 2; }
  .m.x3 { grid-column: span 3; min-height: 0; }
 .m .art { flex: 1; display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; align-items: flex-start; margin-bottom: 40px; }
-.m h3 { font-family: var(--serif); font-size: clamp(36px, 3.7vw, 58px); line-height: .96; letter-spacing: -.025em; margin-bottom: 14px; }
+.m h3 { font-family: var(--serif); font-size: clamp(28px, 2.5vw, 38px); line-height: 1.02; letter-spacing: -.035em; margin-bottom: 14px; }
  .m p { margin: 0; max-width: 36em; }
-.m.x2 h3, .m.x3 h3 { font-size: clamp(42px, 5.6vw, 88px); }
-.cap4 { display: grid; place-items: center; width: clamp(120px, 13vw, 190px); aspect-ratio: 1; border-radius: 22%; background: #F7F3EA; color: #17120C; font: 700 clamp(50px, 5.4vw, 80px)/1 var(--mac); box-shadow: 0 14px 0 #B9AF9C; animation: tap4 3.2s ease-in-out infinite; }
-@keyframes tap4 { 0%, 84%, 100% { transform: none; box-shadow: 0 14px 0 #B9AF9C; } 91% { transform: translateY(12px); box-shadow: 0 2px 0 #B9AF9C; } }
-.m .quote { font: italic clamp(27px, 2.5vw, 38px)/1.12 var(--serif); letter-spacing: -.015em; color: #17120C; }
+.m.x2 h3, .m.x3 h3 { font-size: clamp(34px, 4vw, 62px); }
+.cap4 { display: grid; place-items: center; width: clamp(120px, 13vw, 190px); aspect-ratio: 1; border-radius: 22%; background: #fff; color: #000; font: 700 clamp(50px, 5.4vw, 80px)/1 var(--mac); box-shadow: 0 14px 0 #BDBDBD; animation: tap4 3.2s ease-in-out infinite; }
+@keyframes tap4 { 0%, 84%, 100% { transform: none; box-shadow: 0 14px 0 #BDBDBD; } 91% { transform: translateY(12px); box-shadow: 0 2px 0 #BDBDBD; } }
+.m .quote { font: 700 clamp(27px, 2.5vw, 38px)/1.12 var(--serif); letter-spacing: -.015em; color: #000; }
 .prodline { font: 600 16px var(--mac); background: #000; color: #fff; border-radius: 13px; padding: 15px 17px; display: flex; align-items: center; gap: 10px; width: min(100%, 330px); }
  .prodline svg { width: 18px; height: 18px; color: #FDBA74; }
  .prodline small { margin-left: auto; color: #A8A8A3; }
 .wave { display: flex; align-items: center; gap: 6px; height: 84px; }
- .wave i { width: 7px; border-radius: 4px; background: #86EFAC; height: 24%; animation: wave 1.1s ease-in-out infinite; }
+ .wave i { width: 7px; border-radius: 4px; background: #000; height: 24%; animation: wave 1.1s ease-in-out infinite; }
 .wave i:nth-child(2n) { animation-delay: .15s; }
  .wave i:nth-child(3n) { animation-delay: .32s; }
  .wave i:nth-child(5n) { animation-delay: .5s; }
 @keyframes wave { 50% { height: 100%; } }
-.pill, .keycap { font: 600 15px var(--mac); padding: 11px 17px; border: 1px solid var(--rule); color: #17120C; }
- .pill { border-radius: 99px; display: inline-flex; align-items: center; gap: 9px; border-color: rgba(23,18,12,.24); }
+.pill, .keycap { font: 600 15px var(--mac); padding: 11px 17px; border: 1px solid var(--rule); color: #000; }
+ .pill { border-radius: 99px; display: inline-flex; align-items: center; gap: 9px; border-color: rgba(0,0,0,.24); }
  .pill::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c, #8C867A); }
-.keycap { border: 0; border-radius: 13px; background: #F7F3EA; box-shadow: 0 5px 0 #C98B4C; font-size: 18px; }
+.keycap { border: 0; border-radius: 13px; background: #fff; box-shadow: 0 5px 0 #BDBDBD; font-size: 18px; }
 .facts li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px clamp(28px, 6vw, 96px); padding: 32px 0 36px; border-top: 1px solid var(--rule); }
-.facts h3 { font-family: var(--serif); font-size: clamp(34px, 3.8vw, 56px); line-height: .98; letter-spacing: -.025em; max-width: 11em; }
+.facts h3 { font-family: var(--serif); font-size: clamp(26px, 2.5vw, 38px); line-height: 1.05; letter-spacing: -.035em; max-width: 13em; }
  .facts p { margin: 6px 0 0; }
 .get { display: flex; align-items: center; flex-wrap: wrap; gap: 24px 36px; margin: clamp(40px, 5vw, 72px) 0 clamp(56px, 7vw, 104px); }
  .get p { margin: 0; }
 .wall .btn.primary { background: #000; color: #fff; border: 0; box-shadow: none; border-radius: 22px; padding: 26px 38px; font-size: clamp(20px, 1.9vw, 27px); font-weight: 650; }
- .wall .btn.primary:hover { background: #17120C; transform: translateY(-2px); }
+ .wall .btn.primary:hover { background: #000; transform: translateY(-2px); }
 .todo { counter-reset: t; border-bottom: 1px solid var(--rule); }
  .todo li { counter-increment: t; display: block; position: relative; padding: 20px 0 22px 52px; border-top: 1px solid var(--rule); font-size: 18px; }
- .todo li::before { content: counter(t); position: absolute; left: 0; top: 17px; font: italic 38px/1 var(--serif); color: var(--fg); }
+ .todo li::before { content: counter(t); position: absolute; left: 0; top: 17px; font: 700 38px/1 var(--serif); color: var(--fg); }
 .shell { background: #000; color: #EDE8DB; border-radius: 22px; overflow: hidden; }
 .shell .bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 0 22px; font: 13px var(--mono); color: #A8A294; }
 .shell button { all: unset; cursor: pointer; font: 600 13px var(--mono); padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,.14); color: #fff; }
@@ -442,8 +343,8 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
  .nobrew .shell { margin-top: 12px; }
  .nobrew p, .needs { font-size: 15px; }
  .needs { margin: 18px 0 0; }
-footer { background: #12110D; color: #B5AFA2; padding: clamp(56px, 7vw, 96px) 0 56px; position: relative; z-index: 1; font-size: 14px; overflow: hidden; }
-footer .word { display: block; font: 400 clamp(120px, 30vw, 460px)/.8 var(--serif); letter-spacing: -.05em; color: #F3EFE6; margin: 0 0 clamp(48px, 7vw, 110px) -.03em; }
+footer { background: #000; color: #BDBDBD; padding: clamp(56px, 7vw, 96px) 0 56px; position: relative; z-index: 1; font-size: 14px; overflow: hidden; }
+footer .word { display: block; font: 740 clamp(100px, 27vw, 420px)/.8 var(--sans); letter-spacing: -.075em; color: #fff; margin: 0 0 clamp(48px, 7vw, 110px) -.03em; }
  footer p { margin: 0; max-width: 62em; }
  footer :focus-visible { outline-color: #FDBA74; }
 @media (max-width: 900px) {
@@ -454,11 +355,9 @@ footer .word { display: block; font: 400 clamp(120px, 30vw, 460px)/.8 var(--seri
 
 /* ── motion ─────────────────────────────────────────────── */
 @keyframes rise { to { opacity: 1; transform: none; } }
-.reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--d, 0) * 80ms); }
-.reveal.seen { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .rise, .reveal { opacity: 1; transform: none; }
+  .rise { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
 }
 </style>
@@ -489,7 +388,7 @@ footer .word { display: block; font: 400 clamp(120px, 30vw, 460px)/.8 var(--seri
 })();
 </script>
 
-<header class="menubar on-dark">
+<header class="menubar">
   <nav aria-label="Sections">
     <a class="brand" href="#top">
       <svg width="16" height="16" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><rect x="10" y="17" width="80" height="18" rx="9" opacity=".38"/><rect x="24" y="41" width="52" height="18" rx="9" opacity=".7"/><rect x="38" y="65" width="24" height="18" rx="9"/></svg>
@@ -524,9 +423,10 @@ footer .word { display: block; font: 400 clamp(120px, 30vw, 460px)/.8 var(--seri
 
 <main id="top">
 
-<section class="play hero" id="play" data-heat="0">
+<section class="play hero" id="play">
+  <canvas id="plField" aria-hidden="true"></canvas>
   <div class="lift">
-  <h1 id="plH"><span>Your agents <i>are fast.</i></span><span><em>You are <i>the slow part.</i></em></span></h1>
+  <h1 id="plH"><span>Your agents are fast.</span><span>You are the slow part.</span></h1>
   <p class="say" id="plSay">Vassy hangs in your Mac&rsquo;s notch and turns every stuck Claude Code, Codex and Grok Build session into one question you answer with a key.</p>
   <div class="cta">
     <a class="btn primary" href="download/Vassy.zip" download data-track="Download" data-place="hero">Download for macOS</a>
@@ -538,11 +438,11 @@ footer .word { display: block; font: 400 clamp(120px, 30vw, 460px)/.8 var(--seri
   <ul class="tiles" id="plTiles" aria-hidden="true"></ul>
 </section>
 
-<section class="wall night" id="how">
+<section class="wall black" id="how">
   <div class="wrap">
-    <h2 class="mega reveal">Three small parts, <em>all on your Mac.</em></h2>
+    <h2 class="mega">Three small parts, <em>all on your Mac.</em></h2>
     <ol class="steps3">
-      <li class="step reveal">
+      <li class="step">
         <h3>It stops.</h3>
         <p>A tiny hook sits in Claude Code, Codex and Grok Build. When a session finishes a turn, asks for permission or puts a multiple-choice question to you, the hook writes one small file. Nothing polls, nothing scrapes your screen.</p>
 <pre><span class="dim"># ~/.claude/settings.json</span>
@@ -553,14 +453,14 @@ UserPromptSubmit · SessionEnd
 PreToolUse <span class="dim">(AskUserQuestion)</span>
   <span class="o">→</span> ~/.vassy/hook</pre>
       </li>
-      <li class="step reveal">
+      <li class="step">
         <h3>It boils down.</h3>
         <p>The app hands the tail of the transcript to the <code>claude</code> or <code>codex</code> CLI you already have. Back comes a title, the open question, a recommendation and up to three ready-made answers.</p>
 <pre>claude -p --model haiku
   <span class="dim">--tools "" --strict-mcp-config</span>
   <span class="g">→</span> { "question": "…", "actions": […] }</pre>
       </li>
-      <li class="step reveal">
+      <li class="step">
         <h3>You answer.</h3>
         <p>Vassy finds the tab that session lives in, in Terminal, iTerm2 or Ghostty, even inside tmux, types your reply and hits Return. You never switch windows unless you want to.</p>
 <pre><span class="dim">you</span>      ⌘1
@@ -571,19 +471,19 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   </div>
 </section>
 
-<section class="wall orange" id="today">
+<section class="wall" id="today">
   <div class="wrap duo">
     <div>
-      <h2 class="mega reveal">Open your Mac. <em>Know what is next.</em></h2>
-      <p class="big reveal">Once a day, Vassy picks up to three things to do next and says why. It looks at your sessions, at work that was never pushed and, if you want, at your open pull requests and issues.</p>
-      <ul class="plain reveal">
+      <h2 class="mega">Open your Mac. <em>Know what is next.</em></h2>
+      <p class="big">Once a day, Vassy picks up to three things to do next and says why. It looks at your sessions, at work that was never pushed and, if you want, at your open pull requests and issues.</p>
+      <ul class="plain">
         <li><b>Ask for status.</b> One click asks a session what is done, what is missing and what comes next.</li>
         <li><b>Start from an issue.</b> Vassy opens an agent in the right folder and shows you the message first.</li>
         <li><b>GitHub is off until you turn it on.</b> It uses your own <code>gh</code> login, stores no token and only reads.</li>
       </ul>
-      <p class="reveal">The rules that rank your work are open source. <a href="https://github.com/sukramb/vassy/blob/main/Sources/Vassy/Shortlist.swift" target="_blank" rel="noopener" data-track="GitHub" data-place="today">Read them, or improve them</a>.</p>
+      <p>The rules that rank your work are open source. <a href="https://github.com/sukramb/vassy/blob/main/Sources/Vassy/Shortlist.swift" target="_blank" rel="noopener" data-track="GitHub" data-place="today">Read them, or improve them</a>.</p>
     </div>
-    <div class="slab reveal" role="img" aria-label="Example of the Today tab with three suggestions: answer a waiting session in Atlas API, merge pull request 12, and commit two files in Storefront">
+    <div class="slab" role="img" aria-label="Example of the Today tab with three suggestions: answer a waiting session in Atlas API, merge pull request 12, and commit two files in Storefront">
       <div class="sl-h"><strong>Today</strong><span>Updated 08:12</span></div>
       <div class="sl-i"><i>1</i><div><small style="--c:#5EEAD4">Atlas API</small><b>Make payment retries safe</b><p>Has waited for your okay since yesterday and cannot go on without it.</p><span class="on">Open</span><span>Ask for status</span></div></div>
       <div class="sl-i"><i>2</i><div><small style="--c:#5EEAD4">Atlas API</small><b>PR #12 Rate limits per customer</b><p>Checks are green and there are no conflicts.</p><span class="on">Open PR</span><span>Start session</span></div></div>
@@ -592,15 +492,15 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   </div>
 </section>
 
-<section class="wall paper" id="features">
-  <div class="wrap"><h2 class="mega reveal">Built for the moment <em>between two prompts.</em></h2></div>
+<section class="wall" id="features">
+  <div class="wrap"><h2 class="mega">Built for the moment <em>between two prompts.</em></h2></div>
   <div class="mosaic">
-    <article class="m night x2">
+    <article class="m x2">
       <div class="art"><span class="cap4" aria-hidden="true">⌘1</span></div>
       <h3>One key per answer</h3>
       <p>Every waiting session comes with up to three complete replies. The first one follows the recommendation. Before you send, Vassy shows the exact text that will be typed. When Claude Code asks a multiple-choice question, its options are right on the card.</p>
     </article>
-    <article class="m sand">
+    <article class="m">
       <div class="art"><p class="quote">&ldquo;Fix it. It&rsquo;s a six-line change in the expiry check.&rdquo;</p></div>
       <h3>A recommendation, not a recap</h3>
       <p>Where things stand, the one thing the agent needs, and what to do about it.</p>
@@ -610,17 +510,17 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       <h3>Production is marked</h3>
       <p>Answers that deploy, merge to main or touch live data carry a warning mark. Sessions that already shipped something wear a LIVE badge.</p>
     </article>
-    <article class="m green">
+    <article class="m">
       <div class="art"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <h3>Say it or type it</h3>
       <p>The reply field has focus the moment the panel opens, so any dictation tool works, like <a href="https://handy.computer" target="_blank" rel="noopener" data-track="Handy" data-place="features">Handy</a> or <a href="https://wisprflow.ai" target="_blank" rel="noopener" data-track="Wispr Flow" data-place="features">Wispr Flow</a>. Talk, hit ⌘↵, done.</p>
     </article>
-    <article class="m white">
+    <article class="m">
       <div class="art"><span class="pill" style="--c:var(--c1)">Storefront</span><span class="pill" style="--c:var(--c2)">Atlas API</span><span class="pill" style="--c:var(--c3)">Ledger</span><span class="pill">Other</span></div>
       <h3>Sorted by project</h3>
       <p>Sessions are grouped by repository on their own. Add a short list of your projects and Vassy colours and filters by them.</p>
     </article>
-    <article class="m peach x3">
+    <article class="m x3">
       <div class="art"><span class="keycap">⌥⌘C</span><span class="keycap">⌘→ Later</span><span class="keycap">⌘O Open tab</span><span class="keycap">⌘D Hide</span></div>
       <h3>A queue, not a dashboard</h3>
       <p>Open it from anywhere. What blocks an agent and takes one click comes first. Push one to the back, jump into its tab when you need the full picture, or hide it for good. A notification tells you when a new one starts waiting.</p>
@@ -628,23 +528,23 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   </div>
 </section>
 
-<section class="wall green" id="privacy">
+<section class="wall" id="privacy">
   <div class="wrap">
-    <h2 class="mega reveal">Your code goes <em>nowhere new.</em></h2>
+    <h2 class="mega">Your code goes <em>nowhere new.</em></h2>
     <ul class="facts">
-      <li class="reveal"><h3>No account, no tracking in the app</h3><p>Vassy is a single local app without a backend. Its only request to us is a look at one small file every few hours to see whether a newer version exists, and you can switch that off.</p></li>
-      <li class="reveal"><h3>Summaries run through your own agent</h3><p>The only place a transcript is sent is an agent CLI already on your Mac: Claude Code, or Codex if that is the one you have. It runs on the login you already use. For Today it also gets a short list of your sessions and, only if you turn GitHub on, the titles and status of open pull requests and issues.</p></li>
-      <li class="reveal"><h3>Answers are checked before they are typed</h3><p>The summarizer treats your session as data, not instructions. Every ready-made answer shows its exact text; anything that looks like a command is dropped, and nothing is typed unless your agent is the program in that tab.</p></li>
-      <li class="reveal"><h3>Open source</h3><p>Every line is <a href="https://github.com/sukramb/vassy" target="_blank" rel="noopener">on GitHub</a> under the MIT license. Read what the hook and the summarizer do before you install.</p></li>
-      <li class="reveal"><h3>Everything stays in one folder</h3><p>Queue state lives in <code>~/.vassy</code>. Delete the folder and it is gone.</p></li>
+      <li><h3>No account, no tracking in the app</h3><p>Vassy is a single local app without a backend. Its only request to us is a look at one small file every few hours to see whether a newer version exists, and you can switch that off.</p></li>
+      <li><h3>Summaries run through your own agent</h3><p>The only place a transcript is sent is an agent CLI already on your Mac: Claude Code, or Codex if that is the one you have. It runs on the login you already use. For Today it also gets a short list of your sessions and, only if you turn GitHub on, the titles and status of open pull requests and issues.</p></li>
+      <li><h3>Answers are checked before they are typed</h3><p>The summarizer treats your session as data, not instructions. Every ready-made answer shows its exact text; anything that looks like a command is dropped, and nothing is typed unless your agent is the program in that tab.</p></li>
+      <li><h3>Open source</h3><p>Every line is <a href="https://github.com/sukramb/vassy" target="_blank" rel="noopener">on GitHub</a> under the MIT license. Read what the hook and the summarizer do before you install.</p></li>
+      <li><h3>Everything stays in one folder</h3><p>Queue state lives in <code>~/.vassy</code>. Delete the folder and it is gone.</p></li>
     </ul>
   </div>
 </section>
 
 <section class="wall orange" id="install">
   <div class="wrap">
-    <h2 class="mega huge reveal">Stop being <em>the slow part.</em></h2>
-    <div class="get reveal">
+    <h2 class="mega huge">Stop being <em>the slow part.</em></h2>
+    <div class="get">
       <a class="btn primary" href="download/Vassy.zip" download data-track="Download" data-place="install">
         Download for macOS
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
@@ -652,12 +552,12 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       <p><b><span id="dlVer">Latest version</span>, free and open source.</b><br>About 2.6 MB, for Apple silicon and Intel. Signed and notarized by Apple. Updates itself.</p>
     </div>
     <div class="duo">
-      <ol class="todo reveal">
+      <ol class="todo">
         <li><b>Unzip it</b> and drag Vassy into your Applications folder.</li>
         <li><b>Open it and pick your agents.</b> Vassy adds its hook to the ones you choose, after saving a backup of each config file.</li>
         <li><b>Press ⌥⌘C</b> from anywhere.</li>
       </ol>
-      <div class="reveal">
+      <div>
         <div class="shell">
           <div class="bar"><span>Or install with Homebrew</span><button type="button" data-copy="brewLine">Copy</button></div>
           <pre id="brewLine">brew install --cask sukramb/tap/vassy</pre>
@@ -696,78 +596,112 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   {
     const box = $('play'), pn = $('pn');
     const A = [
-      { name: 'Storefront', agent: 'Claude Code', logo: 'claude', pc: '#F9A8D4', q: 'Run the migration on production now?', rec: 'Run it. Staging passed and there is a rollback script.', a: 'Run on production', b: 'Staging once more',
-        log: ['› Move tax regions to the new table', '+Migration written', '+Staging: 48,112 rows, 0 skipped'], then: 'Migrating production …', alt: 'Running staging again …' },
-      { name: 'Atlas API', agent: 'Codex', logo: 'codex', pc: '#5EEAD4', q: 'Fix the race, or mark the test flaky?', rec: 'Fix it. It is a six-line change in the expiry check.', a: 'Fix the race', b: 'Mark it flaky',
-        log: ['› Look at the refresh-token test', '+Found it: two refreshes race', ' src/auth/refresh.ts  +6 −2'], then: 'Writing the test …', alt: 'Marking it flaky …' },
-      { name: 'Ledger', agent: 'Claude Code', logo: 'claude', pc: '#C4B5FD', q: 'Delete the old export endpoint?', rec: 'Keep it for now. Two customers still call it.', a: 'Keep it', b: 'Delete it',
-        log: ['› Clean up the export code', '+Moved 6 callers to v2', ' /v1/export: 2 callers left'], then: 'Adding a deprecation note …', alt: 'Deleting the endpoint …' },
-      { name: 'Docs', agent: 'Grok Build', logo: 'grok', pc: '#FDBA74', q: 'Which headline for the pricing page?', rec: 'The shorter one. It reads at a glance.', a: 'The short one', b: 'Show me both',
-        log: ['› Rewrite the pricing page', '+Two headlines drafted', ' content/pricing.md  +31 −58'], then: 'Updating the page …', alt: 'Here are both: …' }
+      { name: 'Storefront', agent: 'Claude Code', logo: 'claude', pc: '#F9A8D4', q: 'Run the migration on production now?', rec: 'Run it. Staging passed and there is a rollback script.', a: 'Run on production', b: 'Staging once more', },
+      { name: 'Atlas API', agent: 'Codex', logo: 'codex', pc: '#5EEAD4', q: 'Fix the race, or mark the test flaky?', rec: 'Fix it. It is a six-line change in the expiry check.', a: 'Fix the race', b: 'Mark it flaky', },
+      { name: 'Ledger', agent: 'Claude Code', logo: 'claude', pc: '#C4B5FD', q: 'Delete the old export endpoint?', rec: 'Keep it for now. Two customers still call it.', a: 'Keep it', b: 'Delete it', },
+      { name: 'Docs', agent: 'Grok Build', logo: 'grok', pc: '#FDBA74', q: 'Which headline for the pricing page?', rec: 'The shorter one. It reads at a glance.', a: 'The short one', b: 'Show me both', }
     ];
     const STOPS = [1300, 2300, 3300, 4300];
     const H0 = $('plH').innerHTML, S0 = $('plSay').innerHTML;
     const tiles = A.map((a) => {
       const li = document.createElement('li'); li.className = 'tile4';
-      li.innerHTML = `<header><span class="mk ${a.logo}"><img src="logos/${a.logo}.svg" alt="" width="14" height="14"></span>${a.name}<span class="st"></span></header><div class="log"></div>`;
+      li.innerHTML = `<b><span class="mk ${a.logo}"><img src="logos/${a.logo}.svg" alt="" width="14" height="14"></span>${a.name}</b><span class="st"></span>`;
       $('plTiles').append(li); return li;
     });
-    const line = (i, text, cls) => { const p = document.createElement('p'); p.textContent = text; if (cls) p.className = cls; tiles[i].querySelector('.log').append(p); };
-    const put = (i, l) => l[0] === '+' ? line(i, '✓ ' + l.slice(1), 'g') : line(i, l.trim() === l ? l : ' ' + l, l[0] === '›' ? 'u' : '');
     const secs = (ms) => { const s = Math.floor(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
 
     let q, since, waited, answered, first, timers, clock, over;
     const cur = () => q[0];
     const paint = () => {
       const w = q.length, i = cur();
-      box.dataset.heat = over ? 'done' : w;
       pn.classList.toggle('on', w > 0);
       $('pnWait').textContent = w ? w + ' waiting' : '';
       $('pnRun').textContent = (4 - w) + ' running';
-      tiles.forEach((t, k) => { t.classList.toggle('wait', q.includes(k)); t.classList.toggle('now', k === i); });
+      
       if (w) { const a = A[i]; pn.style.setProperty('--pc', a.pc); $('pnWho').textContent = a.name + ' · ' + a.agent; $('pnQ').textContent = a.q; $('pnRec').textContent = a.rec; $('pnA').firstChild.textContent = a.a; $('pnB').firstChild.textContent = a.b; }
     };
     const tock = () => {
       const t = performance.now(); let sum = waited;
-      tiles.forEach((el, k) => { const on = q.includes(k); if (on) sum += t - since[k]; el.querySelector('.st').textContent = on ? 'waiting ' + secs(t - since[k]) : 'working'; });
+      tiles.forEach((el, k) => { const on = q.includes(k); if (on) sum += t - since[k]; el.querySelector('.st').textContent = on ? 'seconds waiting' : 'working'; });
       if (!over && q.length) $('plSay').innerHTML = `<b>${q.length === 1 ? 'One agent is' : ['', '', 'Two', 'Three', 'Four'][q.length] + ' agents are'} waiting on you.</b> Lost so far: <b>${secs(sum)}</b> of agent time.<br>${matchMedia('(pointer: coarse)').matches ? 'Tap an answer in the notch.' : 'Answer in the notch: click, or press <b>1</b>.'}`;
       return sum;
     };
-    const stop = (i) => { if (over || answered.has(i) || q.includes(i)) return; since[i] = performance.now(); q.push(i); line(i, A[i].q, 'q'); paint(); tock(); };
+    const stop = (i) => { if (over || answered.has(i) || q.includes(i)) return; since[i] = performance.now(); q.push(i); paint(); tock(); };
     const finish = () => {
       over = true; clearInterval(clock);
       const s = (performance.now() - first) / 1000;
-      $('plH').innerHTML = `<span>Four agents <i>unblocked</i></span><span><em>in ${s < 60 ? s.toFixed(1) + ' seconds' : secs(s * 1000)}.</em></span>`;
-      $('plH').classList.remove('swap'); void $('plH').offsetWidth; $('plH').classList.add('swap');
+      $('plH').innerHTML = `<span>Four agents unblocked</span><span>in ${s < 60 ? s.toFixed(1) + ' seconds' : secs(s * 1000)}.</span>`;
       $('plSay').innerHTML = `Without opening a single terminal tab. They had lost <b>${secs(waited)}</b> of agent time waiting for you.<br><b>Now do it with yours.</b>`;
       $('plHow').hidden = true; $('plAgain').hidden = false; pn.classList.add('ok');
       if (window.va) window.va('event', { name: 'Hero played', data: { place: 'hero' } });
-      paint(); $('pnWait').textContent = 'All clear'; tock();
+      paint(); $('pnWait').textContent = 'All clear'; tock(); field.layout(); field.paint(0);
     };
     const answer = (which) => {
       if (!q.length || over) return;
       const i = q.shift(), t = performance.now(), text = A[i][which], btn = which === 'a' ? $('pnA') : $('pnB');
       if (first === null) first = t;
       waited += t - since[i]; answered.add(i);
-      const land = () => { line(i, '› ' + text, 'u'); line(i, A[i][which === 'a' ? 'then' : 'alt']); tiles[i].classList.add('hit'); setTimeout(() => tiles[i].classList.remove('hit'), 420); };
-      if (reduce) land();
-      else {
+      if (!reduce) {
         const f = btn.getBoundingClientRect(), to = tiles[i].getBoundingClientRect(), c = document.createElement('div');
         c.className = 'fly'; c.textContent = text; c.style.left = f.left + 'px'; c.style.top = f.top + 'px'; document.body.append(c);
-        c.animate([{ transform: 'none' }, { transform: `translate(${to.left + 20 - f.left}px, ${to.top + 60 - f.top}px) scale(.8)`, opacity: .9 }], { duration: 380, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => { c.remove(); land(); };
+        c.animate([{ transform: 'none' }, { transform: `translate(${to.left + 20 - f.left}px, ${to.top - 40 - f.top}px) scale(.8)`, opacity: .9 }], { duration: 380, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => c.remove();
       }
       if (answered.size === A.length) { finish(); return; }
       paint(); tock();
       if (!q.length) { const n = A.findIndex((_, k) => !answered.has(k)); timers.push(setTimeout(() => stop(n), 350)); }
     };
+    // the dot grid: the same rounded dots Vassy's mark is made of
+    const field = (() => {
+      const cv = $('plField'), g = cv.getContext('2d'), NUM = ['0e11131519110e', '040c040404040e', '0e11010204081f', '1f02040201110e', '02060a121f0202', '1f101e0101110e', '0608101e11110e', '1f010204080808', '0e11110e11110e', '0e11110f01020c'].map((h) => h.match(/../g).map((x) => parseInt(x, 16)));
+      const SPEED = [8.5, 5.5, 7, 4.5], pos = [40, 90, 140, 190], rise = [0, 0, 0, 0];
+      let W, H, n, cell, rows, free, foot, room;
+      const rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+      const lineOf = (c, k) => { const bits = [], ind = rnd(c, k) < .3 ? 1 : rnd(c, k + .5) < .5 ? 3 : 5; let x = ind, j = 0; const end = n * (.35 + .6 * rnd(c + 9, k)); if (rnd(c + 5, k) < .14) return bits; while (x < end) { const w = 1 + Math.floor(rnd(c + j * 3.3, k + 7) * 6); for (let i = 0; i < w && x < n - 1; i++) bits[x++] = 1; x++; j++; } return bits; };
+      const layout = () => {
+        const o = box.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = o.width; H = o.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+        // the dot size that gives the largest digits between the buttons and the names
+        const lo = box.querySelector('.lift').getBoundingClientRect().bottom - o.top, hi = tiles[0].getBoundingClientRect().top - o.top; let best = 0;
+        for (let k = W < 700 ? 8 : 15; k >= (W < 700 ? 6 : 9); k -= .5) { const m = Math.max(12, Math.round(W / 4 / k)), e = W / 4 / m, r = Math.floor(hi / e) - 1 - Math.ceil(lo / e), z = Math.max(1, Math.min(Math.floor((m - 2) / 11), Math.floor(r / 7))) * e; if (z > best + .5) { best = z; n = m; cell = e; room = r; } }
+        rows = Math.ceil(H / cell);
+        // no dots behind words and buttons
+        const rs = [], add = (r) => r.width && rs.push([r.left - o.left - cell * .9, r.top - o.top - cell * .5, r.right - o.left + cell * .9, r.bottom - o.top + cell * .5]);
+        const range = document.createRange(); range.selectNodeContents($('plH')); [...range.getClientRects()].forEach(add);
+        [$('plSay'), ...box.querySelectorAll('.cta > *, .tiny'), ...tiles].forEach((e) => add(e.getBoundingClientRect()));
+        free = new Uint8Array(n * 4 * rows).fill(1);
+        for (const [l, t, r, b] of rs) for (let y = Math.max(0, Math.floor(t / cell)); y < Math.min(rows, Math.ceil(b / cell)); y++) for (let x = Math.max(0, Math.floor(l / cell)); x < Math.min(n * 4, Math.ceil(r / cell)); x++) free[y * n * 4 + x] = 0;
+        foot = Math.floor(hi / cell) - 1;
+      };
+      const paintField = (dt) => {
+        g.clearRect(0, 0, W, H); const t = performance.now(), D = cell * .76, m = (cell - D) / 2;
+        for (let c = 0; c < 4; c++) {
+          const wait = q.includes(c), X = c * n; if (!wait) pos[c] += SPEED[c] * dt; rise[c] = wait ? (reduce ? 1 : Math.min(1, rise[c] + dt * 5)) : 0;
+          if (over) { g.fillStyle = '#6FE39A'; g.fillRect(X * cell, 0, n * cell + 1, H); } else if (rise[c]) { g.fillStyle = '#FF5B14'; g.fillRect(X * cell, H * (1 - rise[c]), n * cell + 1, H); }
+          let num = null, s = 1, top = 0;
+          if (wait) { const v = String(Math.min(999, Math.floor((t - since[c]) / 1000))); num = [...v].map(Number); s = Math.max(1, Math.min(Math.floor((n - 2) / (num.length * 6 - 1)), Math.floor((n - 2) / 11), Math.floor(room / 7))); top = foot - 7 * s; }
+          const k0 = Math.floor(pos[c]), part = pos[c] - k0;
+          for (let r = 0; r < rows; r++) {
+            const up = (r + 1) / rows, bits = lineOf(c, k0 + r - rows), on = new Path2D(), off = new Path2D(), dig = new Path2D(), inNum = num && r >= top - 1 && r <= foot;
+            for (let x = 0; x < n; x++) {
+              if (!free[r * n * 4 + X + x]) continue;
+              let p = bits[x] && (r < rows - 1 || x < part * n) ? on : off;
+              if (inNum) { p = off; const a = x - 1, y = Math.floor((r - top) / s), i = Math.floor(a / (6 * s)), b = Math.floor((a - i * 6 * s) / s); if (r >= top && r < foot && a >= 0 && i < num.length && b < 5 && NUM[num[i]][y] >> (4 - b) & 1) p = dig; }
+              p.roundRect((X + x) * cell + m, r * cell + m, D, D, D * .28);
+            }
+            g.fillStyle = `rgba(0,0,0,${wait || over ? .07 : .035})`; g.fill(off);
+            g.fillStyle = `rgba(0,0,0,${wait ? .15 : over ? .1 + .5 * up * up : .05 + .8 * up ** 2.6})`; g.fill(on);
+            g.fillStyle = c === q[0] ? '#000' : 'rgba(0,0,0,.5)'; g.fill(dig);
+          }
+        }
+      };
+      return { layout, paint: paintField };
+    })();
     const start = () => {
       (timers || []).forEach(clearTimeout); clearInterval(clock);
       q = []; since = []; waited = 0; answered = new Set(); first = null; timers = []; over = false;
       $('plH').innerHTML = H0; $('plSay').innerHTML = S0; $('plHow').hidden = false; $('plAgain').hidden = true; pn.classList.remove('ok');
-      tiles.forEach((t, i) => { t.querySelector('.log').textContent = ''; A[i].log.forEach((l) => put(i, l)); });
-      paint(); tock();
+      paint(); tock(); field.layout(); field.paint(0);
       if (reduce) A.forEach((_, i) => stop(i)); else STOPS.forEach((ms, i) => timers.push(setTimeout(() => stop(i), ms)));
-      clock = setInterval(tock, 250);
+      clock = setInterval(() => { tock(); if (reduce) field.paint(0); }, 250);
     };
     $('pnA').addEventListener('click', () => answer('a')); $('pnB').addEventListener('click', () => answer('b'));
     $('plAgain').addEventListener('click', start);
@@ -793,13 +727,9 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       }
     };
     start();
-    if (reduce) draw(0); else { let last = 0; const loop = (ms) => { if (seen && ms - last > 50) { draw(ms / 1000); last = ms; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+    addEventListener('resize', () => { field.layout(); field.paint(0); }); document.fonts.ready.then(() => { field.layout(); field.paint(0); });
+    if (reduce) { draw(0); field.paint(0); } else { let last = performance.now(); const loop = (ms) => { if (seen && ms - last > 60) { draw(ms / 1000); field.paint(Math.min(.2, (ms - last) / 1000)); last = ms; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   }
-
-  // the terminals further down: split into lines so they come in one after another
-  document.querySelectorAll('.step pre').forEach((box) => {
-    box.innerHTML = box.innerHTML.split('\n').map((l, i) => `<span class="ln" style="--i:${i}">${l}</span>`).join('\n');
-  });
 
   // anonymous click counts (Vercel Web Analytics, no cookies): which button, and where on the page
   addEventListener('click', (e) => {
@@ -813,10 +743,6 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
     const src = new URLSearchParams(location.search).get('utm_source');
     if (src && /^[a-z0-9_-]{1,30}$/i.test(src) && window.va) window.va('event', { name: 'Source', data: { from: src.toLowerCase() } });
   }
-
-  // reveal on scroll
-  const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
-  document.querySelectorAll('.reveal').forEach((n) => io.observe(n));
 
   // the version on the download card comes from the same file the app checks for updates
   fetch('version.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null)
