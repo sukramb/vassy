@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Self-tests of the notch view and the GitHub star suggestion, run by `Vassy --selftest`.
 enum NotchChecks {
-    static var all: [(String, Bool)] { home + hover + strip + guards + mark + star + MainActor.assumeIsolated { layout } }
+    static var all: [(String, Bool)] { home + hover + strip + peek + projects + own + guards + mark + star + MainActor.assumeIsolated { layout } }
 
     /// Measures the real SwiftUI layout: a reply is never cut, and the strip holds the longest one.
     @MainActor private static var layout: [(String, Bool)] {
@@ -124,35 +124,131 @@ enum NotchChecks {
             ("the state is the summary's state, else its context", NotchLogic.state(for: item("a", state: "Tests pass")) == "Tests pass"
                 && NotchLogic.state(for: item("a", context: "Shop checkout")) == "Shop checkout"
                 && NotchLogic.state(for: item("a", summary: false)) == nil),
-            ("two actions, the first primary, then Later", NotchLogic.buttons(for: item("a", actions: [ship, wait, deploy]))
-                == [.send(ship, primary: true), .send(wait, primary: false), .later]),
-            ("a permission dialog only opens the terminal", NotchLogic.buttons(for: item("a", actions: [ship], event: "PermissionRequest"))
-                == [.openTerminal]),
-            ("a held question is answered in the panel", NotchLogic.buttons(for: item("a", actions: [ship], held: true)) == [.openVassy]),
+            ("the open notch offers every answer, the first recommended, then Later, Open tab, Hide",
+             NotchLogic.buttons(for: item("a", actions: [ship, wait, deploy]))
+                == [.send(ship, primary: true), .send(wait, primary: false), .send(deploy, primary: false), .later, .openTerminal, .hide]),
+            ("a permission dialog offers no answer, only Later, Open tab, Hide",
+             NotchLogic.buttons(for: item("a", actions: [ship], event: "PermissionRequest")) == [.later, .openTerminal, .hide]),
+            ("a held question is answered in the notch, with its options", {
+                let i = item("a", actions: [ship], held: true)
+                return NotchLogic.buttons(for: i) == [.choose(.init(label: "A")), .later, .answerInTerminal]
+            }()),
+            ("a held question with several parts opens the Vassy window", {
+                var i = item("a", held: true)
+                i.question?.questions.append(.init(question: "And?", options: [.init(label: "B")]))
+                return NotchLogic.buttons(for: i) == [.openWindow, .later, .answerInTerminal]
+            }()),
             ("no ready-made answers while a newer turn is being summarized", {
                 var i = item("a", actions: [ship, wait]); i.summarizing = true
-                return NotchLogic.buttons(for: i) == [.openVassy, .later]
+                return NotchLogic.buttons(for: i) == [.later, .openTerminal, .hide]
             }()),
-            ("answers from a summary of an earlier turn are not offered", {
+            ("answers from a summary of an earlier turn are not offered; Retry is", {
                 var i = item("a", actions: [ship]); i.event.at += 1   // e.g. its summary failed
-                return !i.hasCurrentSummary && NotchLogic.buttons(for: i) == [.openVassy, .later]
+                return !i.hasCurrentSummary && NotchLogic.buttons(for: i) == [.retry, .later, .openTerminal, .hide]
             }()),
-            ("a reply too long to show whole is answered in the panel", {
+            ("a failed summary offers Retry, a pending one waits", {
+                var failed = item("a", summary: false); failed.summaryFailed = true
+                return NotchLogic.buttons(for: failed) == [.retry, .later, .openTerminal, .hide]
+                    && NotchLogic.buttons(for: item("a", summary: false)) == [.later, .openTerminal, .hide]
+            }()),
+            ("the strip offers the recommended answer if it fits, then Later and More", {
                 let long = SessionAction(label: "Go", text: String(repeating: "word ", count: 20))
-                return NotchLogic.buttons(for: item("a", actions: [long, ship])) == [.send(ship, primary: true), .later]
-                    && NotchLogic.buttons(for: item("a", actions: [long])) == [.openVassy, .later]
+                return NotchLogic.stripButtons(for: item("a", actions: [ship, wait])) == [.send(ship, primary: true), .later, .more]
+                    && NotchLogic.stripButtons(for: item("a", actions: [long, ship])) == [.more, .later]
+                    && NotchLogic.stripButtons(for: item("a", actions: [ship], event: "PermissionRequest")) == [.openTerminal, .later]
             }()),
-            ("the strip offers one answer; the focus view offers both", {
-                let i = item("a", actions: [ship, wait])
-                return NotchLogic.stripButtons(for: i) == [.send(ship, primary: true), .later]
-                    && NotchLogic.buttons(for: i).count == 3
+            ("the open notch shows long answers whole instead of sending to the window", {
+                let long = SessionAction(label: "Go", text: String(repeating: "word ", count: 20))
+                return NotchLogic.buttons(for: item("a", actions: [long])).first == .send(long, primary: true)
+            }()),
+            ("the open notch never sends you elsewhere to answer", [item("a", actions: [ship]), item("a"), item("a", summary: false),
+                item("a", held: true), item("a", event: "PermissionRequest")].allSatisfy { !NotchLogic.buttons(for: $0).contains(.more) }),
+            ("the open notch says why it offers no answers, as the panel does", {
+                var busy = item("a", actions: [ship]); busy.summarizing = true
+                var old = item("a", actions: [ship]); old.event.at += 1
+                return NotchLogic.status(for: item("a", event: "PermissionRequest"))?.contains("permission") == true
+                    && NotchLogic.status(for: busy) == "Summarizing the new reply …"
+                    && NotchLogic.status(for: old)?.contains("earlier reply") == true
+                    && NotchLogic.status(for: item("a", actions: [ship])) == nil
             }()),
             ("the notch is on unless the user switched it off", NotchLogic.isEnabled(stored: nil)
                 && NotchLogic.isEnabled(stored: true) && !NotchLogic.isEnabled(stored: false)),
-            ("no summary or no actions: open Vassy", NotchLogic.buttons(for: item("a", summary: false)) == [.openVassy]
-                && NotchLogic.buttons(for: item("a")) == [.openVassy, .later]),
             ("tabs keep the order of the queue, at most five",
              NotchLogic.tabs(queue: (1...6).map { item("w\($0)") }).map(\.id) == ["w1", "w2", "w3", "w4", "w5"]),
+        ]
+    }
+
+    /// The strip opens for a new wait only, and folds back into the notch after a while or "Later".
+    private static var peek: [(String, Bool)] {
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        func later(_ s: TimeInterval) -> Date { t0.addingTimeInterval(s) }
+        func turn(_ id: String, at: Double) -> SessionItem {
+            var i = item(id); i.event = HookEvent(sessionId: id, cwd: "/a", event: "Stop", at: at, waitingSince: at); return i
+        }
+        let a = turn("a", at: 1), b = turn("b", at: 2)
+        return [
+            ("a new wait opens the strip", {
+                var p = NotchPeek(); p.update(queue: [a], now: t0, holding: false)
+                return p.strip(queue: [a]).map { $0.id } == ["a"]
+            }()),
+            ("the strip folds back after a few seconds, and stays folded", {
+                var p = NotchPeek(); p.update(queue: [a], now: t0, holding: false)
+                p.update(queue: [a], now: later(NotchPeek.linger), holding: false)
+                p.update(queue: [a], now: later(60), holding: false)
+                return p.strip(queue: [a]).isEmpty
+            }()),
+            ("the strip stays open while the mouse is on it", {
+                var p = NotchPeek(); p.update(queue: [a], now: t0, holding: false)
+                p.update(queue: [a], now: later(NotchPeek.linger - 1), holding: true)
+                p.update(queue: [a], now: later(NotchPeek.linger + 2), holding: false)
+                return p.strip(queue: [a]).map { $0.id } == ["a"]
+            }()),
+            ("Later folds that wait away and shows the next new one", {
+                var p = NotchPeek(); p.update(queue: [a, b], now: t0, holding: false)
+                p.dismiss(a)
+                p.update(queue: [a, b], now: later(1), holding: false)
+                return p.strip(queue: [a, b]).map { $0.id } == ["b"]
+            }()),
+            ("a new turn of a folded session opens the strip again", {
+                var p = NotchPeek(); p.dismiss(a)
+                let next = turn("a", at: 5)
+                p.update(queue: [next], now: t0, holding: false)
+                return p.strip(queue: [next]).map { $0.id } == ["a"]
+            }()),
+            ("sessions already waiting at launch do not pop up",
+             NotchPeek(seen: [a, b]).strip(queue: [a, b]).isEmpty),
+            ("switching to the notch closes the classic window and shows where Vassy went",
+             NotchLogic.switchEffect(toNotch: true) == .init(closesWindow: true, opensWindow: false, greets: true)),
+            ("switching to classic opens the classic window",
+             NotchLogic.switchEffect(toNotch: false) == .init(closesWindow: false, opensWindow: true, greets: false)),
+        ]
+    }
+
+    /// A session is filed under the project it works on, not only the folder it started in.
+    private static var projects: [(String, Bool)] {
+        let rules = [ProjectRule(name: "Heartly", match: ["heartly"]), ProjectRule(name: "TAVA", match: ["tavaa"])]
+        let cwd = "/Volumes/Dev/heartly-cloud"
+        func name(_ s: String?) -> String { Projects.resolve(summary: s, cwd: cwd, rules: rules).name }
+        return [
+            ("the project the transcript names beats the folder's", name("TAVA") == "TAVA"),
+            ("a project missing from the list is named as the transcript says", name("Vassy") == "Vassy"),
+            ("without a name from the transcript the folder decides", name(nil) == "Heartly" && name("Other") == "Heartly" && name(" ") == "Heartly"),
+            ("listed names keep their own spelling", name("tava") == "TAVA"),
+            ("nothing known: Other", Projects.resolve(summary: nil, cwd: "/tmp/x", rules: rules).name == Projects.other),
+            ("the summarizer may name a project missing from the list",
+             Projects.promptField(rules: rules).contains("another") && Projects.promptIntro(rules: rules).contains("another repository")),
+        ]
+    }
+
+    /// Typing an own answer in the open notch, where the classic card has its field.
+    private static var own: [(String, Bool)] {
+        var multi = item("a", held: true)
+        multi.question?.questions.append(.init(question: "And?", options: [.init(label: "B")]))
+        return [
+            ("an own answer is typed into the session", NotchLogic.ownAnswer(for: item("a", actions: [ship])) == .reply),
+            ("a held question takes an own answer as its Other choice", NotchLogic.ownAnswer(for: item("a", held: true)) == .question),
+            ("no typing into a permission dialog or a question with several parts",
+             NotchLogic.ownAnswer(for: item("a", event: "PermissionRequest")) == .none && NotchLogic.ownAnswer(for: multi) == .none),
         ]
     }
 

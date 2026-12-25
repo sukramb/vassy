@@ -311,6 +311,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUser
         today = Today(store: store)
         notch = Notch(store: store, today: today)
         notch.openPanel = { [weak self] in self?.show(atNotch: true) }
+        notch.closePanel = { [weak self] in self?.hide() }
         placeStatusItem()
         setUpPanel()
         // Published before the value is set, so look on the next turn of the run loop.

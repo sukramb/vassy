@@ -174,28 +174,7 @@ struct SettingsMenu: View {
 
     var body: some View {
         Menu {
-            Toggle("Launch at login", isOn: Binding(
-                get: { SMAppService.mainApp.status == .enabled },
-                set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
-            Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
-            Toggle("GitHub", isOn: $today.githubEnabled)
-            if notch.available {
-                Picker("Show Vassy in", selection: $notch.enabled) {
-                    Text("Menu bar").tag(false)
-                    Text("Notch").tag(true)
-                }
-                .pickerStyle(.menu)
-            }
-            Toggle("Morning notification", isOn: $today.notifies)
-            Picker("Recommendations", selection: $today.most) {
-                ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
-            }
-            .pickerStyle(.menu)
-            Button("Check for updates…") { updates.check() }
-            Button("Agents…") { SetupWindow.show() }
-            Text("Vassy \(Updates.current)")
-            Divider()
-            Button("Quit") { NSApp.terminate(nil) }
+            SettingsMenuItems(today: today, notch: notch)
         } label: { Image(systemName: "gearshape") }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel("Settings")
@@ -1034,5 +1013,51 @@ struct OverviewRow: View {
         case .running: ProgressView().controlSize(.mini)
         case .done: Image(systemName: "checkmark").foregroundStyle(Color.good)
         }
+    }
+}
+
+/// The settings, shared by the classic window's gear and the notch's gear: the two are two looks
+/// of one app, so they offer the same choices.
+struct SettingsMenuItems: View {
+    @ObservedObject var today: Today
+    @ObservedObject var notch: Notch
+    @ObservedObject private var updates = Updates.shared
+
+    var body: some View {
+        Section("Vassy") {
+            Toggle("Launch at login", isOn: Binding(
+                get: { SMAppService.mainApp.status == .enabled },
+                set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() }))
+                .help("Starts Vassy when you log in to your Mac.")
+            Toggle("Update automatically", isOn: Binding(get: { updates.enabled }, set: { updates.enabled = $0 }))
+                .help("Installs new Vassy versions on its own. Off: Vassy only tells you about them.")
+            if notch.available {
+                Picker("Show Vassy in", selection: $notch.enabled) {
+                    Text("Menu bar").tag(false)
+                    Text("Notch").tag(true)
+                }
+                .pickerStyle(.menu)
+                .help("Where Vassy lives: the icon in the menu bar, or a black extension of the notch. Never both.")
+            }
+        }
+        Section("Today") {
+            Toggle("Pull requests and issues from GitHub", isOn: $today.githubEnabled)
+                .help("Adds your repositories' open pull requests and issues to Today's briefing and its recommendations. "
+                      + "Uses your gh login; their titles go to the summarizer. Off by default.")
+            Toggle("Morning notification", isOn: $today.notifies)
+                .help("Sends a notification once a day when Today's briefing is ready.")
+            Picker("Recommendations", selection: $today.most) {
+                ForEach(Recommender.choices, id: \.self) { Text("Up to \($0)").tag($0) }
+            }
+            .pickerStyle(.menu)
+            .help("How many next steps Today suggests at most.")
+        }
+        Divider()
+        Button("Check for updates…") { updates.check() }
+        Button("Agents…") { SetupWindow.show() }
+            .help("Choose which coding agents Vassy watches and set up their hooks.")
+        Text("Vassy \(Updates.current)")
+        Divider()
+        Button("Quit") { NSApp.terminate(nil) }
     }
 }
