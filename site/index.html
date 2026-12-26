@@ -203,22 +203,20 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
   h1 { font-size: clamp(40px, 10.2vw, 84px); }
 }
 
-/* ── playable hero: four columns of Vassy's own dot grid, one per agent.
-   A column runs while its agent works. When the agent waits it stops, turns orange and counts the seconds. ── */
-.play { position: relative; z-index: 1; height: 100svh; min-height: 700px; max-height: 1100px; overflow: hidden; background: #fff; color: #000; padding: 200px 28px 0; }
-#plField { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lift { position: relative; max-width: 1180px; }
-.play h1 { font-size: min(8.1vw, 12.6vh, 122px); font-weight: 720; line-height: .94; letter-spacing: -.055em; }
+/* ── playable hero: one row of dots per agent, like a timeline. A dark dot is an agent at work,
+   a light dot is the same agent waiting for you. The page itself never changes colour. ── */
+.play { --work: #000; --wait4: #fff; position: relative; z-index: 1; min-height: 100svh; display: flex; flex-direction: column; background: #FF5B14; color: #000; padding: 204px 40px 34px; }
+.play h1 { font-size: min(8.1vw, 13vh, 122px); font-weight: 720; line-height: .94; letter-spacing: -.055em; }
 .play h1 > span { display: block; }
-.play .say { margin: 18px 0 0; font-size: 18px; line-height: 1.45; max-width: 35em; min-height: 2.9em; text-wrap: pretty; }
+.play .say { margin: 20px 0 0; font-size: 19px; line-height: 1.45; max-width: 42em; min-height: 2.9em; text-wrap: pretty; }
 .play .say b { font-weight: 680; font-variant-numeric: tabular-nums; }
-.play .cta { margin-top: 16px; }
-.play .btn.ghost { cursor: pointer; background: #fff; } .play .btn[hidden] { display: none; }
-.play .tiny { margin: 12px 0 0; font-size: 14px; }
-.tiles { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
-.tile4 { padding: 10px 14px 16px; font-size: 14px; line-height: 1.35; }
-.tile4 b { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 680; letter-spacing: -.01em; } .tile4 .st { display: block; }
-.tile4 .mk { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #000; }
+.play .cta { margin-top: 18px; }
+.play .btn.ghost { cursor: pointer; background: none; } .play .btn.ghost:hover { background: rgba(0,0,0,.08); } .play .btn[hidden] { display: none; }
+.tiles { margin: auto 0 0; padding: 40px 0 0; list-style: none; }
+.tile4 { display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px; gap: 20px; align-items: center; height: clamp(36px, 5.6vh, 52px); font-size: 17px; }
+.tile4 b { font-weight: 680; letter-spacing: -.01em; }
+.tile4 canvas { display: block; width: 100%; height: 30px; }
+.tile4 .st { font-variant-numeric: tabular-nums; white-space: nowrap; } .tile4.wait .st { font-weight: 680; }
 
 /* the notch belongs to the browser's top edge */
 .pn { position: absolute; left: 50%; top: 0; z-index: 2; width: 430px; height: 36px; margin: 0; transform: translateX(-50%); background: #000; color: #fff; border-radius: 0 0 14px 14px; font-family: var(--mac); text-align: left;
@@ -248,10 +246,10 @@ html[data-dark] .agents li { background: color-mix(in srgb, var(--paper) 86%, wh
 @media (max-width: 1360px) { .menubar .clock, .menubar nav a:nth-child(n+3) { display: none; } }
 @media (max-width: 1080px) { .menubar nav a:not(.brand) { display: none; } }
 /* a 13-inch MacBook leaves about 780 px for the page */
-@media (min-width: 961px) and (max-height: 840px) { .play { min-height: 620px; padding-top: 196px; } .play .say { margin-top: 12px; font-size: 16.5px; } .play .cta { margin-top: 10px; } .play .btn { padding: 11px 20px; font-size: 15px; } .play .tiny { display: none; } }
+@media (min-width: 961px) and (max-height: 840px) { .play { padding-top: 194px; padding-bottom: 24px; } .play .say { margin-top: 14px; font-size: 17px; } .play .cta { margin-top: 12px; } .play .btn { padding: 11px 20px; font-size: 15px; } .tiles { padding-top: 24px; } .tile4 { height: clamp(28px, 5vh, 40px); font-size: 16px; } }
 @media (max-width: 960px) {
-  .play { height: auto; min-height: max(100svh, 700px); max-height: none; padding: 262px 16px 150px; } .play h1 { font-size: min(13.4vw, 96px); } .play .say { font-size: 16.5px; } .play .btn { padding: 12px 20px; } .play #plHow, .play .tiny { display: none; }
-  .tile4 { padding: 8px 4px 12px 8px; font-size: 12px; } .tile4 b { font-size: 13px; letter-spacing: -.02em; } .tile4 b .mk { display: none; }
+  .play { padding: 262px 18px 22px; } .play h1 { font-size: min(13vw, 96px); } .play .say { font-size: 16.5px; } .play .btn { padding: 12px 20px; } .play #plHow { display: none; }
+  .tiles { padding-top: 26px; } .tile4 { grid-template-columns: 1fr auto; gap: 0 12px; height: 46px; font-size: 14.5px; } .tile4 canvas { grid-row: 2; grid-column: 1 / -1; height: 20px; }
   .menubar .coffee, .menubar .brand { visibility: hidden; }
   .pn { width: min(330px, 100% - 40px); } .pn.on { width: calc(100% - 20px); max-width: 560px; height: 246px; }
   .pn .card { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 8px 18px 18px; align-content: center; } .pn .card strong { font-size: 17px; }
@@ -424,16 +422,14 @@ footer .word { display: block; font: 740 clamp(100px, 27vw, 420px)/.8 var(--sans
 <main id="top">
 
 <section class="play hero" id="play">
-  <canvas id="plField" aria-hidden="true"></canvas>
   <div class="lift">
   <h1 id="plH"><span>Your agents are fast.</span><span>You are the slow part.</span></h1>
-  <p class="say" id="plSay">Vassy hangs in your Mac&rsquo;s notch and turns every stuck Claude Code, Codex and Grok Build session into one question you answer with a key.</p>
+  <p class="say" id="plSay">Vassy hangs in your Mac&rsquo;s notch and turns every stuck Claude Code, Codex and Grok Build session into one question you answer with a key. Free and open source.</p>
   <div class="cta">
     <a class="btn primary" href="download/Vassy.zip" download data-track="Download" data-place="hero">Download for macOS</a>
     <a class="btn ghost" id="plHow" href="#how">How it works</a>
     <button class="btn ghost" id="plAgain" type="button" hidden>Play again</button>
   </div>
-  <p class="tiny">Free and open source. macOS 15 or later. No notch? Vassy sits in the menu bar instead.</p>
   </div>
   <ul class="tiles" id="plTiles" aria-hidden="true"></ul>
 </section>
@@ -591,8 +587,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
   const $ = (id) => document.getElementById(id);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // playable hero: four agents stop one after another, the page heats up with every one that waits,
-  // and the visitor answers them in the notch. Fixed demo copy, nothing from the network.
+  // playable hero: four agents stop one after another and the visitor answers them in the notch. Fixed demo copy, nothing from the network.
   {
     const box = $('play'), pn = $('pn');
     const A = [
@@ -605,7 +600,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
     const H0 = $('plH').innerHTML, S0 = $('plSay').innerHTML;
     const tiles = A.map((a) => {
       const li = document.createElement('li'); li.className = 'tile4';
-      li.innerHTML = `<b><span class="mk ${a.logo}"><img src="logos/${a.logo}.svg" alt="" width="14" height="14"></span>${a.name}</b><span class="st"></span>`;
+      li.innerHTML = `<b>${a.name}</b><canvas></canvas><span class="st"></span>`;
       $('plTiles').append(li); return li;
     });
     const secs = (ms) => { const s = Math.floor(ms / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min'; };
@@ -622,7 +617,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
     };
     const tock = () => {
       const t = performance.now(); let sum = waited;
-      tiles.forEach((el, k) => { const on = q.includes(k); if (on) sum += t - since[k]; el.querySelector('.st').textContent = on ? 'seconds waiting' : 'working'; });
+      tiles.forEach((el, k) => { const on = q.includes(k); if (on) sum += t - since[k]; el.classList.toggle('wait', on); el.querySelector('.st').textContent = on ? 'waits for you ' + secs(t - since[k]) : 'working'; });
       if (!over && q.length) $('plSay').innerHTML = `<b>${q.length === 1 ? 'One agent is' : ['', '', 'Two', 'Three', 'Four'][q.length] + ' agents are'} waiting on you.</b> Lost so far: <b>${secs(sum)}</b> of agent time.<br>${matchMedia('(pointer: coarse)').matches ? 'Tap an answer in the notch.' : 'Answer in the notch: click, or press <b>1</b>.'}`;
       return sum;
     };
@@ -631,7 +626,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       over = true; clearInterval(clock);
       const s = (performance.now() - first) / 1000;
       $('plH').innerHTML = `<span>Four agents unblocked</span><span>in ${s < 60 ? s.toFixed(1) + ' seconds' : secs(s * 1000)}.</span>`;
-      $('plSay').innerHTML = `Without opening a single terminal tab. They had lost <b>${secs(waited)}</b> of agent time waiting for you.<br><b>Now do it with yours.</b>`;
+      $('plSay').innerHTML = `They had lost <b>${secs(waited)}</b> waiting for you. You never opened a terminal tab.<br><b>Now do it with yours.</b>`;
       $('plHow').hidden = true; $('plAgain').hidden = false; pn.classList.add('ok');
       if (window.va) window.va('event', { name: 'Hero played', data: { place: 'hero' } });
       paint(); $('pnWait').textContent = 'All clear'; tock(); field.layout(); field.paint(0);
@@ -642,66 +637,44 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       if (first === null) first = t;
       waited += t - since[i]; answered.add(i);
       if (!reduce) {
-        const f = btn.getBoundingClientRect(), to = tiles[i].getBoundingClientRect(), c = document.createElement('div');
+        const f = btn.getBoundingClientRect(), to = field.head(i), c = document.createElement('div');
         c.className = 'fly'; c.textContent = text; c.style.left = f.left + 'px'; c.style.top = f.top + 'px'; document.body.append(c);
-        c.animate([{ transform: 'none' }, { transform: `translate(${to.left + 20 - f.left}px, ${to.top - 40 - f.top}px) scale(.8)`, opacity: .9 }], { duration: 380, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => c.remove();
+        c.animate([{ transform: 'none' }, { transform: `translate(${to.x - f.left}px, ${to.y - 18 - f.top}px) scale(.8)`, opacity: .9 }], { duration: 380, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => c.remove();
       }
       if (answered.size === A.length) { finish(); return; }
       paint(); tock();
       if (!q.length) { const n = A.findIndex((_, k) => !answered.has(k)); timers.push(setTimeout(() => stop(n), 350)); }
     };
-    // the dot grid: the same rounded dots Vassy's mark is made of
+    // one row of dots per agent, all on the same clock: dark while it works, light while it waits for you
     const field = (() => {
-      const cv = $('plField'), g = cv.getContext('2d'), NUM = ['0e11131519110e', '040c040404040e', '0e11010204081f', '1f02040201110e', '02060a121f0202', '1f101e0101110e', '0608101e11110e', '1f010204080808', '0e11110e11110e', '0e11110f01020c'].map((h) => h.match(/../g).map((x) => parseInt(x, 16)));
-      const SPEED = [8.5, 5.5, 7, 4.5], pos = [40, 90, 140, 190], rise = [0, 0, 0, 0];
-      let W, H, n, cell, rows, free, foot, room;
-      const rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-      const lineOf = (c, k) => { const bits = [], ind = rnd(c, k) < .3 ? 1 : rnd(c, k + .5) < .5 ? 3 : 5; let x = ind, j = 0; const end = n * (.35 + .6 * rnd(c + 9, k)); if (rnd(c + 5, k) < .14) return bits; while (x < end) { const w = 1 + Math.floor(rnd(c + j * 3.3, k + 7) * 6); for (let i = 0; i < w && x < n - 1; i++) bits[x++] = 1; x++; j++; } return bits; };
+      const RATE = 4, lanes = tiles.map((li) => { const cv = li.querySelector('canvas'); return { cv, g: cv.getContext('2d'), dots: [] }; });
+      let W, H, pitch, fit, acc = 0;
       const layout = () => {
-        const o = box.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = o.width; H = o.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
-        // the dot size that gives the largest digits between the buttons and the names
-        const lo = box.querySelector('.lift').getBoundingClientRect().bottom - o.top, hi = tiles[0].getBoundingClientRect().top - o.top; let best = 0;
-        for (let k = W < 700 ? 8 : 15; k >= (W < 700 ? 6 : 9); k -= .5) { const m = Math.max(12, Math.round(W / 4 / k)), e = W / 4 / m, r = Math.floor(hi / e) - 1 - Math.ceil(lo / e), z = Math.max(1, Math.min(Math.floor((m - 2) / 11), Math.floor(r / 7))) * e; if (z > best + .5) { best = z; n = m; cell = e; room = r; } }
-        rows = Math.ceil(H / cell);
-        // no dots behind words and buttons
-        const rs = [], add = (r) => r.width && rs.push([r.left - o.left - cell * .9, r.top - o.top - cell * .5, r.right - o.left + cell * .9, r.bottom - o.top + cell * .5]);
-        const range = document.createRange(); range.selectNodeContents($('plH')); [...range.getClientRects()].forEach(add);
-        [$('plSay'), ...box.querySelectorAll('.cta > *, .tiny'), ...tiles].forEach((e) => add(e.getBoundingClientRect()));
-        free = new Uint8Array(n * 4 * rows).fill(1);
-        for (const [l, t, r, b] of rs) for (let y = Math.max(0, Math.floor(t / cell)); y < Math.min(rows, Math.ceil(b / cell)); y++) for (let x = Math.max(0, Math.floor(l / cell)); x < Math.min(n * 4, Math.ceil(r / cell)); x++) free[y * n * 4 + x] = 0;
-        foot = Math.floor(hi / cell) - 1;
+        const d = Math.min(2, devicePixelRatio || 1); W = lanes[0].cv.clientWidth; H = lanes[0].cv.clientHeight; pitch = Math.min(W < 420 ? 13 : 21, H * .72); fit = Math.floor(W / pitch);
+        lanes.forEach((l) => { l.cv.width = Math.round(W * d); l.cv.height = Math.round(H * d); l.g.setTransform(d, 0, 0, d, 0, 0); });
       };
+      const reset = () => { acc = 0; lanes.forEach((l) => { l.dots = Array(Math.round(fit * .3)).fill(0); }); };
       const paintField = (dt) => {
-        g.clearRect(0, 0, W, H); const t = performance.now(), D = cell * .76, m = (cell - D) / 2;
-        for (let c = 0; c < 4; c++) {
-          const wait = q.includes(c), X = c * n; if (!wait) pos[c] += SPEED[c] * dt; rise[c] = wait ? (reduce ? 1 : Math.min(1, rise[c] + dt * 5)) : 0;
-          if (over) { g.fillStyle = '#6FE39A'; g.fillRect(X * cell, 0, n * cell + 1, H); } else if (rise[c]) { g.fillStyle = '#FF5B14'; g.fillRect(X * cell, H * (1 - rise[c]), n * cell + 1, H); }
-          let num = null, s = 1, top = 0;
-          if (wait) { const v = String(Math.min(999, Math.floor((t - since[c]) / 1000))); num = [...v].map(Number); s = Math.max(1, Math.min(Math.floor((n - 2) / (num.length * 6 - 1)), Math.floor((n - 2) / 11), Math.floor(room / 7))); top = foot - 7 * s; }
-          const k0 = Math.floor(pos[c]), part = pos[c] - k0;
-          for (let r = 0; r < rows; r++) {
-            const up = (r + 1) / rows, bits = lineOf(c, k0 + r - rows), on = new Path2D(), off = new Path2D(), dig = new Path2D(), inNum = num && r >= top - 1 && r <= foot;
-            for (let x = 0; x < n; x++) {
-              if (!free[r * n * 4 + X + x]) continue;
-              let p = bits[x] && (r < rows - 1 || x < part * n) ? on : off;
-              if (inNum) { p = off; const a = x - 1, y = Math.floor((r - top) / s), i = Math.floor(a / (6 * s)), b = Math.floor((a - i * 6 * s) / s); if (r >= top && r < foot && a >= 0 && i < num.length && b < 5 && NUM[num[i]][y] >> (4 - b) & 1) p = dig; }
-              p.roundRect((X + x) * cell + m, r * cell + m, D, D, D * .28);
-            }
-            g.fillStyle = `rgba(0,0,0,${wait || over ? .07 : .035})`; g.fill(off);
-            g.fillStyle = `rgba(0,0,0,${wait ? .15 : over ? .1 + .5 * up * up : .05 + .8 * up ** 2.6})`; g.fill(on);
-            g.fillStyle = c === q[0] ? '#000' : 'rgba(0,0,0,.5)'; g.fill(dig);
+        acc += dt * RATE; while (acc >= 1) { acc--; lanes.forEach((l, k) => { l.dots.push(q.includes(k) ? 1 : 0); if (l.dots.length > 400) l.dots.shift(); }); }
+        const css = getComputedStyle(box), ink = [css.getPropertyValue('--work'), css.getPropertyValue('--wait4')], D = pitch * .74;
+        lanes.forEach(({ g, dots }, k) => {
+          g.clearRect(0, 0, W, H); const from = Math.max(0, dots.length + 1 - fit);
+          for (let i = from; i <= dots.length; i++) {
+            const live = i === dots.length, s = D * (live && !reduce ? .3 + .7 * acc : 1), x = (i - from + .5) * pitch;
+            g.fillStyle = ink[live ? (q.includes(k) ? 1 : 0) : dots[i]]; g.beginPath(); g.roundRect(x - s / 2, (H - s) / 2, s, s, s * .28); g.fill();
           }
-        }
+        });
       };
-      return { layout, paint: paintField };
+      const head = (k) => { const r = lanes[k].cv.getBoundingClientRect(); return { x: r.left + Math.min(fit, lanes[k].dots.length) * pitch, y: r.top + r.height / 2 }; };
+      return { layout, reset, head, paint: paintField };
     })();
     const start = () => {
       (timers || []).forEach(clearTimeout); clearInterval(clock);
       q = []; since = []; waited = 0; answered = new Set(); first = null; timers = []; over = false;
       $('plH').innerHTML = H0; $('plSay').innerHTML = S0; $('plHow').hidden = false; $('plAgain').hidden = true; pn.classList.remove('ok');
-      paint(); tock(); field.layout(); field.paint(0);
+      paint(); tock(); field.layout(); field.reset(); field.paint(0);
       if (reduce) A.forEach((_, i) => stop(i)); else STOPS.forEach((ms, i) => timers.push(setTimeout(() => stop(i), ms)));
-      clock = setInterval(() => { tock(); if (reduce) field.paint(0); }, 250);
+      clock = setInterval(() => { tock(); if (reduce) field.paint(.25); }, 250);
     };
     $('pnA').addEventListener('click', () => answer('a')); $('pnB').addEventListener('click', () => answer('b'));
     $('plAgain').addEventListener('click', start);
