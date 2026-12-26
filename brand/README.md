@@ -61,11 +61,7 @@ All three web fonts are under the SIL Open Font License and are served from
 
 The app panel is shown as frosted glass: a translucent white gradient with a
 30 px backdrop blur, a light border and soft coloured light behind it (orange, pink,
-teal). Everything else is flat.
-
-The website is built from walls: one flat colour per section, edge to edge, in the order
-night `#12110D`, orange `#FF5B14`, paper, green `#0C4A36`, orange. Orange means an agent is
-waiting, green means all clear. Text on orange is ink, never white. No glass, no gradients.
+teal). Everything else is flat paper or ink.
 
 ## Generated files
 
@@ -79,5 +75,4 @@ waiting, green means all clear. Text on orange is ink, never white. No glass, no
 
 The website also has three colour variants for comparison, reachable with
 `?theme=neon`, `?theme=ember` and `?theme=frost`. The standard look described here is
-the one without a parameter. The walls and the playable start keep their colours in every
-variant.
+the one without a parameter.

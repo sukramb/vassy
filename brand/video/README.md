@@ -1,7 +1,7 @@
 # Explainer clip
 
-The 27-second clip posted on X; the website cut without sound is `site/demo.mp4`. A newer,
-faster spot is in [`slow-part/`](slow-part/). Made on 27 November 2026. The finished video is not in the repo;
+The 27-second clip posted on X, also shown on vassy.app (`site/demo.mp4`, without sound)
+and in the README. Made on 27 November 2026. The finished video is not in the repo;
 this folder holds how it was made, so a new version can follow the same recipe.
 
 | File          | What it is                                                                  |
