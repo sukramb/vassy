@@ -485,18 +485,29 @@ html[data-dark] .tcard { background: color-mix(in srgb, var(--paper) 90%, white 
 @media (max-width: 900px) { .today .wrap { grid-template-columns: 1fr; gap: 44px; } }
 
 /* ── notch: a MacBook screen, real size. The notch is laid out like the app (NotchStrip and NotchFocus in Notch.swift) ── */
-.nscreen { position: relative; width: 100%; border-radius: 26px 26px 0 0; padding: 12px 12px 0; box-sizing: border-box; margin: 14px 0 0;
-  background: linear-gradient(#34312A, #1A1914); box-shadow: 0 50px 90px -40px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.09); }
-.nwall { container-type: inline-size; --ws: 760px; --wo: 560px; position: relative; height: 440px; border-radius: 15px 15px 0 0; overflow: hidden; font-family: var(--mac); color: #fff;
+.nscreen { position: relative; width: 100%; max-width: 1250px; margin: 14px auto 0; padding: 0 4.4%; box-sizing: border-box; }
+/* a MacBook in silver: black glass, a thin aluminium rim, the hinge and the base with its thumb cut */
+.nlid { position: relative; padding: 14px 14px 20px; border-radius: 30px 30px 14px 14px; background: #070708;
+  box-shadow: inset 0 0 0 1px #2A2A2D, 0 0 0 1.5px #C9C9CE, 0 0 0 2.5px #8D8D93, 0 40px 80px -30px rgba(0,0,0,.85); }
+.nbase { position: relative; margin: 2px -4.8% 0; height: 24px; border-radius: 3px 3px 60px 60px / 3px 3px 22px 22px; background: linear-gradient(#F1F1F3, #D3D3D7 18%, #B4B4B9 55%, #85858B 88%, #5D5D62); }
+.nbase::before { content: ""; position: absolute; left: 50%; top: 0; width: 13%; height: 10px; transform: translateX(-50%); border-radius: 0 0 10px 10px; background: linear-gradient(#9D9DA2, #C2C2C6); box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
+.nbase::after { content: ""; position: absolute; left: 5%; right: 5%; top: 70%; height: 44px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.75), transparent); }
+.ndock { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 20px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.22); }
+.ndock i { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font: 700 15px/1 var(--mono); color: #9FE3B0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 4px 10px -4px rgba(0,0,0,.5); }
+.ndock b { width: 1px; height: 36px; background: rgba(255,255,255,.3); }
+.ndock .d1 { background: linear-gradient(#5AC8FA, #1E6FE0); } .ndock .d2 { background: linear-gradient(#FFF, #D9D9DE); } .ndock .d3 { background: linear-gradient(#FFD36E, #F59E0B); } .ndock .d4 { background: linear-gradient(#2B2B30, #111114); }
+.ndock .d5 { background: linear-gradient(#A78BFA, #6D28D9); } .ndock .d6 { background: linear-gradient(#6EE7B7, #059669); } .ndock .d7 { background: linear-gradient(#E5E7EB, #9CA3AF); }
+.ndock .d4::after { content: ""; position: absolute; bottom: -6px; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.8); }
+.nwall { container-type: inline-size; --ws: min(760px, 100cqw - 170px); --wo: 560px; position: relative; height: 624px; border-radius: 16px 16px 5px 5px; overflow: hidden; font-family: var(--mac); color: #fff;
   background: radial-gradient(70% 90% at 50% -10%, color-mix(in srgb, var(--wait-night) 88%, #fff), transparent 72%), radial-gradient(60% 80% at 0% 40%, color-mix(in srgb, var(--wait-night) 50%, #A83A10), transparent 75%), radial-gradient(60% 80% at 100% 40%, color-mix(in srgb, var(--wait-night) 20%, #7A3450), transparent 75%), linear-gradient(color-mix(in srgb, var(--wait-night) 60%, #B05020), #3A2230); }
-.nscreen::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, var(--night)); pointer-events: none; }
 .nbar { position: absolute; inset: 0 0 auto; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 13px; color: #1E120A; }
 .nbar span { margin-right: 16px; } .nbar b { font-weight: 700; margin-right: 18px; }
+@container (max-width: 920px) { .nbar { padding: 0 14px; } .nbar div:first-child span, .nbar .r i { display: none; } .nbar b { margin: 0; } }
 .nbar .r { display: flex; gap: 14px; align-items: center; } .nbar .r span { margin: 0; }
 .nbar .r i { width: 17px; height: 10px; border: 1.4px solid #1E120A; border-radius: 3px; box-sizing: border-box; background: linear-gradient(90deg, #1E120A 65%, transparent 65%) content-box; padding: 1px; }
 
-.nwins { position: absolute; left: 22px; right: 22px; top: 190px; bottom: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
-.nwin { border-radius: 12px 12px 0 0; background: #17151A; overflow: hidden; font: 13px/1.62 var(--mono); color: #A8A3A0; box-shadow: 0 24px 40px -20px rgba(0,0,0,.6); transition: box-shadow .25s ease; }
+.nwins { position: absolute; left: 22px; right: 22px; top: 190px; bottom: 88px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+.nwin { border-radius: 12px; background: #17151A; overflow: hidden; font: 13px/1.62 var(--mono); color: #A8A3A0; box-shadow: 0 24px 40px -20px rgba(0,0,0,.6); transition: box-shadow .25s ease; }
 .nwin.wait { box-shadow: 0 0 0 2.5px var(--wait-night), 0 24px 40px -20px rgba(0,0,0,.6); }
 .nwin header { display: flex; align-items: center; gap: 8px; padding: 9px 13px; font: 600 13px/1.3 var(--mac); color: #EDE8DB; background: #242127; }
 .nwin header img { flex: none; } .nwin header span { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; color: #A8A3A0; } .nwin.wait header span { color: var(--wait-night); font-weight: 600; }
@@ -521,7 +532,7 @@ html[data-dark] .tcard { background: color-mix(in srgb, var(--paper) 90%, white 
 .nt .body { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); width: var(--ws); box-sizing: border-box; opacity: 0; visibility: hidden; transition: opacity .18s ease; }
 .nt.strip .sbody, .nt.open .obody { opacity: 1; visibility: visible; transition-delay: .14s; }
 .sbody { padding: 8px 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 26px; align-items: center; }
-.sbody .who { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 13px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; }
+.sbody .who { white-space: nowrap; display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 13px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; }
 .sbody .who b { color: var(--wait-night); font-weight: 700; }
 .sbody .rec { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: pretty; }
 .nt button { font: 700 14px/1.25 var(--mac); color: #fff; background: rgba(255,255,255,.12); border: 0; border-radius: 12px; min-height: 38px; padding: 7px 14px; cursor: pointer; text-align: left; transition: transform .12s ease, background .2s ease; }
@@ -540,20 +551,22 @@ html[data-dark] .tcard { background: color-mix(in srgb, var(--paper) 90%, white 
 .ncur.on { opacity: 1; }
 .nfly { position: absolute; z-index: 4; padding: 8px 14px; border-radius: 12px; background: var(--wait-night); color: #1A1008; font: 700 13.5px var(--mac); white-space: nowrap; pointer-events: none; }
 .hero .agents { margin-top: 0; }
-.nunder { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 30px; margin-top: 26px; }
+.nunder { grid-column: 1 / -1; display: grid; justify-items: center; gap: 18px; margin-top: 34px; text-align: center; } .nunder .agents, .nunder .agents ul { justify-content: center; }
 .nunder p { margin: 0; color: #B5AFA2; font-size: 16px; }
 .npoints { list-style: none; padding: 0; margin: 38px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px; }
 .npoints li { border-top: 1px solid var(--night-line); padding-top: 20px; color: #B5AFA2; line-height: 1.5; }
 .npoints b { display: block; color: #EDE8DB; font-weight: 600; margin-bottom: 6px; }
 .nnote { margin: 34px 0 0; color: #8C867A; font-size: 14.5px; }
 @media (max-width: 900px) { .npoints { grid-template-columns: 1fr; gap: 0; } .npoints li { padding: 18px 0; } }
-@media (max-width: 1100px) { .nwins { grid-template-columns: 1fr 1fr; grid-auto-rows: 190px; } .nwall { height: 604px; } .nwin { border-radius: 12px; } }
+@media (max-width: 1100px) { .nwins { grid-template-columns: 1fr 1fr; grid-auto-rows: 190px; bottom: auto; } .nwin .y { display: none; } .nwall { height: 608px; } .ndock { display: none; } }
 @media (max-width: 820px) {
   .hero-a { order: 1; } .nscreen { order: 2; } .hero-b { order: 3; } .nunder { order: 4; } .npoints { order: 5; } .nnote { order: 6; }
-  .nscreen { padding: 7px 7px 0; border-radius: 22px 22px 0 0; } .nbar { padding: 0 12px; } .nbar span, .nbar .r { display: none; } .nbar b { visibility: hidden; }
+  /* a phone shows only the screen: a whole laptop would be too small to read */
+  .nscreen { padding: 0; } .nbase { display: none; } .nlid { padding: 7px 7px 0; border-radius: 22px 22px 0 0; background: linear-gradient(#34312A, #1A1914); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+  .nbar { padding: 0 12px; } .nbar span, .nbar .r { display: none; } .nbar b { visibility: hidden; }
   .nt { width: min(300px, 100% - 30px); }
   .sbody { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 16px 16px; align-content: center; } .sbody .rec { font-size: 16px; } .obody { padding: 10px 16px 16px; }
-  .nwall { height: 576px; --ws: calc(100cqw - 20px); --wo: calc(100cqw - 20px); } .nscreen::after { height: 24px; } .nwins { left: 10px; right: 10px; top: 262px; gap: 9px; grid-auto-rows: 146px; } .nwin { font-size: 11.5px; line-height: 1.5; } .nwin header { flex-wrap: wrap; gap: 0 7px; padding: 6px 10px; } .nwin header span { margin: 0; flex-basis: 100%; } .nwin div { padding: 7px 10px; } .nwin .x { display: none; }
+  .nwall { height: 576px; border-radius: 15px 15px 0 0; --ws: calc(100cqw - 20px); --wo: calc(100cqw - 20px); } .nwins { left: 10px; right: 10px; top: 262px; gap: 9px; grid-auto-rows: 146px; } .nwin { font-size: 11.5px; line-height: 1.5; } .nwin header { flex-wrap: wrap; gap: 0 7px; padding: 6px 10px; } .nwin header span { margin: 0; flex-basis: 100%; } .nwin div { padding: 7px 10px; } .nwin .x { display: none; }
 }
 @media (max-width: 360px) { .nwin .u { display: none; } .nt .rec { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .nt, .nt .body, .ncur, .nt button { transition: none; } .nwin .run::after { animation: none; } }
@@ -719,9 +732,10 @@ footer p { margin: 0; max-width: 44em; }
       <div class="meta rise" style="--d:7"><span>Free &amp; open source</span><span>macOS 15 or later</span><span>Signed &amp; notarized</span></div>
     </div>
     <div class="nscreen rise" style="--d:4" id="nScreen" role="group" aria-label="Demo of Vassy in the notch. Four sessions stop with a question, and you answer them in the notch.">
-      <div class="nwall" id="nWall">
+      <div class="nlid"><div class="nwall" id="nWall">
         <div class="nbar" aria-hidden="true"><div><b>Ghostty</b><span>Shell</span><span>Edit</span><span>View</span></div><div class="r"><i></i><span id="nClock">9:41</span></div></div>
         <ul class="nwins" id="nWins" aria-hidden="true"></ul>
+        <div class="ndock" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i><i class="d4">&gt;_</i><i class="d5"></i><i class="d6"></i><b></b><i class="d7"></i></div>
         <div class="nt" id="nT">
           <div class="ear l"><canvas class="pmk" id="nMark" aria-hidden="true"></canvas><span class="w" id="nWait"></span></div>
           <div class="ear r"><span class="run" id="nRun">4 running</span></div>
@@ -735,7 +749,8 @@ footer p { margin: 0; max-width: 44em; }
           </div>
         </div>
         <svg class="ncur" id="nCur" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2l13 7.5-6 1.2L7 17z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
-      </div>
+      </div></div>
+      <div class="nbase" aria-hidden="true"></div>
     </div>
     <div class="nunder rise" style="--d:6"><p>Try it: answer them in the notch.</p>
       <div class="agents">
@@ -1268,13 +1283,13 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       // Fixed demo copy, nothing from the network.
       const S = [
         { name: 'Atlas API', agent: 'Codex', logo: 'codex', t: 'Flaky refresh-token test', q: 'Fix the race, or mark the test flaky?', rec: 'Fix it. The race is a six-line change in the expiry check.',
-          a: ['Fix the race', 'Fix the race, then run the tests.', 'Editing refresh.ts'], b: ['Mark it flaky', 'Mark it flaky for now.', 'Marking the test'], log: ['› Look at the flaky test', '✓ Two refreshes race'] },
+          a: ['Fix the race', 'Fix the race, then run the tests.', 'Editing refresh.ts'], b: ['Mark it flaky', 'Mark it flaky for now.', 'Marking the test'], log: ['› Look at the flaky test', '✓ Two refreshes race', '  src/auth/refresh.ts', '✓ 41 tests pass'] },
         { name: 'Storefront', agent: 'Claude Code', logo: 'claude', t: 'Tax regions are moved', q: 'Open the pull request now?', rec: 'Open it. All 41 tests pass and the diff is small.',
-          a: ['Open the PR', 'Yes, open the pull request.', 'Opening the PR'], b: ['Show the diff first', 'Show me the diff first.', 'Here is the diff'], log: ['› Move the tax regions', '✓ 41 tests pass'] },
+          a: ['Open the PR', 'Yes, open the pull request.', 'Opening the PR'], b: ['Show the diff first', 'Show me the diff first.', 'Here is the diff'], log: ['› Move the tax regions', '✓ 41 tests pass', '  tax/regions.ts +64', '✓ Types are clean'] },
         { name: 'Ledger', agent: 'Claude Code', logo: 'claude', t: 'Old export endpoint', q: 'Delete /v1/export?', rec: 'Keep it for now. Two customers still call it.',
-          a: ['Keep it', 'Keep it and add a deprecation note.', 'Adding the note'], b: ['Delete it', 'Delete the endpoint.', 'Deleting it'], log: ['› Clean up the exports', '✓ 6 callers moved'] },
+          a: ['Keep it', 'Keep it and add a deprecation note.', 'Adding the note'], b: ['Delete it', 'Delete the endpoint.', 'Deleting it'], log: ['› Clean up the exports', '✓ 6 callers moved', '  api/v2/export.ts', '✓ Build in 8.2 s'] },
         { name: 'Docs', agent: 'Grok Build', logo: 'grok', t: 'Pricing page headline', q: 'Which headline should I use?', rec: 'Take the shorter one. It reads at a glance.',
-          a: ['The short one', 'Use the short headline.', 'Updating the page'], b: ['Show me both', 'Show me both in the preview.', 'Building the preview'], log: ['› Rewrite the pricing page', '✓ 2 headlines drafted'] }
+          a: ['The short one', 'Use the short headline.', 'Updating the page'], b: ['Show me both', 'Show me both in the preview.', 'Building the preview'], log: ['› Rewrite the pricing page', '✓ 2 headlines drafted', '  content/pricing.md', '✓ Links checked'] }
       ];
       const wall = $('nWall');
       const wins = S.map((s) => { const li = document.createElement('li'); li.className = 'nwin'; li.innerHTML = `<header><img src="logos/${s.logo}.svg" alt="" width="15" height="15">${s.name}<span></span></header><div></div>`; $('nWins').append(li); return li; });
@@ -1283,7 +1298,7 @@ PreToolUse <span class="dim">(AskUserQuestion)</span>
       const term = (i, answer) => {
         const s = S[i], box = wins[i].lastElementChild; box.textContent = '';
         const line = (text, cls) => { const p = document.createElement('p'); p.textContent = text; p.className = cls; box.append(p); };
-        line(s.log[0], 'u'); line(s.log[1], 'g x');
+        s.log.forEach((l, n) => line(l, n ? (l[0] === '✓' ? 'g x' : 'x') + (n > 1 ? ' y' : '') : 'u'));
         if (answer) { line('› ' + answer[1], 'a'); line(answer[2], 'run'); } else if (q.includes(i)) line(s.q, 'q'); else line('Working', 'run');
       };
       const label = (el, a) => { el.textContent = a[0]; const m = document.createElement('small'); m.textContent = '“' + a[1] + '”'; el.append(m); };
