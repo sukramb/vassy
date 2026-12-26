@@ -1,0 +1,130 @@
+<!doctype html><meta charset="utf-8"><title>Vassy spot: clear them in a minute</title>
+<style>
+@font-face{font-family:"Instrument Serif";src:url("../../../site/fonts/instrument-serif-400.woff2")}
+@font-face{font-family:"Instrument Serif";font-style:italic;src:url("../../../site/fonts/instrument-serif-400-italic.woff2")}
+@font-face{font-family:Geist;font-weight:100 900;src:url("../../../site/fonts/geist-var.woff2")}
+@font-face{font-family:"Geist Mono";font-weight:100 900;src:url("../../../site/fonts/geist-mono-var.woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#12110D;overflow:hidden}
+#s{position:relative;overflow:hidden;background:#12110D;color:#F3EFE6;font-family:Geist,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+#s>*{position:absolute}
+.h{font-family:"Instrument Serif",serif;letter-spacing:-.03em;line-height:.98;white-space:nowrap}
+.h i{color:#FDBA74}
+.ln{display:block;overflow:hidden;padding:.04em .12em .2em;margin:-.04em -.12em -.2em}.ln>span{display:inline-block}
+#mac{border-radius:44px 44px 0 0;background:linear-gradient(#3A372F,#1A1914);box-shadow:inset 0 0 0 2px rgba(255,255,255,.1);transform-origin:50% 0}
+#wall{position:absolute;inset:18px 18px 0;border-radius:28px 28px 0 0;overflow:hidden;background:radial-gradient(70% 90% at 50% -10%,#FDC98F,transparent 72%),radial-gradient(60% 80% at 0% 40%,#D3743F,transparent 75%),radial-gradient(60% 80% at 100% 40%,#945058,transparent 75%),linear-gradient(#DE934F,#3A2230)}
+.win{position:absolute;border-radius:20px;background:#17151A;overflow:hidden;font-family:"Geist Mono";color:#A8A3A0}
+.win header{display:flex;align-items:center;gap:12px;font:650 1.04em/1 Geist;color:#EDE8DB;background:#262329;padding:.72em .8em}
+.win header img{width:1.15em;height:1.15em}.win header b{margin-left:auto;font-weight:600;white-space:nowrap}
+.win p{padding:0 .8em;line-height:1.48;white-space:nowrap}.win p:first-of-type{padding-top:.5em}.g{color:#9FE3B0}
+#nt{z-index:3;position:absolute;left:50%;top:0;background:#000}
+#nt::before,#nt::after{content:"";position:absolute;top:0;width:18px;height:18px}
+#nt::before{left:-18px;background:radial-gradient(circle at 0 100%,transparent 17px,#000 18px)}#nt::after{right:-18px;background:radial-gradient(circle at 100% 100%,transparent 17px,#000 18px)}
+#clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.ear{position:absolute;top:0;display:flex;align-items:center;font-weight:650;white-space:nowrap}
+#card{position:absolute}#who{color:rgba(255,255,255,.6);white-space:nowrap}#who b{color:#FDBA74;font-weight:700;margin-right:.5em}#rec{font-weight:650;letter-spacing:-.015em;line-height:1.2;text-wrap:balance}
+.bt{position:absolute;border-radius:20px;font-weight:700;background:rgba(255,255,255,.15);color:#fff;display:flex;flex-direction:column;justify-content:center}
+.bt small{font:400 .72em/1.3 "Geist Mono";opacity:.8;white-space:nowrap}.bt.p{background:#FDBA74;color:#1A1008}.bt:not(.p){align-items:center}
+#pill{position:absolute;background:#FDBA74;color:#1A1008;font-weight:700;border-radius:18px;white-space:nowrap;padding:14px 26px;z-index:4;transform-origin:0 0}
+#cur{position:absolute;width:62px;height:62px;z-index:5;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+#end{inset:0;background:#12110D}#end>*{position:absolute}
+</style>
+<div id="s">
+  <div id="heads"></div>
+  <div id="mac"><div id="wall">
+    <div id="wins"></div>
+    <div id="nt"><div id="clip"><div class="ear" id="el"><canvas id="mk"></canvas><span></span></div><div class="ear" id="er"></div>
+      <div id="card"><div id="who"><b></b><span></span></div><div id="rec"></div></div>
+      <div class="bt p" id="ba"><span></span><small></small></div><div class="bt" id="bl">Later</div><div class="bt" id="bm">More</div></div></div>
+    <div id="pill"></div>
+    <svg id="cur" viewBox="0 0 20 20"><path d="M3 2l13 7.5-6 1.2L7 17z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+  </div></div>
+  <div id="end"><canvas id="mkBig"></canvas><div class="h" id="word">Vassy</div><div id="url">vassy.app</div><div id="free">Free and open source, for macOS</div></div>
+</div>
+<script>
+const WIDE = new URLSearchParams(location.search).get('fmt') === 'wide', W = WIDE ? 1920 : 1080, H = 1080, $ = (i) => document.getElementById(i);
+$('s').style.cssText = `width:${W}px;height:${H}px`;
+const cl = (x) => Math.min(1, Math.max(0, x)), p = (t, a, d) => cl((t - a) / d), mix = (a, b, k) => a + (b - a) * k;
+const out = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x), io = (x) => x < .5 ? 4 * x ** 3 : 1 - Math.pow(-2 * x + 2, 3) / 2, inn = (x) => x ** 3;
+const back = (x) => 1 + 2.5 * (x - 1) ** 3 + 1.5 * (x - 1) ** 2;
+const set = (el, s) => Object.assign(el.style, s), show = (el, on) => { el.style.visibility = on ? 'visible' : 'hidden'; return on; };
+
+// one beat is half a second; everything lands on it. sound.py has the same times.
+const STOP = [2, 2.5, 3, 3.5], SLAM = 4, PEEK = 6.5, DROP = 7, PRESS = [9.5, 10.5, 11, 11.5], END = 13.5, LEN = 16.5;
+const HEADS = [[-1, 3.86, 'Four sessions', 'are working.'], [SLAM, 6.86, 'Four sessions', 'are waiting on you.'], [DROP, 11.5, 'Clear them', 'in a minute.'], [PRESS[3] + .14, 99, 'All four are', 'back to work.']];
+const A = [
+  { n: 'Atlas API', l: 'codex', q: 'Fix it, or mark it flaky?', r: 'Fix it. The race is a six-line change.', y: 'Fix the race', s: 'Fix the race, then run the tests.', w: 'Editing refresh.ts', log: ['› Look at the flaky test', '✓ Two refreshes race', '  src/auth/refresh.ts', '✓ 41 tests pass'] },
+  { n: 'Storefront', l: 'claude', q: 'Open the pull request?', r: 'Open it. All 41 tests pass.', y: 'Open the PR', s: 'Yes, open the pull request.', w: 'Opening the PR', log: ['› Move the tax regions', '✓ 41 tests pass', '  tax/regions.ts +64', '✓ Types are clean'] },
+  { n: 'Ledger', l: 'claude', q: 'Delete /v1/export?', r: 'Keep it for now. Two customers still call it.', y: 'Keep it', s: 'Keep it, add a deprecation note.', w: 'Adding the note', log: ['› Clean up the exports', '✓ 6 callers moved', '  api/v2/export.ts', '✓ Build in 8.2 s'] },
+  { n: 'Docs', l: 'grok', q: 'Which headline?', r: 'Take the shorter one. It reads at a glance.', y: 'The short one', s: 'Use the short headline.', w: 'Updating the page', log: ['› Rewrite the pricing', '✓ 2 headlines drafted', '  content/pricing.md', '✓ Links checked'] }
+];
+// native layout for the square and the wide cut; the screen's inside is w × h
+const L = WIDE
+  ? { hs: 176, hx: 92, hy: 44, my: 432, mx: 80, sw: 1380, sh: 312, bw: 500, wy: 346, ww: 414, wh: 330, wx: (i) => 14 + i * 430, wt: () => 346, big: () => [92, 540], fs: 25, fb: 25, rec: 46, who: 28, bt: 34 }
+  : { hs: 150, hx: 48, hy: 28, my: 356, mx: 26, sw: 940, sh: 350, bw: 440, wh: 144, ww: 480, wx: (i) => 12 + (i % 2) * 492, wt: (i) => 366 + (i >> 1) * 154, big: (i) => [86 + (i >> 1) * 304, 292], fs: 23, fb: 28, rec: 42, who: 28, bt: 33 };
+const IW = W - 2 * L.mx - 36;
+set($('mac'), { left: L.mx + 'px', top: L.my + 'px', width: W - 2 * L.mx + 'px', height: H - L.my + 'px' });
+const heads = HEADS.map(([, , a, b], i) => { const d = document.createElement('div'); d.className = 'h'; d.style.cssText = `position:absolute;left:${L.hx}px;top:${L.hy}px;font-size:${L.hs}px`; d.innerHTML = `<span class="ln"><span>${a}</span></span><span class="ln"><span>${i === 1 ? b : `<i>${b}</i>`}</span></span>`; $('heads').append(d); return d; });
+const wins = A.map((a, i) => { const d = document.createElement('div'); d.className = 'win'; d.style.cssText = `left:${L.wx(i)}px;top:${L.wt(i)}px;width:${L.ww}px;height:${L.wh}px;font-size:${L.fs}px`; d.innerHTML = `<header><img src="../../../site/logos/${a.l}.svg">${a.n}<b></b></header><div></div>`; $('wins').append(d); return d; });
+
+const mark = (cv, h, t, wait) => { const C = 11, R = 7, w = h * C / R; if (cv.height !== h * 2) { cv.width = Math.round(w * 2); cv.height = h * 2; set(cv, { width: w + 'px', height: h + 'px' }); }
+  const g = cv.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, w, h); const d = h / R, dot = d * .74;
+  const bar = (c, r) => r === 1 && c >= 1 && c <= 9 ? 0 : r === 3 && c >= 3 && c <= 7 ? 1 : r === 5 && c >= 4 && c <= 6 ? 2 : null;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const b = bar(c, r), wv = Math.max(0, Math.sin(t * 7 - c * .55 - r * .9)); let col = '255,255,255', a = .07; if (b !== null) { col = b === 2 ? '253,186,116' : '243,239,230'; a = wait ? (b === 2 ? (c - 4 === Math.floor(t * 6 % 3) ? 1 : .55) : [.3, .68][b]) : b === 2 ? .7 + .3 * wv : [.3, .68][b] * (.7 + .3 * wv); } g.fillStyle = `rgba(${col},${a})`; g.beginPath(); g.roundRect(c * d + (d - dot) / 2, r * d + (d - dot) / 2, dot, dot, dot * .28); g.fill(); } };
+const lag = (s) => s < 60 ? Math.floor(s) + ' s' : Math.floor(s / 60) + ' min';
+
+window.LEN = LEN;
+window.seek = (t) => {
+  const left = PRESS.filter((x) => x <= t).length, stopped = STOP.filter((x) => x <= t).length, waiting = stopped - left;
+  // a short knock on every hit, and a slow push towards the notch while it is answered
+  let sh = 0; [...STOP, SLAM, DROP, ...PRESS].forEach((h, n) => { const e = t - h; if (e >= 0 && e < .3) sh += (h === SLAM ? 12 : 5) * Math.exp(-e * 16) * Math.cos(e * 70) * (n % 2 ? 1 : -1); });
+  const push = 1 + .012 * io(p(t, 7, 4));
+  $('mac').style.transform = `translateY(${sh}px) scale(${push})`;
+
+  HEADS.forEach(([a, b], i) => { if (!show(heads[i], t >= a && t < b + .3)) return; [...heads[i].querySelectorAll('.ln > span')].forEach((s, n) => { const k = out(p(t, a + n * .1, .5)), g = inn(p(t, b + n * .03, .2)); s.style.transform = `translateY(${mix(130, 0, k) - 130 * g}%)`; }); });
+
+  // the terminals: working, waiting for ever longer, answered
+  const extra = 870 * Math.pow(p(t, 4.4, 2.2), 2.6);
+  // they fill the screen, make room when the notch opens, and come back at the end
+  const room = io(p(t, DROP - .16, .42)) - io(p(t, PRESS[3] + .3, .5)), small = room > .5;
+  wins.forEach((d, i) => { const a = A[i], [bt, bh] = L.big(i), st = t >= STOP[i], ans = t >= PRESS[i] + .3, w = st && !ans, hit = Math.exp(-Math.max(0, t - STOP[i]) * 9) * (st ? 1 : 0), land = p(t, PRESS[i] + .3, .3);
+    set(d, { top: mix(bt, L.wt(i), room) + 'px', height: mix(bh, L.wh, room) + 'px', fontSize: mix(L.fb, L.fs, room) + 'px', boxShadow: w ? `0 0 0 ${4 + 9 * hit}px #FDBA74` : ans && land < 1 ? `0 0 0 ${5 * (1 - land)}px #9FE3B0` : 'none', transform: `scale(${1 + .035 * hit - .03 * Math.sin(Math.PI * land)})`, zIndex: hit > .1 ? 2 : 1 });
+    const b = d.querySelector('b'); b.textContent = w ? 'waiting ' + lag(t - STOP[i] + 1 + extra) : 'working'; b.style.color = w ? '#FDBA74' : ans ? '#9FE3B0' : '#A8A3A0';
+    const caret = `<span style="opacity:${Math.floor(t * 2.5) % 2 ? 0 : 1};color:#EDE8DB">▍</span>`;
+    const shown = small ? (WIDE ? 2 : 1) : ans && !WIDE ? 2 : st ? (WIDE ? 4 : 3) : 1 + Math.floor(cl((t + .9 - i * .15) / 2.2) * (WIDE ? 3 : 2));
+    d.lastElementChild.innerHTML = a.log.slice(0, ans && small && !WIDE ? 0 : shown).map((x, n) => `<p class="${x[0] === '✓' ? 'g' : ''}"${n ? '' : ' style="color:#EDE8DB"'}>${x}</p>`).join('') + (ans ? `<p style="color:#FDBA74">› ${a.y}</p><p>${a.w} ${caret}</p>` : w ? `<p style="color:#FDBA74">${a.q}</p>` : `<p>Working ${caret}</p>`); });
+
+  // the notch: counts, falls open, answers four times, folds back
+  const op = back(p(t, DROP, .5)), fold = out(p(t, PRESS[3] + .12, .45)), cw = WIDE ? 640 : 590, eh = 62, pk = Math.sin(Math.PI * p(t, PEEK, .3));
+  let nw = cw + 40 * pk, nh = eh + 10 * pk, rad = 26;
+  if (t >= DROP) { nw = mix(cw, L.sw, op); nh = mix(eh, L.sh, op); rad = mix(26, 48, cl(op)); }
+  if (t >= PRESS[3] + .12) { nw = mix(L.sw, cw, fold); nh = mix(L.sh, eh, fold); rad = mix(48, 26, fold); }
+  set($('nt'), { width: nw + 'px', height: nh + 'px', marginLeft: -nw / 2 + 'px', borderRadius: `0 0 ${rad}px ${rad}px`, boxShadow: `0 ${30 * cl(op)}px 70px -20px rgba(0,0,0,${.7 * cl(op)})` });
+  const o = Math.min(3, left), sent = PRESS.some((x) => t >= x + .05 && t < x + .45);
+  set($('el'), { left: '28px', height: eh + 'px', fontSize: '28px', gap: '18px', color: '#FDBA74' }); mark($('mk'), 30, t, waiting > 0); $('el').lastElementChild.textContent = waiting ? waiting + ' waiting' : '';
+  set($('er'), { right: '28px', height: eh + 'px', fontSize: '28px', color: sent ? '#86EFAC' : 'rgba(255,255,255,.75)' }); $('er').textContent = sent ? 'Sent' : waiting < 4 ? 4 - waiting + ' running' : '';
+  const on = t >= DROP + .1 && t < PRESS[3] + .22, from = o ? PRESS[o - 1] + .06 : DROP + .15, m = out(p(t, from, .36)) * (1 - p(t, PRESS[3] + .1, .12)), ox = (nw - L.sw) / 2, X = 40;
+  ['card', 'ba', 'bl', 'bm'].forEach((e) => show($(e), on));
+  const by = eh + (WIDE ? 24 : 148), bx = WIDE ? L.sw - X - L.bw : X, bw = WIDE ? L.bw : L.sw - 2 * X - 0, bh = 96;
+  const bl = WIDE ? [[bx, by, bw, bh], [bx, by + bh + 14, bw / 2 - 7, 76], [bx + bw / 2 + 7, by + bh + 14, bw / 2 - 7, 76]] : [[X, by, 520, 116], [X + 536, by, 158, 116], [X + 710, by, 150, 116]];
+  if (on) { const a = A[o]; set($('card'), { left: ox + X + 'px', top: eh + (WIDE ? 34 : 6) + 'px', width: (WIDE ? L.sw - 3 * X - L.bw : L.sw - 2 * X) + 'px', opacity: m, transform: `translateY(${mix(36, 0, m)}px)` });
+    $('who').firstElementChild.textContent = a.n; $('who').lastElementChild.textContent = `${o + 1} of 4`; $('who').style.fontSize = L.who + 'px'; $('rec').textContent = a.r; set($('rec'), { fontSize: L.rec + 'px', marginTop: WIDE ? '14px' : '8px', whiteSpace: WIDE ? 'normal' : 'nowrap' });
+    const dn = PRESS.some((x) => t >= x - .08 && t < x + .06);
+    ['ba', 'bl', 'bm'].forEach((id, j) => { const [x, y, w, h] = bl[j]; set($(id), { left: ox + x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', padding: j ? 0 : '0 26px', fontSize: (j ? 28 : L.bt) + 'px', opacity: m, transform: j === 0 && dn ? 'scale(.95)' : 'none' }); });
+    $('ba').firstElementChild.textContent = a.y; $('ba').lastElementChild.textContent = '“' + a.s + '”'; $('ba').lastElementChild.style.fontSize = '22px'; }
+  // the pointer and the answer on its way
+  const nx = (IW - L.sw) / 2, tx = nx + bl[0][0] + bl[0][2] * .8, ty = bl[0][1] + bl[0][3] * .55, go = io(p(t, 8.4, .85)), off = io(p(t, PRESS[3] + .2, .7));
+  if (show($('cur'), t >= 8.4 && t < END)) { const d = PRESS.some((x) => t >= x - .08 && t < x + .06); set($('cur'), { opacity: Math.min(p(t, 8.4, .2), 1 - p(t, PRESS[3] + .5, .3)), left: 0, top: 0, transform: `translate(${mix(mix(IW * .62, tx, go), IW * .9, off)}px,${mix(mix(620, ty, go), 420, off)}px) scale(${d ? .86 : 1})` }); }
+  const f = PRESS.findIndex((x) => t >= x && t < x + .32);
+  if (show($('pill'), f >= 0)) { const k = p(t, PRESS[f], .32); $('pill').textContent = A[f].y; set($('pill'), { fontSize: L.bt + 'px', left: 0, top: 0, transform: `translate(${mix(nx + bl[0][0], L.wx(f) + 16, io(k))}px,${mix(bl[0][1] + 14, L.wt(f) + (WIDE ? 130 : 60), inn(k) * .5 + io(k) * .5)}px) scale(${mix(1, .78, k)})` }); }
+
+  // end card, as calm as the page: it rises over the desktop
+  if (show($('end'), t >= END)) { const k = out(p(t, END, .6)), m2 = (a) => out(p(t, END + a, .6)); $('end').style.transform = `translateY(${mix(100, 0, k)}%)`;
+    const x = WIDE ? 360 : 120; mark($('mkBig'), WIDE ? 190 : 170, t, false); set($('mkBig'), { left: x + 'px', top: (WIDE ? 180 : 165) + 'px', opacity: m2(.2) });
+    set($('word'), { left: x - 8 + 'px', top: (WIDE ? 400 : 370) + 'px', fontSize: (WIDE ? 370 : 330) + 'px', opacity: m2(.3), transform: `translateY(${mix(90, 0, m2(.3))}px)` });
+    set($('url'), { left: x + 'px', top: (WIDE ? 800 : 735) + 'px', font: '650 84px Geist', letterSpacing: '-.03em', color: '#FDBA74', opacity: m2(.55), transform: `translateY(${mix(40, 0, m2(.55))}px)` });
+    set($('free'), { left: x + 'px', top: (WIDE ? 912 : 848) + 'px', font: '500 40px Geist', color: 'rgba(243,239,230,.75)', opacity: m2(.7) }); }
+};
+document.fonts.ready.then(() => { seek(0); window.READY = true; });
+if (location.hash === '#play') { const t0 = performance.now(); (function go() { seek(((performance.now() - t0) / 1000) % LEN); requestAnimationFrame(go); })(); }
+</script>
